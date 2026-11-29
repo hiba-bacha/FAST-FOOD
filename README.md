@@ -37,3 +37,24 @@ npm run build
 ```
 
 Le paiement et le numéro de commande sont simulés : aucun achat réel. Interface responsive pour borne et smartphone.
+
+## Panier intelligent « Rien oublier ! »
+
+Après le panier en **mode Famille**, la borne ouvre un écran de vérification avant le paiement :
+
+- Boisson incluse à choisir pour chaque menu
+- Accompagnement inclus à choisir (frites, salade ou compote selon le menu)
+- Sauce du menu : ketchup/mayonnaise pour les frites, barbecue/ketchup pour les nuggets ; le choix « Sans sauce » est possible
+- Une carte adaptée à chaque choix non rempli, même pour plusieurs exemplaires du même menu
+- Une barre de progression qui atteint **100 %** lorsque tous les choix inclus ont été vérifiés
+- Les offres de packs de boissons/desserts apparaissent ensuite comme **options facultatives**, jamais comme « oublis »
+
+Pour la démonstration, les boissons/accompagnements/sauces font partie des choix à confirmer dans chacun des menus fictifs. L'utilisateur ne peut passer au paiement qu'après les avoir complétés. En mode standard, le parcours de paiement initial reste disponible.
+
+### Test rapide de la fonction
+
+1. Ajouter un « Menu Classic » + un « Menu Enfant Nuggets ».
+2. Accepter le mode Famille et ouvrir le panier.
+3. Choisir « Vérifier ma commande » : la checklist présente des choix propres à chaque menu, dont la sauce des frites du Classic et la sauce des nuggets du menu enfant.
+4. Compléter les champs : le nombre d'éléments à vérifier baisse et la progression avance.
+5. À 100 %, continuer vers le paiement, avec ou sans les packs facultatifs.
