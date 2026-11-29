@@ -21,7 +21,7 @@ const PHOTO = {
   cheese: 'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?w=320&q=85&fit=crop',
   tomato: 'https://images.unsplash.com/photo-1546470427-e5b89f3ced7d?w=320&q=85&fit=crop',
   cucumber: 'https://images.unsplash.com/photo-1604977042946-1eecc30f269e?w=320&q=85&fit=crop',
-  corn: 'https://images.unsplash.com/photo-1761339219212-915752b7f5af?w=320&q=85&fit=crop',
+  corn: 'https://images.unsplash.com/photo-1761281108083-a93a11721953?w=320&q=85&fit=crop',
   fries: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=400&q=85&fit=crop',
   potatoes: 'https://images.unsplash.com/photo-1773848948025-275cc700d34a?w=400&q=85&fit=crop',
   nuggets: 'https://images.unsplash.com/photo-1562967914-608f82629710?w=400&q=85&fit=crop',
@@ -39,8 +39,8 @@ const PHOTO = {
 const BITS = {
   'Bœuf': { image: 'beef' }, 'Poulet': { image: 'chicken' }, 'Sans protéine': { empty: true },
   'Mini-burger': { image: 'mini' }, 'Nuggets': { image: 'nuggets' },
-  'Salade': { image: 'lettuce' }, 'Cornichons': { image: 'pickles' }, 'Fromage': { image: 'cheese' },
-  'Tomates': { image: 'tomato' }, 'Concombre': { image: 'cucumber' }, 'Maïs': { image: 'corn' },
+  'Salade': { image: 'lettuce' }, 'Cornichons': { ingredient: 'pickles' }, 'Fromage': { ingredient: 'cheese' },
+  'Tomates': { image: 'tomato' }, 'Concombre': { image: 'cucumber' }, 'Maïs': { ingredient: 'corn' },
   'Frites classiques': { image: 'fries' }, 'Petites frites': { image: 'fries' }, 'Potatoes rustiques': { image: 'potatoes' },
   'Eau': { image: 'water' }, 'Coca-Cola': { image: 'cola' }, 'Ice Tea': { drink: '#ad5b29', garnish: '🍋' },
   'Jus de pomme': { drink: '#d8a645', garnish: '🍎' }, "Jus d'orange": { drink: '#f69019', garnish: '🍊' },
@@ -78,6 +78,10 @@ function FoodPicture({ value, className = '' }) {
   const visual = BITS[value] || { image: value };
   if (visual.sauce) return <span className={'food-photo sauce-photo ' + className} aria-hidden="true">
     <span className="sauce-bowl"><span className="sauce-surface" style={{ '--sauce-color': visual.sauce }} /></span>
+  </span>;
+  if (visual.ingredient) return <span className={'food-photo ingredient-illustration ingredient-' + visual.ingredient + ' ' + className} aria-hidden="true">
+    <span className="ingredient-piece p1"/><span className="ingredient-piece p2"/><span className="ingredient-piece p3"/>
+    {visual.ingredient === 'corn' && <span className="ingredient-piece p4"/>}
   </span>;
   if (visual.drink) return <span className={'food-photo illustrated-drink ' + className} aria-hidden="true">
     <span className="drink-cup" style={{ '--drink-color': visual.drink }}><span className="drink-straw" /></span>
