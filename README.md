@@ -12,7 +12,7 @@ Trois catégories principales avec des photos illustratives :
 
 Pour faciliter le choix, les produits sont illustrés avec des photos, les sauces avec des bols aux couleurs distinctes : ketchup rouge, mayonnaise claire, barbecue brun très foncé. Le cadre rouge et la coche indiquent la sélection.
 
-Les photos viennent de liens Unsplash externes ; si une photo ne charge pas, un pictogramme de secours est affiché. Elles ne représentent pas des produits ou des marques commerciales réels.
+Les photos proviennent de liens Unsplash externes ; si elles ne chargent pas, un pictogramme de secours est affiché. Pour éviter les associations trompeuses, les cornichons en rondelles, le fromage, le maïs en grains, les jus, le thé glacé et la compote ont des illustrations de produit dédiées. Le yaourt et la glace chocolat ont des photos distinctes. Les visuels restent illustratifs et ne représentent pas des produits commerciaux précis.
 
 ## Parcours Famille
 
@@ -55,3 +55,7 @@ git pull origin mode-famille
 Vérifier la compilation localement avec `npm run build`.
 
 Les menus et les prix sont fictifs, aucun paiement réel n'est exécuté.
+
+## Vérification des visuels
+
+Les associations d'images et de choix ont été revues dans `src/App.jsx` : tous les noms de photos référencés existent, le ketchup est rouge, la mayonnaise claire, le barbecue brun foncé. Les ingrédients en option ne réutilisent plus des photos d'autres aliments. Les photos externes restent dépendantes de la connexion et de leur hébergeur : leur affichage exact doit être contrôlé sur l'iPhone.
