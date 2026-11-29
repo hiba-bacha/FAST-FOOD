@@ -74,10 +74,19 @@ export default function App() {
   );
 
   function changeQty(id, delta) {
-    setCart(previous => {
-      const next = { ...previous, [id]: Math.max(0, (previous[id] || 0) + delta) };
-      return next;
-    });
+    const currentCount = cart[id] || 0;
+    const nextCount = Math.max(0, currentCount + delta);
+    if (delta < 0 && nextCount < currentCount) {
+      // Un menu retiré ne garde pas ses anciennes personnalisations en mémoire.
+      setSelections(previous => {
+        const next = { ...previous };
+        for (let index = nextCount; index < currentCount; index++) {
+          delete next[id + '-' + index];
+        }
+        return next;
+      });
+    }
+    setCart(previous => ({ ...previous, [id]: Math.max(0, (previous[id] || 0) + delta) }));
   }
   function changePack(id, delta) {
     setPacks(previous => ({ ...previous, [id]: Math.max(0, (previous[id] || 0) + delta) }));
