@@ -8,6 +8,7 @@ const MENUS = [
   { id: 'kid-burger', name: 'Menu Enfant Burger', type: 'child', price: 5.9, emoji: '🧒', subtitle: 'Mini burger, frites et jus', color: '#fce4e7' },
   { id: 'kid-nuggets', name: 'Menu Enfant Nuggets', type: 'child', price: 5.9, emoji: '🍗', subtitle: 'Nuggets, frites et jus', color: '#f6e6ff' },
   { id: 'gourmand', name: 'Menu Gourmand', type: 'adult', price: 11.9, emoji: '🍰', subtitle: 'Burger, frites et dessert (sans boisson)', color: '#f7e6da' },
+  { id: 'kid-douceur', name: 'Menu Enfant Douceur', type: 'child', price: 6.5, emoji: '🧁', subtitle: 'Mini burger, petites frites et dessert (sans boisson)', color: '#f7e6f4' },
 ];
 
 const PACKS = [
@@ -23,6 +24,7 @@ const MENU_OPTIONS = {
   'kid-burger': { drink: ['Jus de pomme', 'Eau', 'Jus d’orange'], side: ['Petites frites', 'Compote'], sauce: ['Ketchup (frites)', 'Mayonnaise (frites)', 'Sans sauce'] },
   'kid-nuggets': { drink: ['Jus de pomme', 'Eau', 'Jus d’orange'], side: ['Petites frites', 'Compote'], sauce: ['Barbecue (nuggets)', 'Ketchup (nuggets)', 'Sans sauce'] },
   gourmand: { side: ['Frites', 'Salade'], sauce: ['Ketchup (frites)', 'Mayonnaise (frites)', 'Sans sauce'], dessert: ['Glace vanille', 'Glace chocolat', 'Compote'] },
+  'kid-douceur': { side: ['Petites frites', 'Compote'], sauce: ['Ketchup (frites)', 'Mayonnaise (frites)', 'Sans sauce'], dessert: ['Mini glace', 'Yaourt', 'Fruit'] },
 };
 const OPTION_LABELS = {
   drink: { emoji: '🥤', title: 'Boisson incluse' },
