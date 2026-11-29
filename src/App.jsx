@@ -14,6 +14,20 @@ const PACKS = [
   { id: 'drinks', name: 'Pack de 4 boissons', emoji: '🥤', regular: 7, family: 5, subtitle: '4 boissons au choix' },
 ];
 
+// Chaque élément inclus est vérifié pour chaque menu, même quand deux menus sont identiques.
+const MENU_OPTIONS = {
+  classic: { drink: ['Coca-Cola', 'Eau', 'Ice Tea'], side: ['Frites', 'Salade'], sauce: ['Ketchup (frites)', 'Mayonnaise (frites)', 'Sans sauce'] },
+  chicken: { drink: ['Coca-Cola', 'Eau', 'Ice Tea'], side: ['Frites', 'Salade'], sauce: ['Barbecue (menu poulet)', 'Ketchup (frites)', 'Sans sauce'] },
+  veggie: { drink: ['Eau', 'Ice Tea', 'Coca-Cola'], side: ['Frites', 'Salade'], sauce: ['Ketchup (frites)', 'Mayonnaise (frites)', 'Sans sauce'] },
+  'kid-burger': { drink: ['Jus de pomme', 'Eau', 'Jus d’orange'], side: ['Petites frites', 'Compote'], sauce: ['Ketchup (frites)', 'Mayonnaise (frites)', 'Sans sauce'] },
+  'kid-nuggets': { drink: ['Jus de pomme', 'Eau', 'Jus d’orange'], side: ['Petites frites', 'Compote'], sauce: ['Barbecue (nuggets)', 'Ketchup (nuggets)', 'Sans sauce'] },
+};
+const OPTION_LABELS = {
+  drink: { emoji: '🥤', title: 'Boisson incluse' },
+  side: { emoji: '🍟', title: 'Accompagnement inclus' },
+  sauce: { emoji: '🥫', title: 'Sauce du menu' },
+};
+const OPTION_FIELDS = ['drink', 'side', 'sauce'];
 const euros = (value) => value.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
 
 function calcMenuTotal(cart) {
@@ -34,6 +48,7 @@ export default function App() {
   const [offerSeen, setOfferSeen] = useState(false);
   const [showOffer, setShowOffer] = useState(false);
   const [category, setCategory] = useState('all');
+  const [selections, setSelections] = useState({});
 
   const adults = qtyOfType(cart, 'adult');
   const children = qtyOfType(cart, 'child');
@@ -83,8 +98,36 @@ export default function App() {
     setOfferSeen(false);
     setShowOffer(false);
     setCategory('all');
+    setSelections({});
   }
 
+  // Les vérifications dépendent des menus présents et non d'une liste fixe d'alertes.
+  const menuUnits = MENUS.flatMap(item =>
+    Array.from({ length: cart[item.id] || 0 }, (_, index) => ({
+      id: item.id + '-' + index, name: item.name, menuId: item.id, index
+    }))
+  );
+  const requirements = menuUnits.flatMap(unit =>
+    OPTION_FIELDS.map(field => ({
+      ...unit,
+      field,
+      key: unit.id + '-' + field,
+      value: selections[unit.id]?.[field],
+      options: MENU_OPTIONS[unit.menuId][field],
+      ...OPTION_LABELS[field]
+    }))
+  );
+  const missing = requirements.filter(item => !item.value);
+  const completed = requirements.length - missing.length;
+  const percent = requirements.length ? Math.round((completed / requirements.length) * 100) : 100;
+  const firstMissing = missing[0];
+  const checkDone = missing.length === 0;
+  function chooseOption(unitId, field, value) {
+    setSelections(previous => ({
+      ...previous,
+      [unitId]: { ...(previous[unitId] || {}), [field]: value }
+    }));
+  }
   const menuEntries = MENUS.filter(item => cart[item.id] > 0);
   const packEntries = PACKS.filter(item => packs[item.id] > 0);
 
@@ -185,6 +228,72 @@ export default function App() {
           </main>
         )}
 
+        {page === 'check' && (
+          <main className="content smart-check">
+            <div className="check-hero">
+              <span className="check-eyebrow">✨ MON ASSISTANT FAMILLE</span>
+              <h1>On n'oublie rien !</h1>
+              <p>La borne vérifie les choix inclus dans chaque menu. Vous pouvez tout compléter ici, sans retourner au catalogue.</p>
+            </div>
+            <div className="check-overview">
+              <div className="check-count"><strong>{checkDone ? 'Tout est prêt !' : `Encore ${missing.length} petit${missing.length > 1 ? 's' : ''} détail${missing.length > 1 ? 's' : ''}`}</strong><span>{completed} choix vérifiés sur {requirements.length}</span></div>
+              <div className="check-percentage">{percent} %</div>
+            </div>
+            <div className="progress-track" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Progression de la vérification"><div className="progress-fill" style={{ width: percent + '%' }} /></div>
+            <div className="check-step-indicator">🥤 Boisson • 🍟 Accompagnement • 🥫 Sauce adaptée au menu</div>
+            {checkDone ? (
+              <div className="check-done">
+                <span>🎉</span><h2>Mission accomplie !</h2>
+                <p>Les boissons, accompagnements et sauces de tous les menus ont été vérifiés.</p>
+              </div>
+            ) : (
+              <div className="check-todo">
+                <h2>À compléter ({missing.length})</h2>
+                {missing.map(item => (
+                  <article className={'check-card' + (firstMissing?.key === item.key ? ' check-featured' : '')} key={item.key}>
+                    <div className="check-card-head">
+                      <span className="check-card-emoji">{item.emoji}</span>
+                      <div><h3>{item.title}</h3><p>{item.name} n°{item.index + 1}</p></div>
+                      <span className="check-required">Inclus</span>
+                    </div>
+                    <p className="check-description">{item.field === 'sauce' ? (item.menuId === 'kid-nuggets' ? 'Choisissez la sauce qui accompagne les nuggets.' : item.menuId === 'chicken' ? 'Choisissez votre sauce pour le menu poulet ou les frites.' : 'Choisissez la sauce des frites, ou « Sans sauce ».') : item.field === 'drink' ? 'Quelle boisson souhaitez-vous pour ce menu ?' : 'Quel accompagnement souhaitez-vous pour ce menu ?'}</p>
+                    <div className="check-options">
+                      {item.options.map(value => (
+                        <button key={value} onClick={() => chooseOption(item.id, item.field, value)}>{value}</button>
+                      ))}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+            {completed > 0 && (
+              <details className="check-reviewed"><summary>✓ Voir les {completed} choix déjà vérifiés</summary>
+                {requirements.filter(item => item.value).map(item => (
+                  <div className="check-reviewed-row" key={item.key}>
+                    <span>{item.emoji} {item.name} n°{item.index + 1} : {item.value}</span>
+                    <button onClick={() => chooseOption(item.id, item.field, '')}>Modifier</button>
+                  </div>
+                ))}
+              </details>
+            )}
+            {checkDone && family && eligible && !packs.drinks && (
+              <div className="check-extra">
+                <span>💡 EN OPTION</span><h3>Des boissons à partager ?</h3>
+                <p>Tous vos menus ont déjà leur boisson. Le pack de 4 boissons à 5 € est simplement une offre supplémentaire.</p>
+                <button className="secondary" onClick={() => changePack('drinks', 1)}>Ajouter le pack à 5 €</button>
+              </div>
+            )}
+            {checkDone && family && eligible && !packs.desserts && (
+              <div className="check-extra">
+                <span>🍨 EN OPTION</span><h3>Et un dessert à partager ?</h3>
+                <p>Pack de 4 desserts à 6 € au lieu de 8 €. Vous pouvez aussi continuer sans rien ajouter.</p>
+                <button className="secondary" onClick={() => changePack('desserts', 1)}>Ajouter le pack à 6 €</button>
+              </div>
+            )}
+            <button className="back-link" onClick={() => setPage('cart')}>← Retour au panier</button>
+          </main>
+        )}
+
         {page === 'payment' && (
           <main className="content payment">
             <p className="eyebrow">ÉTAPE 3 · PAIEMENT</p><h1>Paiement</h1><p>Choisissez votre moyen de paiement.</p>
@@ -202,7 +311,8 @@ export default function App() {
           <div><span>Total de la commande</span><strong>{euros(total)}</strong></div>
           {page === 'catalogue' && <button className="primary" onClick={() => setPage('cart')} disabled={totalQty === 0}>Voir mon panier →</button>}
           {page === 'family' && <button className="primary" onClick={() => setPage('cart')}>Voir mon panier →</button>}
-          {page === 'cart' && <button className="primary" onClick={() => setPage('payment')} disabled={totalQty === 0}>Passer au paiement →</button>}
+          {page === 'cart' && <button className="primary" onClick={() => setPage(family ? 'check' : 'payment')} disabled={totalQty === 0}>{family ? 'Vérifier ma commande →' : 'Passer au paiement →'}</button>}
+          {page === 'check' && <button className="primary" onClick={() => setPage('payment')} disabled={!checkDone}> {checkDone ? 'Payer ma commande →' : `Encore ${missing.length} à vérifier`}</button>}
           {page === 'payment' && <button className="primary" onClick={() => setPage('done')}>Confirmer (simulation) →</button>}
         </footer>}
 
