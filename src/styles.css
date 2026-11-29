@@ -52,3 +52,13 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Outfit,'DM Sans',sans-serif}
 .check-extra p{color:#71676d;font-size:13px;line-height:1.5;margin-bottom:12px}.check-extra .secondary{padding:12px 16px}
 @media(max-width:700px){.check-hero{padding:21px}.check-hero h1{font-size:29px}.check-count strong{font-size:21px}.check-percentage{font-size:25px}.check-card{padding:15px}.check-options{gap:7px}.check-options button{font-size:12px;padding:10px 12px}.check-reviewed-row{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.progress-fill{transition:none}}
+
+/* Accès direct à la vérification depuis la page des offres famille */
+.smart-preview{margin:23px 0 7px;background:linear-gradient(135deg,#fff1dd,#ffe4e4);border:2px solid #f4cfc1;border-radius:20px;padding:24px;display:flex;gap:18px;align-items:flex-start}
+.smart-preview-icon{font-size:38px;line-height:1;background:#fff;border-radius:17px;padding:14px}
+.smart-preview-content{flex:1}
+.smart-preview-content>span{display:block;color:#a91a28;font-size:12px;letter-spacing:1px;font-weight:800;margin-bottom:7px}
+.smart-preview-content h2{font-size:25px;margin-bottom:7px}
+.smart-preview-content p{color:#69595e;line-height:1.55;font-size:14px;margin-bottom:16px}
+.smart-preview-content .primary{padding:13px 19px}
+@media(max-width:700px){.smart-preview{padding:17px;gap:11px}.smart-preview-icon{font-size:26px;padding:10px}.smart-preview-content h2{font-size:19px}.smart-preview-content .primary{font-size:13px;padding:12px}}
