@@ -18,7 +18,7 @@ const meatOptions = menu => menu.id === 'veggie' ? ['Steak végétal', 'Poulet',
 const sides = menu => menu.category === 'child' ? ['Petites frites', 'Potatoes rustiques'] : ['Frites classiques', 'Potatoes rustiques'];
 const drinks = menu => menu.category === 'child' ? ['Eau', 'Jus de pomme', "Jus d'orange"] : ['Eau', 'Coca-Cola', 'Ice Tea'];
 const desserts = menu => menu.category === 'child' ? ['Mini glace', 'Compote', 'Yaourt'] : ['Cookie', 'Glace vanille', 'Glace chocolat'];
-const sauces = menu => isNuggets(menu) ? ['Barbecue (nuggets)', 'Ketchup (nuggets)', 'Sans sauce'] : ['Ketchup', 'Mayonnaise', 'Barbecue', 'Sans sauce'];
+const sauces = (menu, side) => isNuggets(menu) ? ['Barbecue (nuggets)', 'Ketchup (nuggets)', 'Sans sauce'] : /rustiques/i.test(side || '') ? ['Sauce crémeuse (potatoes)', 'Barbecue (potatoes)', 'Sans sauce'] : ['Ketchup (frites)', 'Mayonnaise (frites)', 'Sans sauce'];
 const missingFields = item => {
   const menu = menuOf(item.menuId);
   return [
@@ -141,7 +141,7 @@ export default function App() {
     const menu = menuOf(item.menuId);
     if (field === 'meat') return meatOptions(menu);
     if (field === 'side') return sides(menu);
-    if (field === 'sauce') return sauces(menu);
+    if (field === 'sauce') return sauces(menu, item.side);
     return [];
   }
   const filtered = MENUS.filter(menu => filter === 'all' || menu.category === filter);
@@ -201,7 +201,7 @@ export default function App() {
             {step === 2 && <ChoiceButtons options={sides(activeMenu)} selected={active.side} onSelect={selectSide}/>}
             {step === 3 && (!active.side && !isNuggets(activeMenu)
               ? <div className="custom-info">Choisissez d'abord les frites ou les potatoes. Si vous passez, « Rien oublier ! » signalera l'accompagnement et sa sauce.</div>
-              : <ChoiceButtons options={sauces(activeMenu)} selected={active.sauce} onSelect={value => updateItem(active.id, { sauce: value })}/>)}
+              : <ChoiceButtons options={sauces(activeMenu, active.side)} selected={active.sauce} onSelect={value => updateItem(active.id, { sauce: value })}/>)}
             {step === 4 && <div>
               <p className="custom-hint">Votre menu comprend au choix une boisson <strong>ou</strong> un dessert.</p>
               <div className="finish-options">
