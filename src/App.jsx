@@ -21,9 +21,9 @@ const PHOTO = {
   cheese: 'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?w=320&q=85&fit=crop',
   tomato: 'https://images.unsplash.com/photo-1546470427-e5b89f3ced7d?w=320&q=85&fit=crop',
   cucumber: 'https://images.unsplash.com/photo-1604977042946-1eecc30f269e?w=320&q=85&fit=crop',
-  corn: 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?w=320&q=85&fit=crop',
+  corn: 'https://images.unsplash.com/photo-1761339219212-915752b7f5af?w=320&q=85&fit=crop',
   fries: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=400&q=85&fit=crop',
-  potatoes: 'https://www.dja-au.com/cdn/shop/products/OriginalPotatoWedgesPile_2048x.png?v=1624508769',
+  potatoes: 'https://images.unsplash.com/photo-1773848948025-275cc700d34a?w=400&q=85&fit=crop',
   nuggets: 'https://images.unsplash.com/photo-1562967914-608f82629710?w=400&q=85&fit=crop',
   mini: 'https://images.unsplash.com/photo-1550547660-d9450f859349?w=400&q=85&fit=crop',
   water: 'https://images.unsplash.com/photo-1523362628745-0c100150b504?w=350&q=85&fit=crop',
@@ -31,19 +31,21 @@ const PHOTO = {
   juice: 'https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=350&q=85&fit=crop',
   cookie: 'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?w=350&q=85&fit=crop',
   icecream: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=350&q=85&fit=crop',
+  chocolateicecream: 'https://images.unsplash.com/photo-1674595605055-fa617cb4f8d7?w=350&q=85&fit=crop',
+  yogurt: 'https://images.unsplash.com/photo-1571212515416-fef01fc43637?w=350&q=85&fit=crop',
   fruit: 'https://images.unsplash.com/photo-1490474418585-ba9bad8fd0ea?w=350&q=85&fit=crop'
 };
 
 const BITS = {
-  'Bœuf': { image: 'beef' }, 'Poulet': { image: 'chicken' }, 'Sans protéine': { image: 'plant' },
+  'Bœuf': { image: 'beef' }, 'Poulet': { image: 'chicken' }, 'Sans protéine': { empty: true },
   'Mini-burger': { image: 'mini' }, 'Nuggets': { image: 'nuggets' },
   'Salade': { image: 'lettuce' }, 'Cornichons': { image: 'pickles' }, 'Fromage': { image: 'cheese' },
   'Tomates': { image: 'tomato' }, 'Concombre': { image: 'cucumber' }, 'Maïs': { image: 'corn' },
   'Frites classiques': { image: 'fries' }, 'Petites frites': { image: 'fries' }, 'Potatoes rustiques': { image: 'potatoes' },
-  'Eau': { image: 'water' }, 'Coca-Cola': { image: 'cola' }, 'Ice Tea': { image: 'juice' },
-  'Jus de pomme': { image: 'juice' }, "Jus d'orange": { image: 'juice' },
-  'Cookie': { image: 'cookie' }, 'Glace vanille': { image: 'icecream' }, 'Glace chocolat': { image: 'icecream' },
-  'Mini glace': { image: 'icecream' }, 'Compote': { image: 'fruit' }, 'Yaourt': { image: 'icecream' }, 'Fruit': { image: 'fruit' },
+  'Eau': { image: 'water' }, 'Coca-Cola': { image: 'cola' }, 'Ice Tea': { drink: '#ad5b29', garnish: '🍋' },
+  'Jus de pomme': { drink: '#d8a645', garnish: '🍎' }, "Jus d'orange": { drink: '#f69019', garnish: '🍊' },
+  'Cookie': { image: 'cookie' }, 'Glace vanille': { image: 'icecream' }, 'Glace chocolat': { image: 'chocolateicecream' },
+  'Mini glace': { image: 'icecream' }, 'Compote': { purée: '#d5ba68' }, 'Yaourt': { image: 'yogurt' }, 'Fruit': { image: 'fruit' },
   'Ketchup': { sauce: '#cf0c16' }, 'Mayonnaise': { sauce: '#f1dfab' },
   'Barbecue': { sauce: '#24130d' }, 'Sans sauce': { empty: true },
   'Vinaigrette': { sauce: '#987233' }, 'César': { sauce: '#e5d7a8' }
@@ -77,12 +79,19 @@ function FoodPicture({ value, className = '' }) {
   if (visual.sauce) return <span className={'food-photo sauce-photo ' + className} aria-hidden="true">
     <span className="sauce-bowl"><span className="sauce-surface" style={{ '--sauce-color': visual.sauce }} /></span>
   </span>;
+  if (visual.drink) return <span className={'food-photo illustrated-drink ' + className} aria-hidden="true">
+    <span className="drink-cup" style={{ '--drink-color': visual.drink }}><span className="drink-straw" /></span>
+    <span className="drink-garnish">{visual.garnish}</span>
+  </span>;
+  if (visual.purée) return <span className={'food-photo illustrated-compote ' + className} aria-hidden="true">
+    <span className="compote-cup"><span className="compote-top" /></span><span className="compote-apple">🍎</span>
+  </span>;
   if (visual.empty) return <span className={'food-photo empty-photo ' + className} aria-hidden="true">∅</span>;
   const fallback = {
     burger: '🍔', salad: '🥗', kids: '🍗', beef: '🥩', chicken: '🍗', plant: '🥬',
     lettuce: '🥬', pickles: '🥒', cheese: '🧀', tomato: '🍅', cucumber: '🥒', corn: '🌽',
     fries: '🍟', potatoes: '🍟', nuggets: '🍗', mini: '🍔', water: '💧', cola: '🥤',
-    juice: '🧃', cookie: '🍪', icecream: '🍦', fruit: '🍎'
+    juice: '🧃', cookie: '🍪', icecream: '🍦', chocolateicecream: '🍫', yogurt: '🥣', fruit: '🍎'
   };
   return <span className={'food-photo ' + className}>
     <span className="photo-fallback" aria-hidden="true">{fallback[visual.image] || '🍽️'}</span>
