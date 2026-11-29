@@ -55,3 +55,11 @@ Les menus et les prix sont fictifs pour le projet pédagogique.
 ## Interface simplifiée
 
 La page Famille dispose d'un seul bouton « Rien oublier ! » (plus de doublon « Vérifier mes menus »). La personnalisation regroupe toutes les options sur une page, sans boutons Passer/Précédent/Suivant ; seul « Terminer » est affiché. Les champs non remplis restent détectés à la vérification.
+
+## Écrans validés de la maquette
+
+- **Mode Famille** : écran épuré, grande remise **−15 %** au centre, un seul bouton « Rien oublier ! » ; aucun autre avantage ni check des personnalisations sur cette page.
+- **Rien oublier !** : progression et **cartes séparées pour chaque menu**, avec une alerte rouge par choix manquant et des lignes vertes pour les choix déjà faits. Pour deux menus identiques, le numéro d'exemplaire permet de les distinguer.
+- **Corriger un oubli** : toucher l'alerte d'un menu ouvre un écran dédié à celui-ci ; choisir les options manquantes (frites ou potatoes, sauce, viande, boisson ou dessert) et appuyer sur **Terminer** pour revenir à la checklist. La progression se recalcule automatiquement.
+
+Les packs Famille ne sont pas présents. Les prix et les offres du prototype sont fictifs.
