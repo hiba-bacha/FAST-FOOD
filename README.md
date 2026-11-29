@@ -58,3 +58,20 @@ Pour la démonstration, les boissons/accompagnements/sauces font partie des choi
 3. Choisir « Vérifier ma commande » : la checklist présente des choix propres à chaque menu, dont la sauce des frites du Classic et la sauce des nuggets du menu enfant.
 4. Compléter les champs : le nombre d'éléments à vérifier baisse et la progression avance.
 5. À 100 %, continuer vers le paiement, avec ou sans les packs facultatifs.
+
+## Suggestions adaptées au contenu des menus
+
+Après la checklist « Rien oublier ! », la borne compare les **éléments déjà inclus** dans les menus avec les packs achetés :
+
+- Menus avec **boissons incluses** et sans dessert : suggérer seulement le **pack desserts** à 6 € (facultatif).
+- Menus avec **desserts inclus** et sans boisson : suggérer seulement le **pack boissons** à 5 € (facultatif).
+- Menus comprenant déjà les deux, ou pack correspondant déjà ajouté : ne pas répéter l'offre.
+- Les options obligatoires de chaque menu sont vérifiées séparément. La sauce des frites n'est demandée que si les frites ont été choisies ; la sauce des nuggets reste attachée aux nuggets.
+
+**Tester l'adaptation :**
+1. « Menu Classic » + « Menu Enfant Nuggets » : boissons incluses → pack desserts proposé après vérification.
+2. « Menu Gourmand » + « Menu Enfant Douceur » : desserts inclus, pas de boissons → pack boissons proposé après vérification.
+3. « Menu Classic » + « Menu Enfant Douceur » : boissons et desserts déjà couverts → pas d'offre supplémentaire.
+4. Si vous ajoutez le pack suggéré sur la page Famille, il n'est plus reproposé à la vérification.
+
+Les deux menus « Gourmand » et « Enfant Douceur » sont des produits fictifs destinés à illustrer l'adaptation.
