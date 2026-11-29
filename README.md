@@ -1,65 +1,57 @@
-# FAST-FOOD — Borne et mode Famille
+# FAST-FOOD — Borne de commande et Mode Famille
 
-Prototype React/Vite d'une borne de commande tactile. La branche de travail est `mode-famille`.
+Prototype React/Vite d'une interface de commande tactile pour le projet d'IHM adaptative.
+Branche de travail : `mode-famille`.
 
-## Parcours actuel
+## Catalogue
 
-1. Sur l'IHM standard, choisir un menu et ouvrir sa **personnalisation**.
-2. Choisir la viande (bœuf ou poulet), retirer si besoin la salade, les cornichons ou le fromage, choisir **frites classiques ou potatoes rustiques**, choisir la sauce, puis **une boisson ou un dessert**.
-3. La personnalisation s'affiche désormais sur **une seule page**, avec le seul bouton **Terminer**. Les choix laissés vides restent enregistrés comme manquants, séparément pour chaque exemplaire.
-4. Si le panier contient au moins **un menu adulte et un menu enfant**, la borne propose **une seule fois** le mode Famille. On peut refuser sans perdre le panier.
-5. En mode Famille, une remise de **15 % sur les menus** est appliquée tant que le seuil reste atteint. **Il n'y a pas de packs promotionnels** dans cette version.
-6. La page « Rien oublier ! » analyse les menus choisis et n'affiche que les choix manquants de **chaque menu précis**. Elle affiche la progression et permet de compléter directement les étapes passées.
-7. Le paiement est une simulation ; aucun paiement réel n'est réalisé.
+Trois catégories principales avec des photos illustratives :
+- **Burger** : viande bœuf ou poulet ; retirer salade, cornichons, fromage ; frites classiques ou potatoes rustiques ; ketchup, mayonnaise, barbecue ou sans sauce ; boisson **ou** dessert.
+- **Salade** : protéine poulet, bœuf ou sans protéine ; retirer éventuellement salade verte, tomates, concombre ou maïs ; vinaigrette, sauce César ou sans sauce ; boisson **ou** dessert. **Pas de frites obligatoires pour la salade.**
+- **Menu Enfant** : mini-burger ou nuggets ; petites frites ou potatoes rustiques ; sauce adaptée au plat ; boisson **ou** dessert. Le mini-burger permet de retirer les ingrédients ; les nuggets non.
 
-## Démonstration du panier intelligent
+Pour faciliter le choix, les produits sont illustrés avec des photos, les sauces avec des bols aux couleurs distinctes : ketchup rouge, mayonnaise claire, barbecue brun très foncé. Le cadre rouge et la coche indiquent la sélection.
 
-1. Ajouter **Menu Classic** : choisir **Bœuf**, garder les ingrédients, **passer l'étape Accompagnement** puis passer la sauce ; choisir **Coca-Cola**.
-2. Ajouter **Menu Enfant Burger** : compléter ses choix normalement.
-3. Accepter le mode Famille et lancer **Rien oublier !**.
-4. La borne affiche le **Menu Classic n°1** avec « frites ou potatoes à choisir » et « sauce à choisir ». **Elle ne redemande ni la viande ni la boisson déjà choisies.**
-5. Sélectionner des potatoes : la sauce est alors proposée. La progression avance, puis atteint 100 % quand tous les menus sont complets.
+Les photos viennent de liens Unsplash externes ; si une photo ne charge pas, un pictogramme de secours est affiché. Elles ne représentent pas des produits ou des marques commerciales réels.
 
-Autre test : ajouter deux fois le même Menu Classic et ne passer l'étape des frites que pour le second. La vérification ne doit signaler que l'exemplaire incomplet.
+## Parcours Famille
 
-Pour les nuggets, la sauce correspond au **plat nuggets**, même si l'accompagnement n'a pas encore été choisi. Pour les burgers, la sauce dépend du choix de frites ou potatoes.
+1. Choisir et personnaliser les menus dans l'interface standard. Tous les choix sont enregistrés **par exemplaire**, même pour deux menus identiques.
+2. On peut cliquer sur **Terminer** en laissant volontairement des choix vides.
+3. Dès que la commande contient **au moins un menu adulte (Burger ou Salade) et un Menu Enfant**, une proposition facultative de Mode Famille apparaît une seule fois.
+4. Si le client accepte, la page Famille affiche uniquement **−15 %** au centre et le bouton **Rien oublier !**. Pas de packs.
+5. Le panier intelligent affiche une carte **par menu**, des oublis rouges, les choix déjà faits en vert, et une barre de progression.
+6. Cliquer sur un oubli ouvre la correction **du bon menu** avec des choix imagés. Appuyer sur **Terminer** retourne à la liste.
+7. Le paiement est une simulation. La remise est recalculée si les conditions d'éligibilité changent.
+
+## Tests utiles
+
+- **Burger sans frites :** ajouter un Burger, choisir bœuf et Coca-Cola, ne pas sélectionner l'accompagnement ; ajouter un Menu Enfant complet. Dans Rien oublier !, le Burger doit signaler frites/potatoes et sauce, **sans redemander la viande ni la boisson**.
+- **Salade sans sauce :** ajouter une Salade, choisir la protéine et la boisson mais pas la vinaigrette. L'écran doit signaler la sauce uniquement, sans frites.
+- **Menu Enfant Nuggets :** choisir Nuggets et les autres options ; vérifier que la sauce correspond aux nuggets.
+- **Deux Burgers :** compléter le premier et laisser des choix vides dans le second. Le rappel doit être associé uniquement au bon exemplaire.
+- **Tous complets :** la progression atteint 100 % et le bouton de paiement est activé.
 
 Les ingrédients volontairement retirés ne sont jamais considérés comme des oublis.
 
-## Démarrer
-
-Installer Node.js, puis :
+## Lancer le prototype
 
 ```bash
 npm install
-npm run dev
+npm run dev -- --host 0.0.0.0
 ```
 
-Ouvrir `http://localhost:5173` sur l'ordinateur.
+- Ordinateur : `http://localhost:5173`.
+- iPhone : même réseau que l'ordinateur ; ouvrir l'adresse **Network** affichée par Vite, avec le port annoncé (par exemple `http://10.188.104.27:5173` si c'est toujours l'IP de l'ordinateur).
+- Si nécessaire, autoriser Node.js dans le pare-feu.
 
-## Tester sur iPhone
-
-- Connecter l'iPhone et l'ordinateur au **même réseau**.
-- Exécuter `npm run dev -- --host 0.0.0.0`.
-- Ouvrir dans Safari l'adresse `Network` affichée dans le terminal (par exemple `http://10.188.104.27:5173` si c'est toujours l'IP de l'ordinateur).
-- Recharger la page après `git pull origin mode-famille`.
-
-## Vérifier la compilation
+## Mettre à jour la branche
 
 ```bash
-npm run build
+git switch mode-famille
+git pull origin mode-famille
 ```
 
-Les menus et les prix sont fictifs pour le projet pédagogique.
+Vérifier la compilation localement avec `npm run build`.
 
-## Interface simplifiée
-
-La page Famille dispose d'un seul bouton « Rien oublier ! » (plus de doublon « Vérifier mes menus »). La personnalisation regroupe toutes les options sur une page, sans boutons Passer/Précédent/Suivant ; seul « Terminer » est affiché. Les champs non remplis restent détectés à la vérification.
-
-## Écrans validés de la maquette
-
-- **Mode Famille** : écran épuré, grande remise **−15 %** au centre, un seul bouton « Rien oublier ! » ; aucun autre avantage ni check des personnalisations sur cette page.
-- **Rien oublier !** : progression et **cartes séparées pour chaque menu**, avec une alerte rouge par choix manquant et des lignes vertes pour les choix déjà faits. Pour deux menus identiques, le numéro d'exemplaire permet de les distinguer.
-- **Corriger un oubli** : toucher l'alerte d'un menu ouvre un écran dédié à celui-ci ; choisir les options manquantes (frites ou potatoes, sauce, viande, boisson ou dessert) et appuyer sur **Terminer** pour revenir à la checklist. La progression se recalcule automatiquement.
-
-Les packs Famille ne sont pas présents. Les prix et les offres du prototype sont fictifs.
+Les menus et les prix sont fictifs, aucun paiement réel n'est exécuté.
