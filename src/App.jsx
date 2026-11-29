@@ -17,13 +17,13 @@ const PHOTO = {
   chicken: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?w=400&q=85&fit=crop',
   plant: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400&q=85&fit=crop',
   lettuce: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=320&q=85&fit=crop',
-  pickles: 'https://images.unsplash.com/photo-1607305387299-a3d9611cd469?w=320&q=85&fit=crop',
+  pickles: 'https://www.mcdonalds.it/sites/default/files/styles/compressed/public/ingredients/ingredienti-cetriolo_0.png?itok=niZhmkMF',
   cheese: 'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?w=320&q=85&fit=crop',
   tomato: 'https://images.unsplash.com/photo-1546470427-e5b89f3ced7d?w=320&q=85&fit=crop',
   cucumber: 'https://images.unsplash.com/photo-1604977042946-1eecc30f269e?w=320&q=85&fit=crop',
   corn: 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?w=320&q=85&fit=crop',
   fries: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=400&q=85&fit=crop',
-  potatoes: 'https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=400&q=85&fit=crop',
+  potatoes: 'https://www.dja-au.com/cdn/shop/products/OriginalPotatoWedgesPile_2048x.png?v=1624508769',
   nuggets: 'https://images.unsplash.com/photo-1562967914-608f82629710?w=400&q=85&fit=crop',
   mini: 'https://images.unsplash.com/photo-1550547660-d9450f859349?w=400&q=85&fit=crop',
   water: 'https://images.unsplash.com/photo-1523362628745-0c100150b504?w=350&q=85&fit=crop',
@@ -81,7 +81,7 @@ function FoodPicture({ value, className = '' }) {
   const fallback = {
     burger: '🍔', salad: '🥗', kids: '🍗', beef: '🥩', chicken: '🍗', plant: '🥬',
     lettuce: '🥬', pickles: '🥒', cheese: '🧀', tomato: '🍅', cucumber: '🥒', corn: '🌽',
-    fries: '🍟', potatoes: '🥔', nuggets: '🍗', mini: '🍔', water: '💧', cola: '🥤',
+    fries: '🍟', potatoes: '🍟', nuggets: '🍗', mini: '🍔', water: '💧', cola: '🥤',
     juice: '🧃', cookie: '🍪', icecream: '🍦', fruit: '🍎'
   };
   return <span className={'food-photo ' + className}>
