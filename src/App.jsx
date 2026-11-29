@@ -210,6 +210,15 @@ export default function App() {
                 </article>
               ))}
             </div>
+            <div className="smart-preview">
+              <div className="smart-preview-icon">🧠</div>
+              <div className="smart-preview-content">
+                <span>ÉTAPE SUIVANTE</span>
+                <h2>Panier intelligent · Rien oublier !</h2>
+                <p>On vérifiera automatiquement les boissons, les accompagnements et les sauces adaptés à chacun de vos menus.</p>
+                <button className="primary" onClick={() => setPage('check')}>Lancer ma vérification →</button>
+              </div>
+            </div>
             <button className="back-link" onClick={() => setPage('catalogue')}>← Ajouter d'autres menus</button>
           </main>
         )}
@@ -319,7 +328,7 @@ export default function App() {
         {page !== 'welcome' && page !== 'done' && <footer className="footer">
           <div><span>Total de la commande</span><strong>{euros(total)}</strong></div>
           {page === 'catalogue' && <button className="primary" onClick={() => setPage('cart')} disabled={totalQty === 0}>Voir mon panier →</button>}
-          {page === 'family' && <button className="primary" onClick={() => setPage('cart')}>Voir mon panier →</button>}
+          {page === 'family' && <button className="primary" onClick={() => setPage('check')}>Rien oublier ! →</button>}
           {page === 'cart' && <button className="primary" onClick={() => setPage(family ? 'check' : 'payment')} disabled={totalQty === 0}>{family ? 'Vérifier ma commande →' : 'Passer au paiement →'}</button>}
           {page === 'check' && <button className="primary" onClick={() => setPage('payment')} disabled={!checkDone}> {checkDone ? 'Payer ma commande →' : `Encore ${missing.length} à vérifier`}</button>}
           {page === 'payment' && <button className="primary" onClick={() => setPage('done')}>Confirmer (simulation) →</button>}
