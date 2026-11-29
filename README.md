@@ -4,11 +4,12 @@ Prototype React de l'interface standard d'une borne tactile de commande pour le 
 
 ## Parcours
 
-1. **Accueil** : démarrage de la commande.
-2. **Catalogue des menus** : filtres (Tous, Adultes, Enfants) sur les 5 menus disponibles (Classic, Chicken, Veggie, Enfant Burger, Enfant Nuggets) avec gestion des quantités.
-3. **Panier** : récapitulatif des articles, modification des quantités et calcul du total.
-4. **Paiement** : écran de paiement simulé.
-5. **Confirmation** : validation de la commande et réinitialisation de la borne.
+1. **Accueil** : démarrage de la commande et changement de langue en direct (`FR` / `EN` / `ES`).
+2. **Mode de service** : choix entre **Sur place** et **À emporter**.
+3. **Catalogue des produits** : filtres (Tous, Adultes, Enfants, Burgers, Boissons, Desserts) avec 4 menus adultes, 2 menus enfants, burgers, boissons et desserts.
+4. **Panier** : récapitulatif des articles, suggestion de dessert (`Sundae caramel` / `Cookie géant`) et calcul du total.
+5. **Paiement** : choix du moyen de paiement (carte sans contact, carte avec code, espèces au comptoir).
+6. **Confirmation** : validation de la commande (`F147`), estimation du temps de préparation et réinitialisation de la borne.
 
 ## Lancement
 
