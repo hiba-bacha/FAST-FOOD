@@ -7,6 +7,7 @@ const MENUS = [
   { id: 'veggie', name: 'Menu Veggie', type: 'adult', price: 9.5, emoji: '🥬', subtitle: 'Burger veggie, frites et boisson', color: '#e6f3d9' },
   { id: 'kid-burger', name: 'Menu Enfant Burger', type: 'child', price: 5.9, emoji: '🧒', subtitle: 'Mini burger, frites et jus', color: '#fce4e7' },
   { id: 'kid-nuggets', name: 'Menu Enfant Nuggets', type: 'child', price: 5.9, emoji: '🍗', subtitle: 'Nuggets, frites et jus', color: '#f6e6ff' },
+  { id: 'gourmand', name: 'Menu Gourmand', type: 'adult', price: 11.9, emoji: '🍰', subtitle: 'Burger, frites et dessert (sans boisson)', color: '#f7e6da' },
 ];
 
 const PACKS = [
@@ -21,13 +22,15 @@ const MENU_OPTIONS = {
   veggie: { drink: ['Eau', 'Ice Tea', 'Coca-Cola'], side: ['Frites', 'Salade'], sauce: ['Ketchup (frites)', 'Mayonnaise (frites)', 'Sans sauce'] },
   'kid-burger': { drink: ['Jus de pomme', 'Eau', 'Jus d’orange'], side: ['Petites frites', 'Compote'], sauce: ['Ketchup (frites)', 'Mayonnaise (frites)', 'Sans sauce'] },
   'kid-nuggets': { drink: ['Jus de pomme', 'Eau', 'Jus d’orange'], side: ['Petites frites', 'Compote'], sauce: ['Barbecue (nuggets)', 'Ketchup (nuggets)', 'Sans sauce'] },
+  gourmand: { side: ['Frites', 'Salade'], sauce: ['Ketchup (frites)', 'Mayonnaise (frites)', 'Sans sauce'], dessert: ['Glace vanille', 'Glace chocolat', 'Compote'] },
 };
 const OPTION_LABELS = {
   drink: { emoji: '🥤', title: 'Boisson incluse' },
   side: { emoji: '🍟', title: 'Accompagnement inclus' },
   sauce: { emoji: '🥫', title: 'Sauce du menu' },
+  dessert: { emoji: '🍨', title: 'Dessert inclus' },
 };
-const OPTION_FIELDS = ['drink', 'side', 'sauce'];
+const OPTION_FIELDS = ['drink', 'side', 'sauce', 'dessert'];
 const euros = (value) => value.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
 
 function calcMenuTotal(cart) {
@@ -117,7 +120,7 @@ export default function App() {
     }))
   );
   const requirements = menuUnits.flatMap(unit =>
-    OPTION_FIELDS.map(field => ({
+    OPTION_FIELDS.filter(field => MENU_OPTIONS[unit.menuId][field]).map(field => ({
       ...unit,
       field,
       key: unit.id + '-' + field,
@@ -131,6 +134,19 @@ export default function App() {
   const percent = requirements.length ? Math.round((completed / requirements.length) * 100) : 100;
   const firstMissing = missing[0];
   const checkDone = missing.length === 0;
+
+  // On ne pousse pas une offre que les menus couvrent déjà, ni un pack déjà acheté.
+  const hasIncludedDrink = menuUnits.some(unit => Boolean(MENU_OPTIONS[unit.menuId].drink));
+  const hasIncludedDessert = menuUnits.some(unit => Boolean(MENU_OPTIONS[unit.menuId].dessert));
+  const proposeDesserts = family && eligible && !hasIncludedDessert && !(packs.desserts > 0);
+  const proposeDrinks = family && eligible && !hasIncludedDrink && !(packs.drinks > 0);
+  const recommendedExtra = proposeDesserts ? PACKS.find(pack => pack.id === 'desserts') :
+    proposeDrinks ? PACKS.find(pack => pack.id === 'drinks') : null;
+  const recommendationReason = proposeDesserts
+    ? 'Vos menus comprennent déjà les boissons, mais aucun dessert. Voici une idée à partager, sans obligation.'
+    : proposeDrinks
+      ? 'Vos menus comprennent déjà un dessert, mais aucune boisson incluse. Voici une option facultative.'
+      : '';
   function chooseOption(unitId, field, value) {
     setSelections(previous => ({
       ...previous,
@@ -251,18 +267,18 @@ export default function App() {
             <div className="check-hero">
               <span className="check-eyebrow">✨ MON ASSISTANT FAMILLE</span>
               <h1>On n'oublie rien !</h1>
-              <p>La borne vérifie les choix inclus dans chaque menu. Vous pouvez tout compléter ici, sans retourner au catalogue.</p>
+              <p>La borne vérifie uniquement les éléments inclus dans vos menus, puis propose des offres utiles sans doublon.</p>
             </div>
             <div className="check-overview">
               <div className="check-count"><strong>{checkDone ? 'Tout est prêt !' : `Encore ${missing.length} petit${missing.length > 1 ? 's' : ''} détail${missing.length > 1 ? 's' : ''}`}</strong><span>{completed} choix vérifiés sur {requirements.length}</span></div>
               <div className="check-percentage">{percent} %</div>
             </div>
             <div className="progress-track" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Progression de la vérification"><div className="progress-fill" style={{ width: percent + '%' }} /></div>
-            <div className="check-step-indicator">🥤 Boisson • 🍟 Accompagnement • 🥫 Sauce adaptée au menu</div>
+            <div className="check-step-indicator">🥤 Boisson • 🍟 Accompagnement • 🥫 Sauce • 🍨 Dessert : seulement si inclus dans le menu</div>
             {checkDone ? (
               <div className="check-done">
                 <span>🎉</span><h2>Mission accomplie !</h2>
-                <p>Les boissons, accompagnements et sauces de tous les menus ont été vérifiés.</p>
+                <p>Les choix inclus dans chaque menu ont été vérifiés. Les extras restent facultatifs.</p>
               </div>
             ) : (
               <div className="check-todo">
@@ -274,7 +290,7 @@ export default function App() {
                       <div><h3>{item.title}</h3><p>{item.name} n°{item.index + 1}</p></div>
                       <span className="check-required">Inclus</span>
                     </div>
-                    <p className="check-description">{item.field === 'sauce' ? (item.menuId === 'kid-nuggets' ? 'Choisissez la sauce qui accompagne les nuggets.' : item.menuId === 'chicken' ? 'Choisissez votre sauce pour le menu poulet ou les frites.' : 'Choisissez la sauce des frites, ou « Sans sauce ».') : item.field === 'drink' ? 'Quelle boisson souhaitez-vous pour ce menu ?' : 'Quel accompagnement souhaitez-vous pour ce menu ?'}</p>
+                    <p className="check-description">{item.field === 'sauce' ? (item.menuId === 'kid-nuggets' ? 'Choisissez la sauce qui accompagne les nuggets.' : item.menuId === 'chicken' ? 'Choisissez votre sauce pour le menu poulet ou les frites.' : 'Choisissez la sauce des frites, ou « Sans sauce ».') : item.field === 'drink' ? 'Quelle boisson souhaitez-vous pour ce menu ?' : item.field === 'dessert' ? 'Quel dessert inclus souhaitez-vous pour ce menu ?' : 'Quel accompagnement souhaitez-vous pour ce menu ?'}</p>
                     <div className="check-options">
                       {item.options.map(value => (
                         <button key={value} onClick={() => chooseOption(item.id, item.field, value)}>{value}</button>
@@ -294,19 +310,22 @@ export default function App() {
                 ))}
               </details>
             )}
-            {checkDone && family && eligible && !packs.drinks && (
-              <div className="check-extra">
-                <span>💡 EN OPTION</span><h3>Des boissons à partager ?</h3>
-                <p>Tous vos menus ont déjà leur boisson. Le pack de 4 boissons à 5 € est simplement une offre supplémentaire.</p>
-                <button className="secondary" onClick={() => changePack('drinks', 1)}>Ajouter le pack à 5 €</button>
-              </div>
-            )}
-            {checkDone && family && eligible && !packs.desserts && (
-              <div className="check-extra">
-                <span>🍨 EN OPTION</span><h3>Et un dessert à partager ?</h3>
-                <p>Pack de 4 desserts à 6 € au lieu de 8 €. Vous pouvez aussi continuer sans rien ajouter.</p>
-                <button className="secondary" onClick={() => changePack('desserts', 1)}>Ajouter le pack à 6 €</button>
-              </div>
+            {checkDone && family && eligible && (
+              <section className="smart-recommendations">
+                <div className="smart-reco-head">
+                  <span>✨ SUGGESTIONS ADAPTÉES À VOTRE PANIER</span>
+                  <h2>{recommendedExtra ? 'Un petit plus pour votre famille ?' : 'Votre panier est bien équilibré !'}</h2>
+                  <p>{recommendedExtra ? recommendationReason : 'Aucune offre complémentaire utile à proposer : votre commande a déjà les éléments prévus ou les packs correspondants.'}</p>
+                </div>
+                {recommendedExtra && (
+                  <div className="check-extra">
+                    <span>OPTIONNEL · AUCUN ACHAT IMPOSÉ</span>
+                    <h3>{recommendedExtra.emoji} {recommendedExtra.name}</h3>
+                    <p>Prix Famille : {euros(recommendedExtra.family)} au lieu de {euros(recommendedExtra.regular)}.</p>
+                    <button className="secondary" onClick={() => changePack(recommendedExtra.id, 1)}>Ajouter à ma commande</button>
+                  </div>
+                )}
+              </section>
             )}
             <button className="back-link" onClick={() => setPage('cart')}>← Retour au panier</button>
           </main>
