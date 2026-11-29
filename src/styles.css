@@ -266,3 +266,9 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Outfit,'DM Sans',sans-serif}
   .tabs{flex-wrap:wrap}
   .tabs button{padding:10px 15px}
 }
+
+/* Photo visible si disponible, pictogramme de secours sans connexion réseau */
+.food-photo .photo-fallback{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(35px,5vw,62px)}
+.food-photo img{position:relative;z-index:1}
+.photo-choice .photo-fallback{font-size:40px}
+@media(max-width:560px){.photo-choice .photo-fallback{font-size:35px}}
