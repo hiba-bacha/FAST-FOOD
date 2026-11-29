@@ -51,9 +51,13 @@ export default function App() {
   const [family, setFamily] = useState(false);
   const [offerSeen, setOfferSeen] = useState(false);
   const [offerOpen, setOfferOpen] = useState(false);
+  const [fixingId, setFixingId] = useState(null);
+  const [fixingFocus, setFixingFocus] = useState(null);
 
   const active = items.find(item => item.id === editingId);
   const activeMenu = active && menuOf(active.menuId);
+  const fixing = items.find(item => item.id === fixingId);
+  const fixingMenu = fixing && menuOf(fixing.menuId);
   const adults = items.filter(item => menuOf(item.menuId).category === 'adult').length;
   const kids = items.filter(item => menuOf(item.menuId).category === 'child').length;
   const eligible = adults > 0 && kids > 0;
@@ -116,6 +120,17 @@ export default function App() {
     setItems(previous => previous.filter(item => item.id !== id));
   }
   function goToCheck() {
+    setFixingId(null);
+    setPage('check');
+  }
+  function openFix(itemId, field) {
+    setFixingId(itemId);
+    setFixingFocus(field);
+    setPage('fix');
+  }
+  function closeFix() {
+    setFixingId(null);
+    setFixingFocus(null);
     setPage('check');
   }
   function reset() {
@@ -127,6 +142,8 @@ export default function App() {
     setOfferSeen(false);
     setOfferOpen(false);
     setReturnTo('catalogue');
+    setFixingId(null);
+    setFixingFocus(null);
   }
   function getOptions(item, field) {
     const menu = menuOf(item.menuId);
@@ -214,15 +231,16 @@ export default function App() {
           </div>
         </main>}
 
-        {page === 'family' && <main className="content">
-          <div className="family-hero"><span className="pill">✨ MODE FAMILLE</span><h1>Bienvenue dans votre Espace Famille</h1>
-            <p>Votre commande et toutes vos personnalisations sont conservées.</p></div>
-          <div className="discount-card"><div><p className="eyebrow">AVANTAGE ACTIVÉ</p><h2>−15 % sur vos menus</h2>
-            <p>La réduction se calcule automatiquement sur les menus éligibles.</p></div><span className="discount-number">−15%</span></div>
-          <div className="smart-preview"><div className="smart-preview-icon">🧠</div>
-            <div className="smart-preview-content"><span>ÉTAPE SUIVANTE</span><h2>Panier intelligent · Rien oublier !</h2>
-              <p>Vous avez passé une étape ? La borne retrouvera exactement le choix manquant dans le bon menu.</p>
-</div></div>
+        {page === 'family' && <main className="content family-showcase">
+          <div className="family-center">
+            <div className="family-emblem" aria-hidden="true">👨‍👩‍👧‍👦</div>
+            <h1>Mode Famille</h1>
+            <p className="family-benefit">Profitez de</p>
+            <div className="family-big-discount">−15 %</div>
+            <p className="family-on-menus">sur vos menus</p>
+            <div className="family-food" aria-hidden="true">🍔 🍟 🥤</div>
+            <p className="family-note">Votre panier et vos choix restent inchangés.</p>
+          </div>
           <button className="back-link" onClick={() => setPage('cart')}>Voir mon panier</button>
         </main>}
 
@@ -254,33 +272,92 @@ export default function App() {
           <button className="back-link" onClick={() => setPage('catalogue')}>← Ajouter un autre menu</button>
         </main>}
 
-        {page === 'check' && <main className="content smart-check">
-          <div className="check-hero"><span className="check-eyebrow">✨ MON ASSISTANT FAMILLE</span><h1>On n'oublie rien !</h1>
-            <p>La borne retrouve les étapes que vous avez passées, menu par menu.</p></div>
-          <div className="check-overview"><div className="check-count"><strong>{issues.length ? 'Encore ' + issues.length + ' choix à vérifier' : 'Tout est prêt !'}</strong>
-            <span>{completed} choix vérifiés sur {allCount}</span></div><div className="check-percentage">{progress} %</div></div>
+        {page === 'check' && <main className="content smart-check review-page">
+          <div className="review-heading">
+            <span className="review-heading-icon" aria-hidden="true">📋</span>
+            <div><h1>Rien oublier !</h1><p>On vérifie votre commande et on vous signale ce qu'il manque.</p></div>
+          </div>
+          <div className="review-progress-label">
+            <strong>{issues.length ? `${issues.length} élément${issues.length > 1 ? 's' : ''} à compléter` : 'Tout est prêt !'}</strong>
+            <span>{completed}/{allCount} · {progress} %</span>
+          </div>
           <div className="progress-track" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Progression de la vérification">
-            <div className="progress-fill" style={{ width: progress + '%' }} /></div>
-          <div className="check-step-indicator">🍔 Viande • 🍟 Frites/potatoes • 🥫 Sauce • 🥤 Boisson ou 🍨 dessert</div>
-          {issues.length ? <section className="check-todo"><h2>À compléter ({issues.length})</h2>
-            {issues.map(({ item, field }) => {
+            <div className="progress-fill" style={{ width: progress + '%' }} />
+          </div>
+          <div className="review-menus">
+            {items.map((item, index) => {
               const menu = menuOf(item.menuId);
-              const label = FIELD[field];
-              return <article className="check-card" key={item.id + '-' + field}>
-                <div className="check-card-head"><span className="check-card-emoji">{label.emoji}</span>
-                  <div><h3>{label.name}</h3><p>{menu.name} n°{items.findIndex(row => row.id === item.id) + 1}</p></div>
-                  <span className="check-required">Inclus</span>
+              const unfinished = missingFields(item);
+              const completeRows = [
+                ...(!isNuggets(menu) && item.meat ? [{ emoji: '🍔', name: 'Viande', value: item.meat }] : []),
+                ...(item.side ? [{ emoji: '🍟', name: 'Accompagnement', value: item.side }] : []),
+                ...(item.sauce ? [{ emoji: '🥫', name: 'Sauce', value: item.sauce }] : []),
+                ...(item.finish ? [{ emoji: item.finishType === 'dessert' ? '🍨' : '🥤', name: item.finishType === 'dessert' ? 'Dessert' : 'Boisson', value: item.finish }] : [])
+              ];
+              return <article className={'review-menu-card' + (unfinished.length ? ' needs-attention' : '')} key={item.id}>
+                <div className="review-menu-title">
+                  <div className="review-menu-image" style={{ background: menu.color }} aria-hidden="true">{menu.emoji}</div>
+                  <div><h2>{menu.name} <span>({menu.category === 'child' ? 'Enfant' : 'Adulte'})</span></h2>
+                    <p>Menu n°{index + 1}{items.filter(row => row.menuId === item.menuId).length > 1 ? ' · exemplaire ' + (items.slice(0, index + 1).filter(row => row.menuId === item.menuId).length) : ''}</p>
+                  </div>
                 </div>
-                <p className="check-description">{label.detail}{field === 'sauce' && isNuggets(menu) ? ' Sauce pour les nuggets.' : ''}</p>
-                {field === 'sauce' && !item.side && !isNuggets(menu) ? <div className="custom-info">Choisissez d'abord les frites ou les potatoes ci-dessus : la sauce correspondante pourra ensuite être choisie.</div> : field === 'finish' ? <div className="finish-options">
-                  <div><h3>🥤 Boisson</h3><ChoiceButtons options={drinks(menu)} selected={item.finishType === 'drink' ? item.finish : ''} onSelect={value => updateItem(item.id, { finish: value, finishType: 'drink' })}/></div>
-                  <div><h3>🍨 Dessert</h3><ChoiceButtons options={desserts(menu)} selected={item.finishType === 'dessert' ? item.finish : ''} onSelect={value => updateItem(item.id, { finish: value, finishType: 'dessert' })}/></div>
-                </div> : <ChoiceButtons options={getOptions(item, field)} selected={item[field]} onSelect={value => updateItem(item.id, field === 'side' ? { side: value, sauce: '' } : { [field]: value })}/>}
+                {unfinished.map(field => <button key={field} className="review-alert" onClick={() => openFix(item.id, field)}>
+                  <span className="review-alert-icon" aria-hidden="true">!</span>
+                  <span>{field === 'side' ? 'Accompagnement manquant' : field === 'sauce' ? 'Sauce manquante' : field === 'meat' ? 'Viande manquante' : 'Boisson ou dessert manquant'}</span>
+                  <span className="review-chevron" aria-hidden="true">›</span>
+                </button>)}
+                {completeRows.map((row, i) => <div className="review-complete" key={i}>
+                  <span className="review-complete-icon" aria-hidden="true">✓</span>
+                  <span>{row.name} : {row.value}</span>
+                </div>)}
+                {!unfinished.length && <div className="review-menu-good">✓ Ce menu est complet</div>}
               </article>;
             })}
-          </section> : <div className="check-done"><span>🎉</span><h2>Mission accomplie !</h2>
-            <p>Chaque menu a sa viande, son accompagnement, sa sauce et sa boisson ou son dessert.</p></div>}
+          </div>
+          {!issues.length && <div className="check-done">
+            <span>🎉</span><h2>Tout est prêt !</h2><p>Vous avez complété les choix de tous vos menus.</p>
+          </div>}
           <button className="back-link" onClick={() => setPage('cart')}>← Retour au panier</button>
+        </main>}
+
+        {page === 'fix' && fixing && fixingMenu && <main className="content fix-page">
+          <button className="fix-back" onClick={closeFix} aria-label="Retour à Rien oublier !">‹</button>
+          <div className="fix-menu-title">
+            <div className="fix-menu-image" style={{ background: fixingMenu.color }} aria-hidden="true">{fixingMenu.emoji}</div>
+            <div><h1>{fixingMenu.name} ({fixingMenu.category === 'child' ? 'Enfant' : 'Adulte'})</h1>
+              <p>Menu n°{items.findIndex(row => row.id === fixing.id) + 1}</p></div>
+          </div>
+          {missingFields(fixing).includes('meat') && <section className={'fix-section' + (fixingFocus === 'meat' ? ' fix-highlight' : '')}>
+            <h2>⚠ Choisissez la viande</h2>
+            <ChoiceButtons options={meatOptions(fixingMenu)} selected={fixing.meat} onSelect={value => updateItem(fixing.id, { meat: value })}/>
+          </section>}
+          {missingFields(fixing).includes('side') && <section className={'fix-section' + (fixingFocus === 'side' ? ' fix-highlight' : '')}>
+            <h2>⚠ Choisissez un accompagnement</h2>
+            <div className="fix-food-options">
+              {sides(fixingMenu).map(option => <button key={option} className={fixing.side === option ? 'selected' : ''} onClick={() => updateItem(fixing.id, { side: option, sauce: '' })}>
+                <span aria-hidden="true">{/rustiques/i.test(option) ? '🥔' : '🍟'}</span>
+                <strong>{option}</strong><span className="fix-radio">{fixing.side === option ? '✓' : ''}</span>
+              </button>)}
+            </div>
+          </section>}
+          {missingFields(fixing).includes('sauce') && <section className={'fix-section' + (fixingFocus === 'sauce' ? ' fix-highlight' : '')}>
+            <h2>⚠ Choisissez une sauce</h2>
+            {!fixing.side && !isNuggets(fixingMenu)
+              ? <p className="fix-hint">Choisissez d'abord les frites ou les potatoes ci-dessus pour afficher les sauces adaptées.</p>
+              : <div className="fix-food-options sauce-tiles">{sauces(fixingMenu, fixing.side).map(option =>
+                <button key={option} className={fixing.sauce === option ? 'selected' : ''} onClick={() => updateItem(fixing.id, { sauce: option })}>
+                  <span aria-hidden="true">🥫</span><strong>{option}</strong><span className="fix-radio">{fixing.sauce === option ? '✓' : ''}</span>
+                </button>)}</div>}
+          </section>}
+          {missingFields(fixing).includes('finish') && <section className={'fix-section' + (fixingFocus === 'finish' ? ' fix-highlight' : '')}>
+            <h2>⚠ Choisissez une boisson ou un dessert</h2>
+            <div className="finish-options">
+              <div><h3>🥤 Boisson</h3><ChoiceButtons options={drinks(fixingMenu)} selected={fixing.finishType === 'drink' ? fixing.finish : ''} onSelect={value => updateItem(fixing.id, { finish: value, finishType: 'drink' })}/></div>
+              <div><h3>🍨 Dessert</h3><ChoiceButtons options={desserts(fixingMenu)} selected={fixing.finishType === 'dessert' ? fixing.finish : ''} onSelect={value => updateItem(fixing.id, { finish: value, finishType: 'dessert' })}/></div>
+            </div>
+          </section>}
+          {!missingFields(fixing).length && <div className="check-done"><span>✅</span><h2>Ce menu est complet !</h2><p>Vous pouvez retourner au récapitulatif.</p></div>}
+          <div className="fix-bottom"><button className="primary" onClick={closeFix}>Terminer ✓</button></div>
         </main>}
 
         {page === 'payment' && <main className="content payment"><p className="eyebrow">PAIEMENT</p><h1>Règlement</h1>
@@ -293,7 +370,7 @@ export default function App() {
           <p>Merci, et bon appétit !</p><div className="confirmation">Commande n° F128<br/><strong>En préparation</strong></div>
           <button className="primary" onClick={reset}>Nouvelle commande</button></main>}
 
-        {!['welcome', 'done', 'custom'].includes(page) && <footer className="footer">
+        {!['welcome', 'done', 'custom', 'fix'].includes(page) && <footer className="footer">
           <div><span>Total de la commande</span><strong>{MONEY(total)}</strong></div>
           {page === 'catalogue' && <button className="primary" disabled={!items.length} onClick={() => setPage('cart')}>Mon panier →</button>}
           {page === 'family' && <button className="primary" onClick={goToCheck}>Rien oublier ! →</button>}
