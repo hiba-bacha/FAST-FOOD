@@ -120,7 +120,12 @@ export default function App() {
     }))
   );
   const requirements = menuUnits.flatMap(unit =>
-    OPTION_FIELDS.filter(field => MENU_OPTIONS[unit.menuId][field]).map(field => ({
+    OPTION_FIELDS.filter(field => {
+      if (!MENU_OPTIONS[unit.menuId][field]) return false;
+      // Sauce de nuggets/poulet : liée au plat. Sauce des frites : seulement si frites choisies.
+      if (field !== 'sauce' || ['chicken', 'kid-nuggets'].includes(unit.menuId)) return true;
+      return /frites/i.test(selections[unit.id]?.side || '');
+    }).map(field => ({
       ...unit,
       field,
       key: unit.id + '-' + field,
@@ -148,10 +153,15 @@ export default function App() {
       ? 'Vos menus comprennent déjà un dessert, mais aucune boisson incluse. Voici une option facultative.'
       : '';
   function chooseOption(unitId, field, value) {
-    setSelections(previous => ({
-      ...previous,
-      [unitId]: { ...(previous[unitId] || {}), [field]: value }
-    }));
+    setSelections(previous => {
+      const current = previous[unitId] || {};
+      // Changer les frites en salade efface une ancienne sauce devenue sans objet.
+      const next = { ...current, [field]: value };
+      if (field === 'side' && !/frites/i.test(value) && !unitId.startsWith('chicken-') && !unitId.startsWith('kid-nuggets-')) {
+        delete next.sauce;
+      }
+      return { ...previous, [unitId]: next };
+    });
   }
   const menuEntries = MENUS.filter(item => cart[item.id] > 0);
   const packEntries = PACKS.filter(item => packs[item.id] > 0);
