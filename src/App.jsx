@@ -10,7 +10,6 @@ const MENUS = [
 ];
 
 const DEFAULT_INGREDIENTS = ['Salade', 'Cornichons', 'Fromage'];
-const STEPS = ['Viande', 'Ingrédients', 'Accompagnement', 'Sauce', 'Boisson ou dessert'];
 const MONEY = n => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
 const menuOf = id => MENUS.find(menu => menu.id === id);
 const isNuggets = menu => menu.id === 'kid-nuggets';
@@ -48,7 +47,6 @@ export default function App() {
   const [items, setItems] = useState([]);
   const [nextId, setNextId] = useState(1);
   const [editingId, setEditingId] = useState(null);
-  const [step, setStep] = useState(0);
   const [filter, setFilter] = useState('all');
   const [family, setFamily] = useState(false);
   const [offerSeen, setOfferSeen] = useState(false);
@@ -86,12 +84,10 @@ export default function App() {
       id, menuId, meat: '', removedIngredients: [], side: '', sauce: '', finish: '', finishType: ''
     }]);
     setEditingId(id);
-    setStep(0);
     setPage('custom');
   }
   function editMenu(id, returnPage = 'cart') {
     setEditingId(id);
-    setStep(0);
     setPage('custom');
     setReturnTo(returnPage);
   }
@@ -103,10 +99,6 @@ export default function App() {
   function finishEditing() {
     setEditingId(null);
     setPage(returnTo);
-  }
-  function nextStep() {
-    if (step === STEPS.length - 1) finishEditing();
-    else setStep(n => n + 1);
   }
   function selectSide(value) {
     updateItem(active.id, { side: value, sauce: '' });
@@ -131,7 +123,6 @@ export default function App() {
     setNextId(1);
     setPage('welcome');
     setEditingId(null);
-    setStep(0);
     setFamily(false);
     setOfferSeen(false);
     setOfferOpen(false);
@@ -181,39 +172,45 @@ export default function App() {
         {page === 'custom' && active && activeMenu && <main className="content customization">
           <div className="page-title"><p className="eyebrow">PERSONNALISATION · MENU N°{items.findIndex(item => item.id === active.id) + 1}</p>
             <h1>{activeMenu.emoji} {activeMenu.name}</h1>
-            <p>Vous pouvez passer une étape. « Rien oublier ! » vous la rappellera ensuite.</p></div>
-          <div className="custom-steps">{STEPS.map((title, index) =>
-            <button key={title} aria-label={title} title={title} className={index === step ? 'current' : index < step ? 'past' : ''} onClick={() => setStep(index)}>{index + 1}</button>)}</div>
+            <p>Choisissez librement les options. Les choix laissés vides seront retrouvés dans « Rien oublier ! ».</p></div>
           <section className="custom-box">
-            <div className="custom-title"><span>Étape {step + 1} sur {STEPS.length}</span><h2>{STEPS[step]}</h2></div>
-            {step === 0 && (isNuggets(activeMenu)
-              ? <div className="custom-info">🍗 Le menu contient déjà des nuggets. Pas de viande à sélectionner ici.</div>
-              : <ChoiceButtons options={meatOptions(activeMenu)} selected={active.meat} onSelect={value => updateItem(active.id, { meat: value })}/>)}
-            {step === 1 && (isNuggets(activeMenu) ? <div className="custom-info">🍗 Il n'y a pas de salade, de cornichons ou de fromage à retirer dans ce menu nuggets.</div> : <div className="ingredient-section">
-              <p>Retirez les ingrédients qui ne vous plaisent pas. Par défaut, ils sont tous inclus.</p>
+            <div className="custom-title"><h2>🍔 Viande</h2></div>
+            {isNuggets(activeMenu)
+              ? <div className="custom-info">🍗 Le menu contient déjà des nuggets.</div>
+              : <ChoiceButtons options={meatOptions(activeMenu)} selected={active.meat} onSelect={value => updateItem(active.id, { meat: value })}/>}
+          </section>
+          {!isNuggets(activeMenu) && <section className="custom-box">
+            <div className="custom-title"><h2>🥬 Ingrédients</h2></div>
+            <div className="ingredient-section">
+              <p>Retirez les ingrédients qui ne vous plaisent pas. Ils sont inclus par défaut.</p>
               {DEFAULT_INGREDIENTS.map(ingredient => {
                 const removed = (active.removedIngredients || []).includes(ingredient);
                 return <button key={ingredient} className={'ingredient ' + (removed ? 'removed' : '')} onClick={() => toggleIngredient(ingredient)}>
                   <span>{ingredient}</span><strong>{removed ? 'Retiré ✕' : '✓ Inclus'}</strong>
                 </button>;
               })}
-            </div>)}
-            {step === 2 && <ChoiceButtons options={sides(activeMenu)} selected={active.side} onSelect={selectSide}/>}
-            {step === 3 && (!active.side && !isNuggets(activeMenu)
-              ? <div className="custom-info">Choisissez d'abord les frites ou les potatoes. Si vous passez, « Rien oublier ! » signalera l'accompagnement et sa sauce.</div>
-              : <ChoiceButtons options={sauces(activeMenu, active.side)} selected={active.sauce} onSelect={value => updateItem(active.id, { sauce: value })}/>)}
-            {step === 4 && <div>
-              <p className="custom-hint">Votre menu comprend au choix une boisson <strong>ou</strong> un dessert.</p>
-              <div className="finish-options">
-                <div><h3>🥤 Boisson</h3><ChoiceButtons options={drinks(activeMenu)} selected={active.finishType === 'drink' ? active.finish : ''} onSelect={value => selectFinish('drink', value)}/></div>
-                <div><h3>🍨 Dessert</h3><ChoiceButtons options={desserts(activeMenu)} selected={active.finishType === 'dessert' ? active.finish : ''} onSelect={value => selectFinish('dessert', value)}/></div>
-              </div>
-            </div>}
+            </div>
+          </section>}
+          <section className="custom-box">
+            <div className="custom-title"><h2>🍟 Frites ou potatoes</h2></div>
+            <ChoiceButtons options={sides(activeMenu)} selected={active.side} onSelect={selectSide}/>
+          </section>
+          <section className="custom-box">
+            <div className="custom-title"><h2>🥫 Sauce</h2></div>
+            {!active.side && !isNuggets(activeMenu)
+              ? <div className="custom-info">Choisissez d'abord les frites ou les potatoes. Sinon, « Rien oublier ! » vous rappellera les deux choix.</div>
+              : <ChoiceButtons options={sauces(activeMenu, active.side)} selected={active.sauce} onSelect={value => updateItem(active.id, { sauce: value })}/>}
+          </section>
+          <section className="custom-box">
+            <div className="custom-title"><h2>🥤 Boisson ou 🍨 dessert</h2></div>
+            <p className="custom-hint">Choisissez une boisson <strong>ou</strong> un dessert inclus dans votre menu.</p>
+            <div className="finish-options">
+              <div><h3>🥤 Boisson</h3><ChoiceButtons options={drinks(activeMenu)} selected={active.finishType === 'drink' ? active.finish : ''} onSelect={value => selectFinish('drink', value)}/></div>
+              <div><h3>🍨 Dessert</h3><ChoiceButtons options={desserts(activeMenu)} selected={active.finishType === 'dessert' ? active.finish : ''} onSelect={value => selectFinish('dessert', value)}/></div>
+            </div>
           </section>
           <div className="custom-actions">
-            <button className="secondary" onClick={() => step === 0 ? finishEditing() : setStep(n => n - 1)}>{step === 0 ? 'Retour aux menus' : '← Précédent'}</button>
-            <button className="secondary" onClick={nextStep}>Passer</button>
-            <button className="primary" onClick={nextStep}>{step === STEPS.length - 1 ? 'Terminer →' : 'Suivant →'}</button>
+            <button className="primary" onClick={finishEditing}>Terminer →</button>
           </div>
         </main>}
 
@@ -225,7 +222,7 @@ export default function App() {
           <div className="smart-preview"><div className="smart-preview-icon">🧠</div>
             <div className="smart-preview-content"><span>ÉTAPE SUIVANTE</span><h2>Panier intelligent · Rien oublier !</h2>
               <p>Vous avez passé une étape ? La borne retrouvera exactement le choix manquant dans le bon menu.</p>
-              <button className="primary" onClick={goToCheck}>Vérifier mes menus →</button></div></div>
+</div></div>
           <button className="back-link" onClick={() => setPage('cart')}>Voir mon panier</button>
         </main>}
 
