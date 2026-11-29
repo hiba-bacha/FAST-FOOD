@@ -183,3 +183,86 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Outfit,'DM Sans',sans-serif}
 .family-single-offer strong{font-size:clamp(34px,7vw,52px);color:#bf1528}
 .review-menu-card .review-complete:last-child{margin-bottom:2px}
 @media(min-width:751px){.review-menus{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Catalogue et personnalisation photographiques : proche de la maquette validée */
+.photo-menu-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+.photo-product{display:flex;flex-direction:column;align-items:stretch;min-height:0;padding:12px;gap:12px}
+.photo-product .menu-cover{width:100%;height:164px;border-radius:15px}
+.photo-product .product-text{width:100%;display:flex;flex-direction:column;align-items:flex-start;flex:1}
+.photo-product .product-text h2{font-size:23px}
+.photo-product .product-text p{font-size:13px;line-height:1.55}
+.photo-product .product-text strong{margin-top:auto}
+.photo-product .primary.mini{width:100%;align-self:stretch;text-align:center;padding:13px}
+.food-photo{position:relative;display:block;flex-shrink:0;overflow:hidden;border-radius:14px;background:linear-gradient(140deg,#ffe9d4,#fff6ed);width:100%;height:100px}
+.food-photo img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(1.09)}
+.visual-custom-heading{display:flex;align-items:center;gap:16px}
+.visual-custom-heading>div{flex:1;min-width:0}
+.visual-custom-heading .heading-photo{width:100px;height:94px;border-radius:16px}
+.visual-custom-heading h1{font-size:clamp(28px,5vw,39px)}
+.visual-section{min-height:0;padding:19px 22px}
+.visual-section .custom-title h2{margin-bottom:13px;font-size:23px}
+.visual-note{font-size:13px;color:#71666b;line-height:1.5;margin:0 0 15px}
+.photo-choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.photo-choice{position:relative;display:flex;align-items:center;flex-direction:column;gap:8px;min-width:0;background:#fff;border:2px solid #e8dfdd;border-radius:16px;padding:8px;min-height:126px;text-align:center;color:#241e22;box-shadow:0 3px 8px #2c181008}
+.photo-choice.picked{border-color:#c10f28;background:#fff3f4;box-shadow:0 4px 13px #c00b2515}
+.photo-choice:hover,.photo-choice:focus-visible{border-color:#bf1028}
+.photo-choice .food-photo{height:94px;border-radius:10px}
+.photo-choice-name{font-size:14px;font-weight:800;line-height:1.25;min-height:19px;display:grid;place-items:center}
+.photo-choice-check{position:absolute;right:9px;top:9px;border-radius:50%;width:23px;height:23px;display:grid;place-items:center;background:#fff;border:2px solid #b8b2b2;color:#fff;font-size:14px}
+.photo-choice.picked .photo-choice-check{background:#bd1527;border-color:#bd1527}
+.ingredient-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ingredient-choice{min-height:112px}
+.ingredient-choice .food-photo{height:77px}
+.ingredient-choice-state{font-size:11px;font-weight:800;color:#268043;padding:3px}
+.ingredient-choice.ingredient-off{border-color:#e4d7d4;background:#f8f5f4;opacity:.72}
+.ingredient-choice.ingredient-off .food-photo{filter:grayscale(.4)}
+.ingredient-choice.ingredient-off .ingredient-choice-state{color:#a1273a}
+.ingredient-choice .photo-choice-name{font-size:12px}
+.ingredient-choice .food-photo+.photo-choice-name{min-height:17px}
+.sauce-photo{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 70%,#dfdad6,#fffbf6 65%)}
+.sauce-bowl{width:73px;height:73px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 30% 20%,#fff,#ded5cb 75%);box-shadow:0 5px 7px #3d261e42,0 1px 3px #8c7566;border:5px solid #fefafa}
+.sauce-surface{width:59px;height:59px;border-radius:50%;background:radial-gradient(circle at 28% 22%,#ffffff66,transparent 26%),radial-gradient(ellipse at 62% 65%,#00000051,transparent 55%),var(--sauce-color);box-shadow:inset 0 0 4px #251208aa,inset 0 0 1px #fff}
+.empty-photo{display:grid;place-items:center;font-size:61px;color:#9e999d;background:#f6f5f5}
+.finish-options .photo-choice-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.finish-options .photo-choice{min-height:108px;padding:6px;gap:6px}
+.finish-options .photo-choice .food-photo{height:67px}
+.finish-options .photo-choice-name{font-size:11px}
+.finish-options .photo-choice-check{width:17px;height:17px;font-size:11px;right:5px;top:5px}
+.cart-row .cart-photo{width:70px;height:70px;flex-shrink:0}
+.review-menu-title .review-menu-image{width:75px;height:69px;border-radius:13px;flex-shrink:0}
+.fix-menu-title .fix-menu-image{width:85px;height:85px;flex-shrink:0}
+.fix-item{margin:23px 0}
+.fix-item-title{font-size:19px;margin-bottom:12px;background:#ffe7e8;color:#8f1325;border-radius:12px;padding:12px}
+.fix-item .photo-choice-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fix-item .photo-choice .food-photo{height:100px}
+.fix-item .finish-options .photo-choice .food-photo{height:65px}
+.customization .custom-actions{justify-content:center;margin-top:8px}
+.customization .custom-actions>.primary{min-width:min(100%,360px);font-size:19px}
+@media(max-width:850px){
+  .photo-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .photo-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ingredient-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:560px){
+  .photo-menu-grid{grid-template-columns:1fr}
+  .photo-product{flex-direction:row;align-items:center;flex-wrap:wrap}
+  .photo-product .menu-cover{width:92px;height:104px}
+  .photo-product .product-text{width:calc(100% - 110px);flex:1}
+  .photo-product .product-text h2{font-size:19px}
+  .photo-product .primary.mini{width:100%}
+  .visual-custom-heading .heading-photo{width:76px;height:78px}
+  .visual-custom-heading h1{font-size:26px}
+  .visual-section{padding:15px 13px}
+  .visual-section .custom-title h2{font-size:19px}
+  .photo-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .photo-choice .food-photo{height:89px}
+  .photo-choice-name{font-size:12px}
+  .ingredient-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .finish-options{grid-template-columns:1fr}
+  .finish-options .photo-choice-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .fix-item .photo-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fix-item .finish-options .photo-choice-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .fix-item .photo-choice .food-photo{height:83px}
+  .tabs{flex-wrap:wrap}
+  .tabs button{padding:10px 15px}
+}
