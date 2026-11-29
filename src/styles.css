@@ -62,3 +62,10 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Outfit,'DM Sans',sans-serif}
 .smart-preview-content p{color:#69595e;line-height:1.55;font-size:14px;margin-bottom:16px}
 .smart-preview-content .primary{padding:13px 19px}
 @media(max-width:700px){.smart-preview{padding:17px;gap:11px}.smart-preview-icon{font-size:26px;padding:10px}.smart-preview-content h2{font-size:19px}.smart-preview-content .primary{font-size:13px;padding:12px}}
+
+/* Propositions qui changent selon les éléments inclus dans les menus */
+.smart-recommendations{background:#fffaf0;border:1px solid #f1e2c6;border-radius:20px;padding:19px 21px;margin:20px 0}
+.smart-reco-head>span{display:block;color:#a96019;font-size:11px;font-weight:800;letter-spacing:1.1px;margin-bottom:8px}
+.smart-reco-head h2{font-size:23px;margin-bottom:7px}.smart-reco-head p{font-size:14px;color:#6b625b;line-height:1.55}
+.smart-recommendations .check-extra{background:#fff;margin-bottom:0}
+@media(max-width:700px){.smart-recommendations{padding:16px}.smart-reco-head h2{font-size:20px}}
