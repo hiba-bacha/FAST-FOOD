@@ -19,13 +19,12 @@ const sides = menu => menu.category === 'child' ? ['Petites frites', 'Potatoes r
 const drinks = menu => menu.category === 'child' ? ['Eau', 'Jus de pomme', "Jus d'orange"] : ['Eau', 'Coca-Cola', 'Ice Tea'];
 const desserts = menu => menu.category === 'child' ? ['Mini glace', 'Compote', 'Yaourt'] : ['Cookie', 'Glace vanille', 'Glace chocolat'];
 const sauces = menu => isNuggets(menu) ? ['Barbecue (nuggets)', 'Ketchup (nuggets)', 'Sans sauce'] : ['Ketchup', 'Mayonnaise', 'Barbecue', 'Sans sauce'];
-const hasSauce = item => isNuggets(menuOf(item.menuId)) || Boolean(item.side);
 const missingFields = item => {
   const menu = menuOf(item.menuId);
   return [
     ...(!isNuggets(menu) && !item.meat ? ['meat'] : []),
     ...(!item.side ? ['side'] : []),
-    ...(hasSauce(item) && !item.sauce ? ['sauce'] : []),
+    ...(!item.sauce ? ['sauce'] : []),
     ...(!item.finish ? ['finish'] : []),
   ];
 };
@@ -54,7 +53,6 @@ export default function App() {
   const [family, setFamily] = useState(false);
   const [offerSeen, setOfferSeen] = useState(false);
   const [offerOpen, setOfferOpen] = useState(false);
-  const [checked, setChecked] = useState(false);
 
   const active = items.find(item => item.id === editingId);
   const activeMenu = active && menuOf(active.menuId);
@@ -80,7 +78,6 @@ export default function App() {
 
   function updateItem(id, change) {
     setItems(previous => previous.map(item => item.id === id ? { ...item, ...change } : item));
-    setChecked(false);
   }
   function addMenu(menuId) {
     const id = nextId;
@@ -91,7 +88,6 @@ export default function App() {
     setEditingId(id);
     setStep(0);
     setPage('custom');
-    setChecked(false);
   }
   function editMenu(id, returnPage = 'cart') {
     setEditingId(id);
@@ -126,7 +122,6 @@ export default function App() {
   }
   function removeMenu(id) {
     setItems(previous => previous.filter(item => item.id !== id));
-    setChecked(false);
   }
   function goToCheck() {
     setPage('check');
@@ -140,7 +135,6 @@ export default function App() {
     setFamily(false);
     setOfferSeen(false);
     setOfferOpen(false);
-    setChecked(false);
     setReturnTo('catalogue');
   }
   function getOptions(item, field) {
@@ -195,7 +189,7 @@ export default function App() {
             {step === 0 && (isNuggets(activeMenu)
               ? <div className="custom-info">🍗 Le menu contient déjà des nuggets. Pas de viande à sélectionner ici.</div>
               : <ChoiceButtons options={meatOptions(activeMenu)} selected={active.meat} onSelect={value => updateItem(active.id, { meat: value })}/>)}
-            {step === 1 && <div className="ingredient-section">
+            {step === 1 && (isNuggets(activeMenu) ? <div className="custom-info">🍗 Il n'y a pas de salade, de cornichons ou de fromage à retirer dans ce menu nuggets.</div> : <div className="ingredient-section">
               <p>Retirez les ingrédients qui ne vous plaisent pas. Par défaut, ils sont tous inclus.</p>
               {DEFAULT_INGREDIENTS.map(ingredient => {
                 const removed = (active.removedIngredients || []).includes(ingredient);
@@ -203,10 +197,9 @@ export default function App() {
                   <span>{ingredient}</span><strong>{removed ? 'Retiré ✕' : '✓ Inclus'}</strong>
                 </button>;
               })}
-              {isNuggets(activeMenu) && <p className="custom-hint">Ces ingrédients concernent les burgers ; ils ne changent pas les nuggets.</p>}
-            </div>}
+            </div>)}
             {step === 2 && <ChoiceButtons options={sides(activeMenu)} selected={active.side} onSelect={selectSide}/>}
-            {step === 3 && (!hasSauce(active)
+            {step === 3 && (!active.side && !isNuggets(activeMenu)
               ? <div className="custom-info">Choisissez d'abord les frites ou les potatoes. Si vous passez, « Rien oublier ! » signalera l'accompagnement et sa sauce.</div>
               : <ChoiceButtons options={sauces(activeMenu)} selected={active.sauce} onSelect={value => updateItem(active.id, { sauce: value })}/>)}
             {step === 4 && <div>
@@ -282,7 +275,7 @@ export default function App() {
                   <span className="check-required">Inclus</span>
                 </div>
                 <p className="check-description">{label.detail}{field === 'sauce' && isNuggets(menu) ? ' Sauce pour les nuggets.' : ''}</p>
-                {field === 'finish' ? <div className="finish-options">
+                {field === 'sauce' && !item.side && !isNuggets(menu) ? <div className="custom-info">Choisissez d'abord les frites ou les potatoes ci-dessus : la sauce correspondante pourra ensuite être choisie.</div> : field === 'finish' ? <div className="finish-options">
                   <div><h3>🥤 Boisson</h3><ChoiceButtons options={drinks(menu)} selected={item.finishType === 'drink' ? item.finish : ''} onSelect={value => updateItem(item.id, { finish: value, finishType: 'drink' })}/></div>
                   <div><h3>🍨 Dessert</h3><ChoiceButtons options={desserts(menu)} selected={item.finishType === 'dessert' ? item.finish : ''} onSelect={value => updateItem(item.id, { finish: value, finishType: 'dessert' })}/></div>
                 </div> : <ChoiceButtons options={getOptions(item, field)} selected={item[field]} onSelect={value => updateItem(item.id, field === 'side' ? { side: value, sauce: '' } : { [field]: value })}/>}
