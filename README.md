@@ -6,7 +6,7 @@ Prototype React/Vite d'une borne de commande tactile. La branche de travail est 
 
 1. Sur l'IHM standard, choisir un menu et ouvrir sa **personnalisation**.
 2. Choisir la viande (bœuf ou poulet), retirer si besoin la salade, les cornichons ou le fromage, choisir **frites classiques ou potatoes rustiques**, choisir la sauce, puis **une boisson ou un dessert**.
-3. Chaque étape peut être **passée volontairement**. Les réponses déjà choisies sont enregistrées séparément pour chaque exemplaire du menu.
+3. La personnalisation s'affiche désormais sur **une seule page**, avec le seul bouton **Terminer**. Les choix laissés vides restent enregistrés comme manquants, séparément pour chaque exemplaire.
 4. Si le panier contient au moins **un menu adulte et un menu enfant**, la borne propose **une seule fois** le mode Famille. On peut refuser sans perdre le panier.
 5. En mode Famille, une remise de **15 % sur les menus** est appliquée tant que le seuil reste atteint. **Il n'y a pas de packs promotionnels** dans cette version.
 6. La page « Rien oublier ! » analyse les menus choisis et n'affiche que les choix manquants de **chaque menu précis**. Elle affiche la progression et permet de compléter directement les étapes passées.
@@ -51,3 +51,7 @@ npm run build
 ```
 
 Les menus et les prix sont fictifs pour le projet pédagogique.
+
+## Interface simplifiée
+
+La page Famille dispose d'un seul bouton « Rien oublier ! » (plus de doublon « Vérifier mes menus »). La personnalisation regroupe toutes les options sur une page, sans boutons Passer/Précédent/Suivant ; seul « Terminer » est affiché. Les champs non remplis restent détectés à la vérification.
