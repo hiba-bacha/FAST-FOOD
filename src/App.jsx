@@ -241,7 +241,7 @@ export default function App() {
             <div className="family-food" aria-hidden="true">🍔 🍟 🥤</div>
             <p className="family-note">Votre panier et vos choix restent inchangés.</p>
           </div>
-          <button className="back-link" onClick={() => setPage('cart')}>Voir mon panier</button>
+
         </main>}
 
         {page === 'cart' && <main className="content">
@@ -375,7 +375,7 @@ export default function App() {
           {page === 'catalogue' && <button className="primary" disabled={!items.length} onClick={() => setPage('cart')}>Mon panier →</button>}
           {page === 'family' && <button className="primary" onClick={goToCheck}>Rien oublier ! →</button>}
           {page === 'cart' && <button className="primary" disabled={!items.length} onClick={() => setPage(family ? 'check' : 'payment')}>
-            {family ? 'Vérifier mes menus →' : 'Passer au paiement →'}</button>}
+            {family ? 'Rien oublier ! →' : 'Passer au paiement →'}</button>}
           {page === 'check' && <button className="primary" disabled={issues.length > 0} onClick={() => setPage('payment')}>
             {issues.length ? issues.length + ' choix à compléter' : 'Payer ma commande →'}</button>}
           {page === 'payment' && <button className="primary" onClick={() => setPage('done')}>Confirmer (simulation) →</button>}
@@ -385,8 +385,7 @@ export default function App() {
           <div className="modal-icon">👨‍👩‍👧</div><p className="eyebrow">UNE OFFRE POUR VOUS</p>
           <h2 id="family-heading">Vous commandez en famille ?</h2>
           <p>Votre panier contient au moins un menu adulte et un menu enfant. Profitez de 15 % de remise sur les menus éligibles.</p>
-          <div className="modal-deals"><div><strong>−15 %</strong><span>sur vos menus éligibles</span></div>
-            <div><strong>✓</strong><span>Vos personnalisations sont conservées</span></div></div>
+          <div className="modal-deals family-single-offer"><div><strong>−15 %</strong><span>sur vos menus éligibles</span></div></div>
           <p className="modal-note">Cette offre est entièrement facultative.</p>
           <button className="primary" onClick={() => { setFamily(true); setOfferOpen(false); setPage('family'); }}>Activer le mode Famille →</button>
           <button className="secondary" onClick={() => setOfferOpen(false)}>Non merci, continuer normalement</button>
