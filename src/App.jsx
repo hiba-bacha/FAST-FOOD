@@ -78,8 +78,15 @@ function FoodPicture({ value, className = '' }) {
     <span className="sauce-bowl"><span className="sauce-surface" style={{ '--sauce-color': visual.sauce }} /></span>
   </span>;
   if (visual.empty) return <span className={'food-photo empty-photo ' + className} aria-hidden="true">∅</span>;
+  const fallback = {
+    burger: '🍔', salad: '🥗', kids: '🍗', beef: '🥩', chicken: '🍗', plant: '🥬',
+    lettuce: '🥬', pickles: '🥒', cheese: '🧀', tomato: '🍅', cucumber: '🥒', corn: '🌽',
+    fries: '🍟', potatoes: '🥔', nuggets: '🍗', mini: '🍔', water: '💧', cola: '🥤',
+    juice: '🧃', cookie: '🍪', icecream: '🍦', fruit: '🍎'
+  };
   return <span className={'food-photo ' + className}>
-    <img alt="" loading="lazy" src={PHOTO[visual.image] || PHOTO.burger} onError={event => { event.currentTarget.style.opacity = '0'; }} />
+    <span className="photo-fallback" aria-hidden="true">{fallback[visual.image] || '🍽️'}</span>
+    <img alt="" loading="lazy" src={PHOTO[visual.image] || PHOTO.burger} onError={event => { event.currentTarget.style.display = 'none'; }} />
   </span>;
 }
 
