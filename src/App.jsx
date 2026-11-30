@@ -100,7 +100,7 @@ function menuCounts(items, replacements = 0) {
 function MiniCart({ title, rows, familyDiscount, finalTotal, editable = false, onChangeQty }) {
   return <section className="budget-mini-cart">
     <h3>{title}</h3>
-    {rows.map(menu => <div className="budget-mini-row" key={menu.id}>
+    {rows.filter(menu => menu.quantity > 0).map(menu => <div className="budget-mini-row" key={menu.id}>
       <FoodPicture value={menu.image} className="budget-mini-photo"/>
       <div className="budget-mini-info"><strong>{menu.quantity} × {menu.name}</strong><small>{MONEY(menu.price)} / menu</small></div>
       {editable && <div className="budget-mini-qty" aria-label={'Quantité ' + menu.name}>
@@ -537,6 +537,7 @@ export default function App() {
       })}</div>
       {!issues.length && <div className="check-done"><span>🎉</span><h2>Tout est prêt !</h2>
         <p>Les choix de tous vos menus ont été vérifiés.</p></div>}
+      {issues.length > 0 && <p className="check-optional-note">Vous pouvez compléter vos choix ou continuer au paiement.</p>}
       <button className="back-link" onClick={()=>setPage('cart')}>← Retour au panier</button>
     </main>}
 
@@ -580,7 +581,7 @@ export default function App() {
       {page==='catalogue' && <button className="primary" disabled={!items.length} onClick={()=>setPage('cart')}>Mon panier →</button>}
       {page==='family' && <button className="primary" onClick={()=>setPage('check')}>Rien oublier ! →</button>}
       {page==='cart' && <button className="primary" disabled={!items.length} onClick={()=>setPage(family?'check':'payment')}>{family?'Rien oublier ! →':'Passer au paiement →'}</button>}
-      {page==='check' && <button className="primary" disabled={issues.length>0} onClick={()=>setPage('payment')}>{issues.length?'Compléter les menus':'Payer ma commande →'}</button>}
+      {page==='check' && <button className="primary" onClick={()=>setPage('payment')}>Payer ma commande →</button>}
       {page==='payment' && <button className="primary" onClick={()=>setPage('done')}>Confirmer (simulation) →</button>}
     </footer>}
 
