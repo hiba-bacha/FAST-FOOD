@@ -964,7 +964,6 @@ export default function App() {
   const discount = family && eligible ? rounded(menusSubtotal * 0.15) : 0;
   const total = rounded(menusSubtotal + extrasSubtotal - discount);
 
-  const familyIssues = items.flatMap(item => missingFields(item).map(field => ({ item, field })));
   const familyFieldCount = items.reduce((sum, item) => sum + fieldSet(item).length * (item.qty || 1), 0);
   const familyMissingCount = items.reduce((sum, item) => sum + missingFields(item).length * (item.qty || 1), 0);
   const familyProgress = familyFieldCount ? Math.round((familyFieldCount - familyMissingCount) / familyFieldCount * 100) : 100;
@@ -1399,7 +1398,7 @@ export default function App() {
 
         {page === 'scan' && (
           <main className="content family-scan-page">
-            <p className="eyebrow">⭐ {ft.accountVerified}</p>
+            <p className="eyebrow">⭐ {ft.scanEyebrow}</p>
             <h1>{ft.scanTitle}</h1>
             <p>{ft.scanSub}</p>
             <ScannerQr onLecture={onScan} />
@@ -1793,7 +1792,7 @@ export default function App() {
         {showCheaper && proposalQty && page === 'cart' && (
           <div className="modal-backdrop" role="presentation">
             <div className="modal family-savings-modal" role="dialog" aria-modal="true" aria-labelledby="cheaper-heading">
-              <p className="eyebrow">💡 {ft.savingsTitle}</p>
+              <p className="eyebrow">{ft.savingsTitle}</p>
               <h2 id="cheaper-heading">{ft.compareTitle}</h2>
               <div className="family-compare-grid">
                 <SavingsOrder title={ft.currentOrder} rows={currentRows} lang={lang} discount={discount} extraTotal={extrasSubtotal} total={total} />
