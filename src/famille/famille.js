@@ -1,0 +1,156 @@
+// Fonctions communes au parcours Famille. La carte ne déclenche jamais le mode Famille.
+export const FAMILLE = {
+  fr: {
+    withCard: '⭐ Scanner ma carte fidélité',
+    withoutCard: 'Commander sans carte',
+    scanTitle: 'Scannez votre carte',
+    scanSub: 'Présentez le QR code de votre carte devant la caméra.',
+    scanDemo: 'Simuler le scan (démo)',
+    scanBack: '← Continuer sans carte',
+    scanError: 'Carte non reconnue. Vous pouvez réessayer ou continuer sans carte.',
+    accountHello: 'Bonjour',
+    accountVerified: 'Compte fidélité reconnu',
+    badge: '👨‍👩‍👧 Mode Famille',
+    familyTitle: 'Vous commandez en famille ?',
+    familyOffer: 'Un menu adulte et un menu enfant ont été choisis. Activez le Mode Famille pour profiter de 15 % de remise sur les menus.',
+    familyDetail: 'Le compte fidélité seul ne déclenche pas la remise.',
+    accept: 'Activer le Mode Famille →',
+    decline: 'Non merci, continuer',
+    familyDiscount: 'Remise Famille (−15 %)',
+    familyWarning: 'La remise Famille nécessite au moins un menu adulte et un menu enfant.',
+    checkTitle: 'Rien oublier !',
+    checkIntro: 'Vérifiez les choix de chaque menu avant de payer.',
+    missing: 'À compléter',
+    completed: 'Choix enregistrés',
+    complete: 'Ce menu est complet ✓',
+    edit: 'Compléter ce menu →',
+    checkHint: 'Vous pouvez aussi continuer au paiement avec des choix manquants.',
+    checkBack: '← Retour au panier',
+    checkPay: 'Payer ma commande →',
+    savingsTitle: '💡 Une commande moins chère ?',
+    savingsIntro: 'Voici une proposition plus économique qui conserve le nombre de menus et les menus enfant.',
+    savingsBtn: 'Voir une proposition moins chère →',
+    compareTitle: 'Comparer les deux commandes',
+    currentOrder: 'Commande actuelle',
+    cheaperOrder: 'Proposition moins chère',
+    savings: 'Économie possible',
+    total: 'Total',
+    qtyHelp: 'Vous pouvez ajuster les quantités de la proposition.',
+    apply: 'Choisir cette commande →',
+    keep: 'Garder ma commande',
+    minOne: 'Conservez au moins un menu pour continuer.',
+    noSavings: 'Cette proposition ne réduit plus le total.',
+    newChoices: 'Les menus remplacés restent à personnaliser.',
+    paymentSavings: '💡 Voir une commande moins chère',
+    customOptional: 'Vous pouvez terminer avec des choix manquants. « Rien oublier ! » vous les rappellera si vous activez le Mode Famille.',
+  },
+  en: {
+    withCard: '⭐ Scan loyalty card', withoutCard: 'Order without card',
+    scanTitle: 'Scan your card', scanSub: 'Show the QR code on your loyalty card to the camera.',
+    scanDemo: 'Simulate scan (demo)', scanBack: '← Continue without card',
+    scanError: 'Card not recognized. Try again or continue without a card.',
+    accountHello: 'Hello', accountVerified: 'Loyalty account recognized',
+    badge: '👨‍👩‍👧 Family Mode',
+    familyTitle: 'Ordering as a family?',
+    familyOffer: 'You chose an adult meal and a kids meal. Activate Family Mode for 15% off meals.',
+    familyDetail: 'A loyalty card alone does not activate the discount.',
+    accept: 'Activate Family Mode →', decline: 'No thanks, continue',
+    familyDiscount: 'Family discount (−15%)',
+    familyWarning: 'Family discount requires an adult meal and a kids meal.',
+    checkTitle: 'Anything missing?', checkIntro: 'Review every meal before paying.',
+    missing: 'To complete', completed: 'Saved choices', complete: 'This meal is complete ✓',
+    edit: 'Complete this meal →',
+    checkHint: 'You can also pay with some meal choices missing.',
+    checkBack: '← Back to cart', checkPay: 'Pay for my order →',
+    savingsTitle: '💡 A cheaper order?',
+    savingsIntro: 'Here is a lower-priced proposal keeping the same number of meals and kids meals.',
+    savingsBtn: 'View cheaper option →', compareTitle: 'Compare the two orders',
+    currentOrder: 'Current order', cheaperOrder: 'Cheaper option',
+    savings: 'Potential savings', total: 'Total',
+    qtyHelp: 'You can adjust the proposed quantities.',
+    apply: 'Choose this order →', keep: 'Keep my order',
+    minOne: 'Keep at least one meal to continue.',
+    noSavings: 'This proposal no longer saves money.',
+    newChoices: 'Replacement meals still need to be customized.',
+    paymentSavings: '💡 View a cheaper order',
+    customOptional: 'You can finish with missing choices. Family Mode will remind you later.',
+  },
+  es: {
+    withCard: '⭐ Escanear mi tarjeta', withoutCard: 'Pedir sin tarjeta',
+    scanTitle: 'Escanea tu tarjeta', scanSub: 'Muestra el código QR de tu tarjeta a la cámara.',
+    scanDemo: 'Simular escaneo (demo)', scanBack: '← Continuar sin tarjeta',
+    scanError: 'Tarjeta no reconocida. Reintenta o continúa sin tarjeta.',
+    accountHello: 'Hola', accountVerified: 'Cuenta de fidelidad reconocida',
+    badge: '👨‍👩‍👧 Modo Familia',
+    familyTitle: '¿Pedís en familia?',
+    familyOffer: 'Has elegido un menú de adulto y uno infantil. Activa el Modo Familia para ahorrar un 15 % en los menús.',
+    familyDetail: 'La tarjeta de fidelidad por sí sola no activa el descuento.',
+    accept: 'Activar Modo Familia →', decline: 'No, continuar',
+    familyDiscount: 'Descuento Familia (−15 %)',
+    familyWarning: 'El descuento requiere un menú de adulto y otro infantil.',
+    checkTitle: '¿Falta algo?', checkIntro: 'Revisa las opciones de cada menú antes de pagar.',
+    missing: 'Por completar', completed: 'Opciones guardadas', complete: 'Menú completo ✓',
+    edit: 'Completar este menú →',
+    checkHint: 'También puedes pagar aunque falten opciones.',
+    checkBack: '← Volver al carrito', checkPay: 'Pagar mi pedido →',
+    savingsTitle: '💡 ¿Un pedido más barato?',
+    savingsIntro: 'Propuesta más económica con el mismo número de menús y menús infantiles.',
+    savingsBtn: 'Ver propuesta más barata →', compareTitle: 'Comparar los pedidos',
+    currentOrder: 'Pedido actual', cheaperOrder: 'Propuesta más barata',
+    savings: 'Ahorro posible', total: 'Total',
+    qtyHelp: 'Puedes ajustar las cantidades propuestas.',
+    apply: 'Elegir este pedido →', keep: 'Mantener mi pedido',
+    minOne: 'Conserva al menos un menú para continuar.',
+    noSavings: 'Esta propuesta ya no ahorra dinero.',
+    newChoices: 'Hay que personalizar los menús reemplazados.',
+    paymentSavings: '💡 Ver un pedido más barato',
+    customOptional: 'Puedes terminar aunque falten opciones. El Modo Familia te las recordará.',
+  },
+};
+
+export const rounded = value => Math.round((value + Number.EPSILON) * 100) / 100;
+
+export function eligibleFamily(items, menus) {
+  const hasKind = kind => items.some(item => (item.qty || 1) > 0 && menus.some(menu => menu.id === item.menuId && menu.kind === kind));
+  return hasKind('adult') && hasKind('child');
+}
+
+// Une carte identifie uniquement le client ; les menus décident ensuite du Mode Famille.
+// Format QR compatible avec la branche main : SNACKUP1:{"c":"SNK-0042"}
+const ACCOUNTS = {
+  'FAM-0001': { id: 'FAM-0001', prenom: 'Camille' },
+  'SNK-0042': { id: 'SNK-0042', prenom: 'Mathis' },
+};
+export const DEMO_ACCOUNT = ACCOUNTS['FAM-0001'];
+export function accountFromQR(value) {
+  if (typeof value !== 'string' || !value.startsWith('SNACKUP1:')) return null;
+  try {
+    const data = JSON.parse(value.slice('SNACKUP1:'.length));
+    return ACCOUNTS[data.c] || null;
+  } catch {
+    return null;
+  }
+}
+
+// Priorité au même rayon, puis à une salade si c'est moins cher.
+// Aucun menu enfant n'est remplacé, et aucun repas n'est supprimé automatiquement.
+export function cheaperMenuFor(menu, menus) {
+  if (menu.kind !== 'adult') return null;
+  const cheaperSameCategory = menus
+    .filter(option => option.kind === 'adult' && option.category === menu.category && option.price < menu.price)
+    .sort((a, b) => a.price - b.price)[0];
+  return cheaperSameCategory || menus.find(option => option.id === 'salade' && option.price < menu.price) || null;
+}
+
+export function cheaperMenuCounts(items, menus) {
+  const counts = Object.fromEntries(menus.map(menu => [menu.id, 0]));
+  let replacements = 0;
+  items.forEach(item => {
+    const selected = menus.find(menu => menu.id === item.menuId);
+    if (!selected) return;
+    const substitute = cheaperMenuFor(selected, menus);
+    counts[substitute?.id || item.menuId] += item.qty || 1;
+    if (substitute) replacements += item.qty || 1;
+  });
+  return replacements ? counts : null;
+}
