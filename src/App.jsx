@@ -225,17 +225,6 @@ export default function App() {
   function updateItem(id, change) {
     setItems(old => old.map(item => item.id === id ? { ...item, ...change } : item));
   }
-  function newMenu(menuId) {
-    const id = nextId;
-    setNextId(n => n + 1);
-    setItems(old => [...old, {
-      id, menuId, meat: '', protein: '', dish: '', side: '', sauce: '',
-      finish: '', finishType: '', removedIngredients: []
-    }]);
-    setEditingId(id);
-    setReturnTo('catalogue');
-    setPage('custom');
-  }
   function editMenu(id) {
     setEditingId(id);
     setReturnTo('cart');
@@ -467,8 +456,7 @@ export default function App() {
         {alternative && <button className="primary" onClick={openSuggestion}>💡 Voir une proposition moins chère →</button>}
         {!alternative && <p>Les menus sélectionnés sont déjà les moins chers disponibles pour ces catégories.</p>}
         {alternative && !alternative.fits && <p>La meilleure proposition coûte {MONEY(alternative.proposedTotal)} : elle économise {MONEY(alternative.savings)}, mais dépasse encore votre budget de {MONEY(roundEuros(alternative.proposedTotal - budget))}.</p>}
-        <button className="secondary" onClick={() => setPage('catalogue')}>Modifier ma commande</button>
-        <small>Vous pouvez aussi continuer votre commande malgré le dépassement.</small>
+        <small>Vous pouvez modifier vos menus avec « Ajouter un autre menu » ci-dessous, ou continuer au paiement.</small>
       </section>}
       <button className="back-link" onClick={() => setPage('catalogue')}>← Ajouter un autre menu</button>
     </main>}
@@ -551,9 +539,7 @@ export default function App() {
       <h1>Règlement</h1><div className="payment-choice">💳 <span>Carte bancaire ou sans contact</span><span className="check">✓</span></div>
       <BudgetBanner budget={budget} total={total} family={family && eligible} />
       {overBudget && <div className="budget-payment-alert">
-        <p>⚠ Votre budget est dépassé de {MONEY(roundEuros(total - budget))}.</p>
-        <button className="primary" onClick={() => setPage('cart')}>💡 Voir les solutions pour payer moins →</button>
-        <small>Vous pouvez aussi continuer au paiement.</small>
+        <button className="secondary" onClick={() => setPage('cart')}>💡 Revoir les économies possibles</button>
       </div>}
       <div className="summary"><div className="total"><strong>À régler</strong><strong>{MONEY(total)}</strong></div></div>
       <p className="fineprint">Prototype étudiant : aucun paiement réel n'est effectué.</p>
@@ -563,7 +549,7 @@ export default function App() {
       <button className="primary" onClick={reset}>Nouvelle commande</button></main>}
 
     {!['welcome','done','custom','fix'].includes(page) && <footer className="footer">
-      <div><span>Total de la commande</span><strong>{MONEY(total)}</strong></div>
+      {!['cart','payment'].includes(page) && <div><span>Total de la commande</span><strong>{MONEY(total)}</strong></div>
       {page==='catalogue' && <button className="primary" disabled={!items.length} onClick={()=>setPage('cart')}>Mon panier →</button>}
       {page==='cart' && <button className="primary" disabled={!items.length} onClick={()=>setPage(family?'check':'payment')}>{family?'Rien oublier ! →':'Passer au paiement →'}</button>}
       {page==='check' && <button className="primary" onClick={()=>setPage('payment')}>Payer ma commande →</button>}
