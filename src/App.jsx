@@ -205,11 +205,11 @@ export default function App() {
   const overBudget = budget !== null && total > budget;
   const alternative = overBudget ? findBudgetAlternative(items, budget, family && eligible) : null;
   const proposalRows = proposalQty ? MENUS.map(menu => ({
-    ...menu, quantity: proposalQty[menu.id], lineTotal: roundEuros(proposalQty[menu.id] * menu.price)
+    ...menu, quantity: proposalQty[menu.id] ?? 0, lineTotal: roundEuros((proposalQty[menu.id] ?? 0) * menu.price)
   })) : [];
   const proposalSubtotal = roundEuros(proposalRows.reduce((sum, menu) => sum + menu.lineTotal, 0));
-  const proposalHasAdults = proposalRows.some(menu => menu.kind === 'adult');
-  const proposalHasChildren = proposalRows.some(menu => menu.kind === 'child');
+  const proposalHasAdults = proposalRows.some(menu => menu.kind === 'adult' && menu.quantity > 0);
+  const proposalHasChildren = proposalRows.some(menu => menu.kind === 'child' && menu.quantity > 0);
   const proposalDiscount = family && proposalHasAdults && proposalHasChildren ? roundEuros(proposalSubtotal * 0.15) : 0;
   const proposalTotal = roundEuros(proposalSubtotal - proposalDiscount);
   const proposalCount = proposalRows.reduce((sum, menu) => sum + menu.quantity, 0);
@@ -283,7 +283,7 @@ export default function App() {
   }
   function openSuggestion() {
     if (!alternative) return;
-    const counts = Object.fromEntries(menuCounts(items, alternative.count).map(menu => [menu.id, menu.quantity]));
+    const counts = Object.fromEntries(MENUS.map(menu => [menu.id, menuCounts(items, alternative.count).find(row => row.id === menu.id)?.quantity ?? 0]));
     setProposalQty(counts);
     setShowSuggestion(true);
   }
