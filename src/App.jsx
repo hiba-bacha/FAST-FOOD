@@ -459,7 +459,7 @@ export default function App() {
         {family && eligible && <div className="saved"><span>Réduction Famille (15 %)</span><b>−{MONEY(discount)}</b></div>}
         <div className="total"><strong>Total</strong><strong>{MONEY(total)}</strong></div>
       </div>}
-      {!!items.length && <section className={'budget-warning' + (overBudget ? ' budget-warning-over' : ' budget-saving-card')}>
+      {!!items.length && (overBudget || alternative) && <section className={'budget-warning' + (overBudget ? ' budget-warning-over' : ' budget-saving-card')}>
         <h2>💡 {overBudget ? 'Votre budget est dépassé' : 'Une commande moins chère ?'}</h2>
         {alternative ? <>
           <p>Pour les mêmes {items.length} repas, notre proposition peut vous faire économiser <strong>{MONEY(alternative.savings)}</strong>{family && eligible ? ' (remise Famille comprise)' : ''}.</p>
