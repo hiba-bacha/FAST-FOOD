@@ -123,7 +123,6 @@ function BudgetBanner({ budget, total, family }) {
       <span className="budget-balance">{remaining < 0 ? 'Dépassement : ' + MONEY(-remaining) : 'Restant : ' + MONEY(remaining)}</span></div>
     <div className="budget-meter" role="progressbar" aria-label="Budget utilisé" aria-valuenow={Math.min(100, used)} aria-valuemin={0} aria-valuemax={100}>
       <div style={{ width: Math.min(100, used) + '%' }} /></div>
-    {family && <small>✓ Remise Famille de 15 % incluse</small>}
   </section>;
 }
 
@@ -443,16 +442,15 @@ export default function App() {
         </article>;
       })}
       {family && !eligible && <div className="notice warning">La remise Famille exige au moins un menu adulte et un menu enfant.</div>}
-      {family && eligible && <div className="notice success">✓ Mode Famille actif · −15 % appliqués.</div>}
       {!!items.length && <div className="summary">
         <div><span>Sous-total</span><b>{MONEY(subtotal)}</b></div>
         {family && eligible && <div className="saved"><span>Réduction Famille (15 %)</span><b>−{MONEY(discount)}</b></div>}
         <div className="total"><strong>Total</strong><strong>{MONEY(total)}</strong></div>
       </div>}
       {overBudget && <section className="budget-warning" role="status">
-        <h2>⚠ Budget dépassé de {MONEY(roundEuros(total - budget))}</h2>
-        <p>{family && eligible ? 'Même avec les −15 % Famille, votre budget est dépassé.' : 'Votre panier dépasse le budget que vous avez choisi.'}</p>
-        <p>Estimation : {items.length} repas ({adults} adulte{adults>1?'s':''}, {children} enfant{children>1?'s':''}) d'après les menus sélectionnés.</p>
+        <h2>💡 Comment réduire le total ?</h2>
+        <p>{family && eligible ? 'La remise Famille est déjà appliquée.' : 'Voici les économies possibles avec vos menus.'}</p>
+        <p>La proposition conserve {items.length} repas : {adults} adulte{adults>1?'s':''} et {children} enfant{children>1?'s':''}.</p>
         {alternative && <button className="primary" onClick={openSuggestion}>💡 Voir une proposition moins chère →</button>}
         {!alternative && <p>Les menus sélectionnés sont déjà les moins chers disponibles pour ces catégories.</p>}
         {alternative && !alternative.fits && <p>La meilleure proposition coûte {MONEY(alternative.proposedTotal)} : elle économise {MONEY(alternative.savings)}, mais dépasse encore votre budget de {MONEY(roundEuros(alternative.proposedTotal - budget))}.</p>}
