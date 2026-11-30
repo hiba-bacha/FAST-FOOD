@@ -426,3 +426,21 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Outfit,'DM Sans',sans-serif}
 /* Un seul bouton dans le pied de page du panier et du paiement */
 .footer.footer-action-only{justify-content:flex-end}
 @media(max-width:560px){.footer.footer-action-only>.primary{width:100%}}
+
+/* Budget défini uniquement à la demande dans le panier */
+.budget-option{margin:0 0 18px}
+.budget-option-link{background:none;border:none;padding:9px 0;color:#a3192a;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.budget-inline-editor{background:#fff3f1;border:1px solid #e8d1cf;border-radius:16px;padding:17px;margin-top:8px;display:flex;flex-direction:column;gap:12px}
+.budget-inline-editor label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+.budget-inline-editor label strong{font:800 24px Outfit,sans-serif;color:#b91527}
+.budget-inline-editor input[type=range]{width:100%;height:13px;accent-color:#c31225;cursor:pointer;touch-action:pan-x}
+.budget-inline-actions{display:flex;gap:8px;flex-wrap:wrap}
+.budget-inline-actions button{flex:1;min-width:110px;padding:12px 10px}
+.budget-saving-card{background:#f4faf2;border-color:#cce7c9}
+.budget-saving-card h2{color:#26733c}
+.budget-saving-card strong{color:#26733c}
+.budget-warning-over{background:#fff5f5;border-color:#edc1c3}
+@media(max-width:560px){
+  .budget-inline-actions button{min-width:100px}
+  .budget-option-link{text-align:left}
+}
