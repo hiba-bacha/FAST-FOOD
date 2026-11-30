@@ -19,7 +19,7 @@ Les photos proviennent de liens Unsplash externes ; si elles ne chargent pas, un
 1. Choisir et personnaliser les menus dans l'interface standard. Tous les choix sont enregistrés **par exemplaire**, même pour deux menus identiques.
 2. On peut cliquer sur **Terminer** en laissant volontairement des choix vides.
 3. Dès que la commande contient **au moins un menu adulte (Burger ou Salade) et un Menu Enfant**, une proposition facultative de Mode Famille apparaît une seule fois.
-4. Si le client accepte, la page Famille affiche uniquement **−15 %** au centre et le bouton **Rien oublier !**. Pas de packs.
+4. Si le client accepte, la réduction **−15 %** est appliquée dans le panier, sans écran Famille supplémentaire. Pas de packs.
 5. Le panier intelligent affiche une carte **par menu**, des oublis rouges, les choix déjà faits en vert, et une barre de progression.
 6. Cliquer sur un oubli ouvre la correction **du bon menu** avec des choix imagés. Appuyer sur **Terminer** retourne à la liste.
 7. Le paiement est une simulation. La remise est recalculée si les conditions d'éligibilité changent.
@@ -71,3 +71,10 @@ Les associations d'images et de choix ont été revues dans `src/App.jsx` : tous
 - S'il n'existe pas d'alternative compatible avec le budget, la borne le précise sans en inventer.
 
 Exemple de test : fixer 15 €, ajouter un Burger et un Menu Enfant. Le panier dépasse 15 € (15,80 €) avant l'activation Famille ; après acceptation de la réduction, le total devient 13,43 € et l'alerte disparaît.
+
+## Parcours sans doublons
+
+- La proposition de réduction Famille apparaît une seule fois après détection d'un menu adulte et d'un menu enfant ; aucun écran intermédiaire « −15 % » n'est ajouté.
+- Dans le panier, le total s'affiche une seule fois au récapitulatif, et le conseil budget évite de répéter le montant du dépassement déjà visible dans la jauge.
+- « Rien oublier ! » reste accessible depuis le panier Famille. Le paiement reste possible malgré un dépassement ou des choix incomplets.
+- Valider une proposition de menus remplace le panier et ouvre directement le paiement.
