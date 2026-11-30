@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import './styles.css';
 
-// Menus principaux du catalogue (repris du template avec photos illustratives)
+// Menus principaux du catalogue (template avec photos illustratives)
 const MENUS = [
   {
     id: 'burger',
@@ -44,21 +44,85 @@ const MENUS = [
   },
 ];
 
-// Suppléments dessert proposés dans le panier (sans altérer la structure des menus)
-const DESSERT_EXTRAS = [
+// Produits seuls ("À la carte") pour satisfaire les clients sans menu complet
+const ALACARTE = [
   {
-    id: 'icecream',
-    image: 'icecream',
-    price: 2.90,
-    names: { fr: 'Glace vanille', en: 'Vanilla ice cream', es: 'Helado de vainilla' },
-    subtitles: { fr: 'Dessert supplémentaire', en: 'Extra dessert', es: 'Postre extra' },
+    id: 'solo-burger',
+    category: 'alacarte',
+    kind: 'burger',
+    price: 5.90,
+    image: 'mini',
+    names: { fr: 'Burger Classic', en: 'Classic Burger', es: 'Burger Clásica' },
+    subtitles: {
+      fr: 'Steak bœuf, cheddar, salade et cornichons',
+      en: 'Beef patty, cheddar, lettuce and pickles',
+      es: 'Carne de res, cheddar, lechuga y pepinillos',
+    },
   },
   {
-    id: 'cookie',
-    image: 'cookie',
+    id: 'solo-fries',
+    category: 'alacarte',
+    kind: 'side',
+    price: 3.20,
+    image: 'fries',
+    names: { fr: 'Frites classiques', en: 'Classic Fries', es: 'Patatas clásicas' },
+    subtitles: {
+      fr: 'Portion moyenne dorée et croustillante',
+      en: 'Crispy golden medium fries',
+      es: 'Ración mediana crujiente y dorada',
+    },
+  },
+  {
+    id: 'solo-cola',
+    category: 'alacarte',
+    kind: 'drink',
+    price: 2.80,
+    image: 'cola',
+    names: { fr: 'Coca-Cola (50 cl)', en: 'Coca-Cola (500 ml)', es: 'Coca-Cola (500 ml)' },
+    subtitles: {
+      fr: 'Boisson fraîche gazeuse en format standard',
+      en: 'Chilled sparkling drink',
+      es: 'Refresco bien frío',
+    },
+  },
+  {
+    id: 'solo-water',
+    category: 'alacarte',
+    kind: 'drink',
+    price: 2.00,
+    image: 'water',
+    names: { fr: 'Eau minérale (50 cl)', en: 'Mineral Water (500 ml)', es: 'Agua mineral (500 ml)' },
+    subtitles: {
+      fr: 'Eau de source plate bien fraîche',
+      en: 'Chilled still spring water',
+      es: 'Agua mineral natural fría',
+    },
+  },
+  {
+    id: 'solo-icecream',
+    category: 'alacarte',
+    kind: 'dessert',
+    price: 2.90,
+    image: 'icecream',
+    names: { fr: 'Glace vanille', en: 'Vanilla ice cream', es: 'Helado de vainilla' },
+    subtitles: {
+      fr: 'Crème glacée onctueuse à la vanille',
+      en: 'Creamy vanilla ice cream',
+      es: 'Cremoso helado de vainilla',
+    },
+  },
+  {
+    id: 'solo-cookie',
+    category: 'alacarte',
+    kind: 'dessert',
     price: 2.50,
+    image: 'cookie',
     names: { fr: 'Cookie aux pépites', en: 'Chocolate chip cookie', es: 'Cookie con pepitas' },
-    subtitles: { fr: 'Dessert supplémentaire', en: 'Extra dessert', es: 'Postre extra' },
+    subtitles: {
+      fr: 'Grand cookie tiède au chocolat',
+      en: 'Warm chocolate chip cookie',
+      es: 'Cookie grande con pepitas de chocolate',
+    },
   },
 ];
 
@@ -139,10 +203,15 @@ const OPT_LABEL = {
 const COPY = {
   fr: {
     cartAria: 'Voir mon panier',
+    cancelOrder: 'Annuler',
     welcomeEyebrow: 'BIENVENUE CHEZ FASTFOOD',
     welcomeTitle: 'Une petite faim ?',
     welcomeSub: 'Composez votre repas à votre goût.',
     welcomeCta: 'Commencer ma commande',
+    resumeCta: 'Reprendre ma commande',
+    qrTitle: 'Carte fidélité ou commande mobile ?',
+    qrSub: 'Présentez votre QR code au lecteur de la borne',
+    qrActiveMsg: "Lecteur QR prêt — Point d'accroche prévu pour basculer vers les modes Habitué ou Smartphone.",
     diningEyebrow: 'MODE DE RETRAIT',
     diningTitle: 'Sur place ou à emporter ?',
     diningSub: 'Choisissez comment vous souhaitez déguster votre commande.',
@@ -152,19 +221,29 @@ const COPY = {
     takeAwaySub: 'Préparé en sac prêt à emporter',
     backHome: "← Retour à l'accueil",
     step1Eyebrow: 'ÉTAPE 1 · CHOIX DES PRODUITS',
-    step1Title: 'Nos menus',
-    step1Sub: 'Choisissez Burger, Salade ou Menu Enfant.',
+    step1Title: 'Nos menus & produits',
+    step1Sub: 'Choisissez un menu complet ou des produits à la carte.',
     tabs: [
       ['all', 'Tous'],
-      ['burger', 'Burger'],
-      ['salad', 'Salade'],
+      ['burger', 'Menu Burger'],
+      ['salad', 'Menu Salade'],
       ['child', 'Menu Enfant'],
+      ['alacarte', 'À la carte'],
     ],
     adultTag: 'Menu adulte',
     childTag: 'Menu enfant',
+    soloTags: {
+      burger: 'Burger seul',
+      side: 'Accompagnement',
+      drink: 'Boisson',
+      dessert: 'Dessert',
+    },
     chooseBtn: 'Choisir +',
     customEyebrow: 'PERSONNALISATION · MENU N°',
-    customSub: 'Choisissez vos accompagnements et options selon vos envies.',
+    customSub: 'Tous les choix marqués obligatoires doivent être complétés pour valider le menu.',
+    reqTodo: '* Obligatoire',
+    reqOk: '✓ Choisi',
+    optTag: 'Optionnel',
     sections: {
       meat: '🥩 Choix de la viande',
       protein: '🍗 Choix de la protéine',
@@ -179,20 +258,30 @@ const COPY = {
       ingredientsTitle: '🥬 Ingrédients à retirer',
       ingredientsNote: 'Tout est inclus par défaut. Touchez une carte pour retirer ou remettre un ingrédient.',
     },
-    sauceWaitBurger: "Choisissez d'abord les frites ou les potatoes pour choisir votre sauce.",
+    fieldNames: {
+      meat: 'Viande',
+      protein: 'Protéine',
+      dish: 'Plat',
+      side: 'Accompagnement',
+      sauce: 'Sauce',
+      finish: 'Boisson ou dessert',
+    },
+    missingHintPrefix: 'Choix requis restants : ',
+    sauceWaitBurger: "Choisissez d'abord les frites ou les potatoes pour afficher les sauces.",
     sauceWaitKid: "Choisissez d'abord le plat du menu enfant.",
     includedState: '✓ Inclus',
     removedState: 'Retiré ✕',
+    cancelCustom: '← Annuler ce menu',
     finishCustom: 'Terminer →',
     cartEyebrow: 'RÉCAPITULATIF',
     cartTitle: 'Mon panier',
-    cartSub: 'Chaque menu conserve ses propres choix.',
+    cartSub: 'Vérifiez vos menus personnalisés et vos produits à la carte.',
     emptyTitle: 'Panier vide',
-    emptyCta: 'Choisir des menus',
+    emptyCta: 'Choisir des produits',
     toCustom: 'À personnaliser',
-    sidePick: 'Accompagnement à choisir',
+    sidePick: 'Accompagnement',
     saladLabel: 'Salade',
-    finishPick: 'Boisson ou dessert à choisir',
+    finishPick: 'Boisson ou dessert',
     removedPrefix: 'Sans : ',
     editBtn: 'Modifier',
     removeBtn: 'Retirer',
@@ -203,7 +292,7 @@ const COPY = {
     switchService: 'Changer',
     subtotal: 'Sous-total',
     total: 'Total',
-    addAnother: '← Ajouter un autre menu',
+    addAnother: '← Ajouter un autre produit',
     payEyebrow: 'PAIEMENT',
     payTitle: 'Règlement',
     paySub: 'Choisissez votre moyen de paiement.',
@@ -218,7 +307,7 @@ const COPY = {
     doneTitle: 'Commande validée !',
     doneSubCard: 'Merci, bon appétit !',
     doneSubCash: 'Merci ! Veuillez régler votre commande directement au comptoir.',
-    orderNo: 'Commande n° F147',
+    orderNoPrefix: 'Commande n° F',
     preparing: 'En préparation · Prête dans environ 4 min',
     newOrder: 'Nouvelle commande',
     footerTotal: 'Total de la commande',
@@ -228,10 +317,15 @@ const COPY = {
   },
   en: {
     cartAria: 'View cart',
+    cancelOrder: 'Cancel',
     welcomeEyebrow: 'WELCOME TO FASTFOOD',
     welcomeTitle: 'Feeling hungry?',
     welcomeSub: 'Build your meal just the way you like it.',
     welcomeCta: 'Start my order',
+    resumeCta: 'Resume my order',
+    qrTitle: 'Loyalty card or mobile order?',
+    qrSub: 'Scan your QR code at the kiosk reader',
+    qrActiveMsg: 'QR reader ready — Hook available to switch into Regular or Smartphone mode.',
     diningEyebrow: 'DINING OPTION',
     diningTitle: 'Eat in or take away?',
     diningSub: 'Choose how you would like to enjoy your meal.',
@@ -241,19 +335,29 @@ const COPY = {
     takeAwaySub: 'Packed in a bag to go',
     backHome: '← Back to home',
     step1Eyebrow: 'STEP 1 · CHOOSE YOUR ITEMS',
-    step1Title: 'Our menus',
-    step1Sub: 'Choose Burger, Salad or Kids Meal.',
+    step1Title: 'Menus & À la carte',
+    step1Sub: 'Pick a full meal or individual items.',
     tabs: [
       ['all', 'All'],
-      ['burger', 'Burger'],
-      ['salad', 'Salad'],
+      ['burger', 'Burger Meal'],
+      ['salad', 'Salad Meal'],
       ['child', 'Kids Meal'],
+      ['alacarte', 'À la carte'],
     ],
     adultTag: 'Adult meal',
     childTag: 'Kids meal',
+    soloTags: {
+      burger: 'Single burger',
+      side: 'Side',
+      drink: 'Drink',
+      dessert: 'Dessert',
+    },
     chooseBtn: 'Choose +',
     customEyebrow: 'CUSTOMIZE · MEAL #',
-    customSub: 'Pick your sides, sauces and ingredients to your liking.',
+    customSub: 'Please complete all required choices to confirm your meal.',
+    reqTodo: '* Required',
+    reqOk: '✓ Selected',
+    optTag: 'Optional',
     sections: {
       meat: '🥩 Choose your meat',
       protein: '🍗 Choose your protein',
@@ -268,20 +372,30 @@ const COPY = {
       ingredientsTitle: '🥬 Ingredients to remove',
       ingredientsNote: 'Everything is included by default. Tap a card to remove or add an ingredient back.',
     },
+    fieldNames: {
+      meat: 'Meat',
+      protein: 'Protein',
+      dish: 'Main dish',
+      side: 'Side',
+      sauce: 'Sauce',
+      finish: 'Drink or dessert',
+    },
+    missingHintPrefix: 'Remaining required choices: ',
     sauceWaitBurger: 'Select fries or wedges first to pick your sauce.',
     sauceWaitKid: 'Select the kids main dish first.',
     includedState: '✓ Included',
     removedState: 'Removed ✕',
+    cancelCustom: '← Cancel meal',
     finishCustom: 'Done →',
     cartEyebrow: 'SUMMARY',
     cartTitle: 'My cart',
-    cartSub: 'Each meal keeps its own custom choices.',
+    cartSub: 'Review your customized meals and à la carte items.',
     emptyTitle: 'Empty cart',
-    emptyCta: 'Choose menus',
+    emptyCta: 'Choose items',
     toCustom: 'Customize',
-    sidePick: 'Side to pick',
+    sidePick: 'Side',
     saladLabel: 'Salad',
-    finishPick: 'Drink or dessert to pick',
+    finishPick: 'Drink or dessert',
     removedPrefix: 'No: ',
     editBtn: 'Edit',
     removeBtn: 'Remove',
@@ -292,7 +406,7 @@ const COPY = {
     switchService: 'Switch',
     subtotal: 'Subtotal',
     total: 'Total',
-    addAnother: '← Add another meal',
+    addAnother: '← Add more items',
     payEyebrow: 'PAYMENT',
     payTitle: 'Checkout',
     paySub: 'Select your payment method.',
@@ -307,7 +421,7 @@ const COPY = {
     doneTitle: 'Order confirmed!',
     doneSubCard: 'Thank you, enjoy your meal!',
     doneSubCash: 'Thank you! Please pay at the counter.',
-    orderNo: 'Order #F147',
+    orderNoPrefix: 'Order #F',
     preparing: 'Preparing · Ready in about 4 min',
     newOrder: 'New order',
     footerTotal: 'Order total',
@@ -317,10 +431,15 @@ const COPY = {
   },
   es: {
     cartAria: 'Ver mi carrito',
+    cancelOrder: 'Cancelar',
     welcomeEyebrow: 'BIENVENIDO A FASTFOOD',
     welcomeTitle: '¿Tienes hambre?',
     welcomeSub: 'Prepara tu comida exactamente a tu gusto.',
     welcomeCta: 'Empezar mi pedido',
+    resumeCta: 'Continuar mi pedido',
+    qrTitle: '¿Tarjeta de fidelidad o pedido móvil?',
+    qrSub: 'Presenta tu código QR en el lector',
+    qrActiveMsg: 'Lector QR listo — Punto de enlace previsto para cambiar a modo Cliente Habitual o Smartphone.',
     diningEyebrow: 'TIPO DE SERVICIO',
     diningTitle: '¿Para comer aquí o para llevar?',
     diningSub: 'Elige cómo prefieres disfrutar de tu pedido.',
@@ -330,19 +449,29 @@ const COPY = {
     takeAwaySub: 'En bolsa listo para llevar',
     backHome: '← Volver al inicio',
     step1Eyebrow: 'PASO 1 · ELEGIR PRODUCTOS',
-    step1Title: 'Nuestros menús',
-    step1Sub: 'Elige Burger, Ensalada o Menú Infantil.',
+    step1Title: 'Menús y a la carta',
+    step1Sub: 'Elige un menú completo o productos sueltos.',
     tabs: [
       ['all', 'Todos'],
-      ['burger', 'Burger'],
-      ['salad', 'Ensalada'],
+      ['burger', 'Menú Burger'],
+      ['salad', 'Menú Ensalada'],
       ['child', 'Menú Infantil'],
+      ['alacarte', 'A la carta'],
     ],
     adultTag: 'Menú adulto',
     childTag: 'Menú infantil',
+    soloTags: {
+      burger: 'Burger suelta',
+      side: 'Guarnición',
+      drink: 'Bebida',
+      dessert: 'Postre',
+    },
     chooseBtn: 'Elegir +',
     customEyebrow: 'PERSONALIZACIÓN · MENÚ N.º',
-    customSub: 'Personaliza tu acompañamiento y opciones a tu gusto.',
+    customSub: 'Completa todas las opciones obligatorias para validar el menú.',
+    reqTodo: '* Obligatorio',
+    reqOk: '✓ Elegido',
+    optTag: 'Opcional',
     sections: {
       meat: '🥩 Elige la carne',
       protein: '🍗 Elige la proteína',
@@ -357,20 +486,30 @@ const COPY = {
       ingredientsTitle: '🥬 Ingredientes a retirar',
       ingredientsNote: 'Todo está incluido por defecto. Toca una tarjeta para retirar o volver a añadir un ingrediente.',
     },
+    fieldNames: {
+      meat: 'Carne',
+      protein: 'Proteína',
+      dish: 'Plato principal',
+      side: 'Guarnición',
+      sauce: 'Salsa',
+      finish: 'Bebida o postre',
+    },
+    missingHintPrefix: 'Opciones obligatorias restantes: ',
     sauceWaitBurger: 'Elige primero patatas clásicas o gajo para ver las salsas.',
     sauceWaitKid: 'Elige primero el plato del menú infantil.',
     includedState: '✓ Incluido',
     removedState: 'Retirado ✕',
+    cancelCustom: '← Cancelar menú',
     finishCustom: 'Terminar →',
     cartEyebrow: 'RESUMEN',
     cartTitle: 'Mi carrito',
-    cartSub: 'Cada menú conserva sus propias opciones.',
+    cartSub: 'Revisa tus menús personalizados y productos a la carta.',
     emptyTitle: 'Carrito vacío',
-    emptyCta: 'Elegir menús',
+    emptyCta: 'Elegir productos',
     toCustom: 'Personalizar',
-    sidePick: 'Guarnición por elegir',
+    sidePick: 'Guarnición',
     saladLabel: 'Ensalada',
-    finishPick: 'Bebida o postre por elegir',
+    finishPick: 'Bebida o postre',
     removedPrefix: 'Sin: ',
     editBtn: 'Editar',
     removeBtn: 'Quitar',
@@ -381,7 +520,7 @@ const COPY = {
     switchService: 'Cambiar',
     subtotal: 'Subtotal',
     total: 'Total',
-    addAnother: '← Añadir otro menú',
+    addAnother: '← Añadir otro producto',
     payEyebrow: 'PAGO',
     payTitle: 'Pago',
     paySub: 'Elige tu método de pago.',
@@ -396,7 +535,7 @@ const COPY = {
     doneTitle: '¡Pedido confirmado!',
     doneSubCard: '¡Gracias, buen provecho!',
     doneSubCash: '¡Gracias! Paga tu pedido directamente en el mostrador.',
-    orderNo: 'Pedido n.º F147',
+    orderNoPrefix: 'Pedido n.º F',
     preparing: 'En preparación · Listo en unos 4 min',
     newOrder: 'Nuevo pedido',
     footerTotal: 'Total del pedido',
@@ -450,6 +589,8 @@ const fieldSet = item =>
     : item.menuId === 'enfant'
       ? ['dish', 'side', 'sauce', 'finish']
       : ['meat', 'side', 'sauce', 'finish'];
+
+const missingFields = item => fieldSet(item).filter(field => !item[field]);
 
 function FoodPicture({ value, className = '' }) {
   const visual = BITS[value] || { image: value };
@@ -536,10 +677,13 @@ function PhotoChoice({ options, selected, onSelect, compact = false, lang = 'fr'
   );
 }
 
-function Section({ title, children, note }) {
+function Section({ title, children, note, badge, badgeType = 'todo' }) {
   return (
     <section className="custom-box visual-section">
-      <div className="custom-title"><h2>{title}</h2></div>
+      <div className="custom-title">
+        <h2>{title}</h2>
+        {badge && <span className={'section-req-badge ' + badgeType}>{badge}</span>}
+      </div>
       {note && <p className="visual-note">{note}</p>}
       {children}
     </section>
@@ -554,21 +698,31 @@ export default function App() {
   const [items, setItems] = useState([]);
   const [extras, setExtras] = useState({});
   const [nextId, setNextId] = useState(1);
+  const [orderNumber, setOrderNumber] = useState(147);
   const [editingId, setEditingId] = useState(null);
+  const [isNewItem, setIsNewItem] = useState(false);
+  const [editBackup, setEditBackup] = useState(null);
   const [returnTo, setReturnTo] = useState('catalogue');
   const [filter, setFilter] = useState('all');
+  const [qrPreview, setQrPreview] = useState(false);
 
   const t = COPY[lang];
   const active = items.find(item => item.id === editingId);
+  const activeMissing = active ? missingFields(active) : [];
   const extraCount = Object.values(extras).reduce((sum, q) => sum + q, 0);
   const cartCount = items.length + extraCount;
 
   const menusSubtotal = items.reduce((sum, item) => sum + menuOf(item.menuId).price, 0);
-  const extrasSubtotal = DESSERT_EXTRAS.reduce((sum, ex) => sum + ex.price * (extras[ex.id] || 0), 0);
+  const extrasSubtotal = ALACARTE.reduce((sum, ex) => sum + ex.price * (extras[ex.id] || 0), 0);
   const total = Math.round((menusSubtotal + extrasSubtotal) * 100) / 100;
 
   const visibleMenus = useMemo(
     () => MENUS.filter(menu => filter === 'all' || menu.category === filter),
+    [filter]
+  );
+
+  const visibleAlaCarte = useMemo(
+    () => ALACARTE.filter(product => filter === 'all' || product.category === filter),
     [filter]
   );
 
@@ -600,18 +754,38 @@ export default function App() {
       },
     ]);
     setEditingId(id);
+    setIsNewItem(true);
+    setEditBackup(null);
     setReturnTo('catalogue');
     setPage('custom');
   }
 
   function editMenu(id) {
+    const target = items.find(item => item.id === id);
+    setEditBackup(target ? { ...target, removedIngredients: [...(target.removedIngredients || [])] } : null);
     setEditingId(id);
+    setIsNewItem(false);
     setReturnTo('cart');
     setPage('custom');
   }
 
-  function finishEditing() {
+  function cancelEditing() {
+    if (isNewItem && editingId !== null) {
+      setItems(old => old.filter(item => item.id !== editingId));
+    } else if (editBackup && editingId !== null) {
+      setItems(old => old.map(item => (item.id === editingId ? editBackup : item)));
+    }
     setEditingId(null);
+    setIsNewItem(false);
+    setEditBackup(null);
+    setPage(returnTo);
+  }
+
+  function finishEditing() {
+    if (activeMissing.length > 0) return;
+    setEditingId(null);
+    setIsNewItem(false);
+    setEditBackup(null);
     setPage(returnTo);
   }
 
@@ -642,7 +816,8 @@ export default function App() {
     }));
   }
 
-  function reset() {
+  function resetOrder(advanceTicket = false) {
+    if (advanceTicket) setOrderNumber(n => n + 1);
     setPage('welcome');
     setOrderType('dine-in');
     setPaymentMethod('contactless');
@@ -650,15 +825,40 @@ export default function App() {
     setExtras({});
     setNextId(1);
     setEditingId(null);
+    setIsNewItem(false);
+    setEditBackup(null);
     setReturnTo('catalogue');
     setFilter('all');
+    setQrPreview(false);
+  }
+
+  function handleBrandClick() {
+    if (page === 'done') {
+      resetOrder(true);
+      return;
+    }
+    if (page === 'custom') {
+      cancelEditing();
+      return;
+    }
+    setPage('welcome');
   }
 
   function fieldsView(item) {
     return fieldSet(item).map(field => {
+      const isDone = Boolean(item[field]);
+      const badge = isDone ? t.reqOk : t.reqTodo;
+      const badgeType = isDone ? 'ok' : 'todo';
+
       if (field === 'finish') {
         return (
-          <Section key={field} title={t.sections.finishTitle} note={t.sections.finishNote}>
+          <Section
+            key={field}
+            title={t.sections.finishTitle}
+            note={t.sections.finishNote}
+            badge={badge}
+            badgeType={badgeType}
+          >
             <div className="finish-options">
               <div>
                 <h3>{t.sections.drinkTitle}</h3>
@@ -684,13 +884,15 @@ export default function App() {
           </Section>
         );
       }
+
       if (field === 'sauce' && item.menuId !== 'salade' && !(item.menuId === 'enfant' ? item.dish : item.side)) {
         return (
-          <Section key={field} title={t.sections.sauce}>
+          <Section key={field} title={t.sections.sauce} badge={badge} badgeType={badgeType}>
             <p className="custom-info">{item.menuId === 'enfant' ? t.sauceWaitKid : t.sauceWaitBurger}</p>
           </Section>
         );
       }
+
       const sectionTitle =
         field === 'meat'
           ? t.sections.meat
@@ -705,7 +907,7 @@ export default function App() {
                   : t.sections.sauce;
 
       return (
-        <Section key={field} title={sectionTitle}>
+        <Section key={field} title={sectionTitle} badge={badge} badgeType={badgeType}>
           <PhotoChoice
             lang={lang}
             options={choices(item, field)}
@@ -723,7 +925,12 @@ export default function App() {
       (item.menuId === 'enfant' && item.dish === 'Mini-burger' ? MENU_DEFAULTS.burger : []);
     if (!ingredients.length) return null;
     return (
-      <Section title={t.sections.ingredientsTitle} note={t.sections.ingredientsNote}>
+      <Section
+        title={t.sections.ingredientsTitle}
+        note={t.sections.ingredientsNote}
+        badge={t.optTag}
+        badgeType="ok"
+      >
         <div className="photo-choice-grid ingredient-grid">
           {ingredients.map(value => {
             const removed = item.removedIngredients.includes(value);
@@ -750,18 +957,18 @@ export default function App() {
 
   const diningLabel = orderType === 'dine-in' ? `🍽️ ${t.dineIn}` : `🛍️ ${t.takeAway}`;
   const selectedPayment = t.paymentMethods.find(m => m.id === paymentMethod) || t.paymentMethods[0];
-  const extraEntries = DESSERT_EXTRAS.filter(ex => extras[ex.id] > 0);
-  const suggestedExtra = !extras.icecream
-    ? DESSERT_EXTRAS.find(ex => ex.id === 'icecream')
-    : !extras.cookie
-      ? DESSERT_EXTRAS.find(ex => ex.id === 'cookie')
+  const extraEntries = ALACARTE.filter(ex => extras[ex.id] > 0);
+  const suggestedExtra = !extras['solo-icecream']
+    ? ALACARTE.find(ex => ex.id === 'solo-icecream')
+    : !extras['solo-cookie']
+      ? ALACARTE.find(ex => ex.id === 'solo-cookie')
       : null;
 
   return (
     <div className="app">
       <div className="kiosk">
         <header className="header">
-          <button className="brand" onClick={reset}>
+          <button className="brand" onClick={handleBrandClick}>
             🍔 <span>FastFood</span>
           </button>
           <div className="header-right">
@@ -777,12 +984,19 @@ export default function App() {
                 </button>
               ))}
             </div>
+            {(page !== 'done' && (page !== 'welcome' || cartCount > 0)) && (
+              <button type="button" className="header-cancel" onClick={() => resetOrder(false)}>
+                {t.cancelOrder}
+              </button>
+            )}
             {!['welcome', 'dining', 'done'].includes(page) && (
               <>
                 <span className="family-label">{diningLabel}</span>
-                <button className="cart-icon" onClick={() => setPage('cart')} aria-label={t.cartAria}>
-                  🛒 <b>{cartCount}</b>
-                </button>
+                {page !== 'custom' && (
+                  <button className="cart-icon" onClick={() => setPage('cart')} aria-label={t.cartAria}>
+                    🛒 <b>{cartCount}</b>
+                  </button>
+                )}
               </>
             )}
           </div>
@@ -794,9 +1008,31 @@ export default function App() {
             <p className="eyebrow">{t.welcomeEyebrow}</p>
             <h1>{t.welcomeTitle}</h1>
             <p>{t.welcomeSub}</p>
-            <button className="primary big" onClick={() => setPage('dining')}>
-              {t.welcomeCta} →
+            <button
+              className="primary big"
+              onClick={() => setPage(cartCount > 0 ? 'catalogue' : 'dining')}
+            >
+              {cartCount > 0 ? `${t.resumeCta} (${cartCount})` : t.welcomeCta} →
             </button>
+
+            <button
+              type="button"
+              className="qr-welcome-box"
+              onClick={() => setQrPreview(v => !v)}
+            >
+              <span className="qr-welcome-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
+                  <rect x="7" y="7" width="10" height="10" rx="1" />
+                </svg>
+              </span>
+              <span>
+                <strong>{t.qrTitle}</strong>
+                <small>{t.qrSub}</small>
+              </span>
+            </button>
+
+            {qrPreview && <p className="qr-status-toast">{t.qrActiveMsg}</p>}
           </main>
         )}
 
@@ -856,6 +1092,43 @@ export default function App() {
                   </button>
                 </article>
               ))}
+
+              {visibleAlaCarte.map(product => {
+                const qty = extras[product.id] || 0;
+                return (
+                  <article className="product-card photo-product" key={product.id}>
+                    <FoodPicture value={product.image} className="menu-cover" />
+                    <div className="product-text">
+                      <span className="type-tag">{t.soloTags[product.kind]}</span>
+                      <h2>{product.names[lang]}</h2>
+                      <p>{product.subtitles[lang]}</p>
+                      <strong>{MONEY(product.price, lang)}</strong>
+                    </div>
+                    <div className="qty">
+                      {qty > 0 && (
+                        <>
+                          <button
+                            type="button"
+                            aria-label={`${t.removeBtn} ${product.names[lang]}`}
+                            onClick={() => changeExtra(product.id, -1)}
+                          >
+                            −
+                          </button>
+                          <span>{qty}</span>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        className="add"
+                        aria-label={`${t.upsellAdd} ${product.names[lang]}`}
+                        onClick={() => changeExtra(product.id, 1)}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
             </section>
           </main>
         )}
@@ -875,8 +1148,26 @@ export default function App() {
             {fieldsView(active).slice(0, 1)}
             {ingredientView(active)}
             {fieldsView(active).slice(1)}
+
+            {activeMissing.length > 0 && (
+              <p className="custom-missing-hint">
+                {t.missingHintPrefix}
+                {activeMissing.map(field => t.fieldNames[field]).join(', ')}
+              </p>
+            )}
+
             <div className="custom-actions">
-              <button className="primary" onClick={finishEditing}>{t.finishCustom}</button>
+              <button type="button" className="secondary" onClick={cancelEditing}>
+                {t.cancelCustom}
+              </button>
+              <button
+                type="button"
+                className="primary"
+                disabled={activeMissing.length > 0}
+                onClick={finishEditing}
+              >
+                {t.finishCustom}
+              </button>
             </div>
           </main>
         )}
@@ -929,12 +1220,24 @@ export default function App() {
                 <FoodPicture value={ex.image} className="cart-photo" />
                 <div className="cart-info">
                   <strong>{ex.names[lang]}</strong>
-                  <small>{MONEY(ex.price, lang)} · {ex.subtitles[lang]}</small>
+                  <small>{MONEY(ex.price, lang)} · {t.soloTags[ex.kind]}</small>
                 </div>
                 <div className="cart-controls">
-                  <button onClick={() => changeExtra(ex.id, -1)}>−</button>
+                  <button
+                    type="button"
+                    aria-label={`${t.removeBtn} ${ex.names[lang]}`}
+                    onClick={() => changeExtra(ex.id, -1)}
+                  >
+                    −
+                  </button>
                   <span>{extras[ex.id]}</span>
-                  <button onClick={() => changeExtra(ex.id, 1)}>+</button>
+                  <button
+                    type="button"
+                    aria-label={`${t.upsellAdd} ${ex.names[lang]}`}
+                    onClick={() => changeExtra(ex.id, 1)}
+                  >
+                    +
+                  </button>
                 </div>
                 <b>{MONEY(ex.price * extras[ex.id], lang)}</b>
               </article>
@@ -1012,11 +1315,11 @@ export default function App() {
             <h1>{t.doneTitle}</h1>
             <p>{paymentMethod === 'cash' ? t.doneSubCash : t.doneSubCard}</p>
             <div className="confirmation">
-              {t.orderNo}<br />
+              {t.orderNoPrefix}{orderNumber}<br />
               <span>{diningLabel} · {selectedPayment.icon} {selectedPayment.label}</span><br />
               <strong>{t.preparing}</strong>
             </div>
-            <button className="primary" onClick={reset}>{t.newOrder}</button>
+            <button className="primary" onClick={() => resetOrder(true)}>{t.newOrder}</button>
           </main>
         )}
 

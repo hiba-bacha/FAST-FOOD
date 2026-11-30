@@ -5,13 +5,13 @@ Prototype React/Vite de l'interface standard d'une borne tactile de commande pou
 ## Fonctionnalités
 
 - **Multilingue en direct (`FR` / `EN` / `ES`)** : changement complet de la langue depuis le bandeau supérieur à tout moment.
+- **Accueil & point d'accroche QR** : bouton *Commencer ma commande* (ou *Reprendre ma commande*) et lecteur QR discret sur l'accueil (prévu pour les transitions vers les modes Habitué / Smartphone).
 - **Mode de service** : choix **Sur place** ou **À emporter** après avoir cliqué sur *Commencer ma commande*, modifiable dans le panier.
-- **Catalogue et personnalisation par menu** :
-  - **Menu Burger** (9,90 €) : choix de viande, ingrédients à retirer (`Salade`, `Cornichons`, `Fromage`), accompagnement, sauce et boisson ou dessert.
-  - **Menu Salade** (9,50 €) : choix de protéine, ingrédients à retirer (`Salade`, `Tomates`, `Concombre`, `Maïs`), vinaigrette/César et boisson ou dessert.
-  - **Menu Enfant** (5,90 €) : `Mini-burger` (avec ingrédients retirables) ou `Nuggets`, accompagnement, sauce adaptée et boisson ou dessert.
-- **Panier & proposition de dessert** : récapitulatif individuel par exemplaire avec boutons *Modifier* / *Retirer*, et proposition de dessert supplémentaire (`Glace vanille` ou `Cookie aux pépites`).
-- **Paiement** : choix entre *Carte bancaire sans contact*, *Carte bancaire avec code* et *Espèces au comptoir*, puis écran de confirmation (`Commande n° F147`).
+- **Catalogue complet (Menus + À la carte)** :
+  - **Menu Burger** (9,90 €), **Menu Salade** (9,50 €), **Menu Enfant** (5,90 €) avec personnalisation guidée (badges `* Obligatoire` / `✓ Choisi`, ingrédients retirables et bouton *← Annuler ce menu*).
+  - **À la carte** : produits individuels commandables sans menu (*Burger Classic*, *Frites classiques*, *Coca-Cola*, *Eau minérale*, *Glace vanille*, *Cookie aux pépites*) avec boutons `+` / `−`.
+- **Panier & upselling** : récapitulatif individuel par exemplaire (*Modifier* / *Retirer*), bouton **Annuler** dans le header, et proposition de dessert supplémentaire (*Glace vanille* / *Cookie aux pépites*).
+- **Paiement & ticket dynamique** : choix entre *Carte bancaire sans contact*, *Carte bancaire avec code* et *Espèces au comptoir*, puis écran de confirmation avec numéro de commande incrémental (`F147`, `F148`, ...).
 
 ## Lancement
 
