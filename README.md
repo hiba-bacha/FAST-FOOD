@@ -68,7 +68,7 @@ Les associations d'images et de choix ont été revues dans `src/App.jsx` : tous
 - Le panier affiche la comparaison illustrée entre commande actuelle et proposition, avec les quantités, les économies et la remise Famille si elle est active.
 - **« Choisir cette commande »** remplace le panier et ouvre directement le paiement ; « Garder ma commande » ne change rien.
 - Si aucune solution moins chère n'existe dans les trois menus, aucune économie fictive n'est annoncée.
-- Optionnellement, le client peut **définir ou modifier un budget dans le panier** à l'aide d'un curseur. L'alerte de dépassement et le montant restant se recalculent, sans bloquer le paiement.
+- L'interface ne demande pas de budget ; elle suggère directement une commande moins chère à partir du panier.
 - La borne ne demande jamais combien de personnes vont manger : elle estime le nombre de repas à partir des menus.
 
 Exemple : 1 Burger + 1 Menu Enfant, sans budget renseigné. La borne peut proposer 1 Salade + 1 Menu Enfant. Si le Mode Famille a été activé, elle affiche les prix après remise de 15 %.
