@@ -282,6 +282,12 @@ const COPY = {
     removedPrefix: 'Sans : ',
     editBtn: 'Modifier',
     removeBtn: 'Retirer',
+    duplicateAria: 'Ajouter un autre',
+    cancelEyebrow: 'CONFIRMATION',
+    cancelModalTitle: 'Annuler votre commande en cours ?',
+    cancelModalSub: 'Tous les articles déjà ajoutés à votre panier seront supprimés.',
+    cancelModalYes: 'Oui, annuler la commande',
+    cancelModalNo: 'Non, continuer ma commande',
     upsellEyebrow: 'UNE PETITE DOUCEUR ?',
     upsellTitle: 'Un dessert en plus ?',
     upsellAdd: '+ Ajouter',
@@ -305,7 +311,7 @@ const COPY = {
     doneSubCard: 'Merci, bon appétit !',
     doneSubCash: 'Merci ! Veuillez régler votre commande directement au comptoir.',
     orderNoPrefix: 'Commande n° ',
-    preparing: 'En préparation · Prête dans environ 4 min',
+    preparing: 'En préparation',
     newOrder: 'Nouvelle commande',
     footerTotal: 'Total de la commande',
     footerCart: 'Mon panier →',
@@ -393,6 +399,12 @@ const COPY = {
     removedPrefix: 'No: ',
     editBtn: 'Edit',
     removeBtn: 'Remove',
+    duplicateAria: 'Add another',
+    cancelEyebrow: 'CONFIRMATION',
+    cancelModalTitle: 'Cancel your current order?',
+    cancelModalSub: 'All items already added to your cart will be removed.',
+    cancelModalYes: 'Yes, cancel order',
+    cancelModalNo: 'No, continue my order',
     upsellEyebrow: 'SWEET TREAT?',
     upsellTitle: 'Add an extra dessert?',
     upsellAdd: '+ Add',
@@ -416,7 +428,7 @@ const COPY = {
     doneSubCard: 'Thank you, enjoy your meal!',
     doneSubCash: 'Thank you! Please pay at the counter.',
     orderNoPrefix: 'Order #',
-    preparing: 'Preparing · Ready in about 4 min',
+    preparing: 'Preparing',
     newOrder: 'New order',
     footerTotal: 'Order total',
     footerCart: 'My cart →',
@@ -504,6 +516,12 @@ const COPY = {
     removedPrefix: 'Sin: ',
     editBtn: 'Editar',
     removeBtn: 'Quitar',
+    duplicateAria: 'Añadir otro',
+    cancelEyebrow: 'CONFIRMACIÓN',
+    cancelModalTitle: '¿Cancelar tu pedido actual?',
+    cancelModalSub: 'Se eliminarán todos los productos ya añadidos a tu carrito.',
+    cancelModalYes: 'Sí, cancelar pedido',
+    cancelModalNo: 'No, seguir con mi pedido',
     upsellEyebrow: '¿ALGO DULCE?',
     upsellTitle: '¿Un postre extra?',
     upsellAdd: '+ Añadir',
@@ -527,7 +545,7 @@ const COPY = {
     doneSubCard: '¡Gracias, buen provecho!',
     doneSubCash: '¡Gracias! Paga tu pedido directamente en el mostrador.',
     orderNoPrefix: 'Pedido n.º ',
-    preparing: 'En preparación · Listo en unos 4 min',
+    preparing: 'En preparación',
     newOrder: 'Nuevo pedido',
     footerTotal: 'Total del pedido',
     footerCart: 'Mi carrito →',
@@ -695,14 +713,15 @@ export default function App() {
   const [editBackup, setEditBackup] = useState(null);
   const [returnTo, setReturnTo] = useState('catalogue');
   const [filter, setFilter] = useState('all');
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
   const t = COPY[lang];
   const active = items.find(item => item.id === editingId);
   const activeMissing = active ? missingFields(active) : [];
   const extraCount = Object.values(extras).reduce((sum, q) => sum + q, 0);
-  const cartCount = items.length + extraCount;
+  const cartCount = items.reduce((sum, item) => sum + (item.qty || 1), 0) + extraCount;
 
-  const menusSubtotal = items.reduce((sum, item) => sum + menuOf(item.menuId).price, 0);
+  const menusSubtotal = items.reduce((sum, item) => sum + menuOf(item.menuId).price * (item.qty || 1), 0);
   const extrasSubtotal = ALACARTE.reduce((sum, ex) => sum + ex.price * (extras[ex.id] || 0), 0);
   const total = Math.round((menusSubtotal + extrasSubtotal) * 100) / 100;
 
@@ -741,6 +760,7 @@ export default function App() {
         finish: '',
         finishType: '',
         removedIngredients: [],
+        qty: 1,
       },
     ]);
     setEditingId(id);
@@ -806,8 +826,25 @@ export default function App() {
     }));
   }
 
+  function changeMenuQty(id, delta) {
+    setItems(old =>
+      old
+        .map(item => (item.id === id ? { ...item, qty: (item.qty || 1) + delta } : item))
+        .filter(item => (item.qty || 1) > 0)
+    );
+  }
+
+  function requestCancel() {
+    if (cartCount > 0) {
+      setConfirmCancel(true);
+    } else {
+      resetOrder(false);
+    }
+  }
+
   function resetOrder(advanceTicket = false) {
     if (advanceTicket) setOrderNumber(n => n + 1);
+    setConfirmCancel(false);
     setPage('welcome');
     setOrderType('dine-in');
     setPaymentMethod('contactless');
@@ -974,7 +1011,7 @@ export default function App() {
               ))}
             </div>
             {(page !== 'done' && (page !== 'welcome' || cartCount > 0)) && (
-              <button type="button" className="header-cancel" onClick={() => resetOrder(false)}>
+              <button type="button" className="header-cancel" onClick={requestCancel}>
                 {t.cancelOrder}
               </button>
             )}
@@ -1158,6 +1195,7 @@ export default function App() {
             )}
             {items.map((item, index) => {
               const menu = menuOf(item.menuId);
+              const qty = item.qty || 1;
               const mainChoice = item.meat || item.protein || item.dish;
               const sideChoice = item.side ? optText(item.side, lang) : item.menuId === 'salade' ? t.saladLabel : t.sidePick;
               const sauceChoice = item.sauce ? ` · ${optText(item.sauce, lang)}` : '';
@@ -1170,12 +1208,29 @@ export default function App() {
                 <article className="cart-row" key={item.id}>
                   <FoodPicture value={menu.image} className="cart-photo" />
                   <div className="cart-info">
-                    <strong>{menu.names[lang]} n°{index + 1}</strong>
+                    <strong>{menu.names[lang]} n°{index + 1}{qty > 1 ? ` ×${qty}` : ''}</strong>
                     <small>{mainChoice ? optText(mainChoice, lang) : t.toCustom} · {sideChoice}{sauceChoice}</small>
                     <small>{item.finish ? optText(item.finish, lang) : t.finishPick}{removedText}</small>
                   </div>
+                  <div className="cart-controls">
+                    <button
+                      type="button"
+                      aria-label={`${t.removeBtn} ${menu.names[lang]}`}
+                      onClick={() => changeMenuQty(item.id, -1)}
+                    >
+                      −
+                    </button>
+                    <span>{qty}</span>
+                    <button
+                      type="button"
+                      aria-label={`${t.duplicateAria} ${menu.names[lang]}`}
+                      onClick={() => changeMenuQty(item.id, 1)}
+                    >
+                      +
+                    </button>
+                  </div>
                   <div className="cart-manage">
-                    <b>{MONEY(menu.price, lang)}</b>
+                    <b>{MONEY(menu.price * qty, lang)}</b>
                     <button onClick={() => editMenu(item.id)}>{t.editBtn}</button>
                     <button onClick={() => setItems(old => old.filter(row => row.id !== item.id))}>
                       {t.removeBtn}
@@ -1315,6 +1370,23 @@ export default function App() {
               </button>
             )}
           </footer>
+        )}
+
+        {confirmCancel && (
+          <div className="modal-backdrop" role="presentation">
+            <div className="modal" role="dialog" aria-modal="true" aria-labelledby="cancel-heading">
+              <div className="modal-icon">⚠️</div>
+              <p className="eyebrow">{t.cancelEyebrow}</p>
+              <h2 id="cancel-heading">{t.cancelModalTitle}</h2>
+              <p>{t.cancelModalSub}</p>
+              <button className="primary" onClick={() => resetOrder(false)}>
+                {t.cancelModalYes}
+              </button>
+              <button className="secondary" onClick={() => setConfirmCancel(false)}>
+                {t.cancelModalNo}
+              </button>
+            </div>
+          </div>
         )}
       </div>
     </div>

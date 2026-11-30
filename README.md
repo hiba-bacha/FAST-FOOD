@@ -10,7 +10,7 @@ Prototype React/Vite de l'interface standard d'une borne tactile de commande pou
 - **Catalogue complet (Menus + À la carte)** :
   - **Menu Burger** (9,90 €), **Menu Salade** (9,50 €), **Menu Enfant** (5,90 €) avec personnalisation guidée (badges `* Obligatoire` / `✓ Choisi`, ingrédients retirables et bouton *← Annuler ce menu*).
   - **À la carte** : produits individuels commandables sans menu (*Burger Classic*, *Frites classiques*, *Coca-Cola*, *Eau minérale*, *Glace vanille*, *Cookie aux pépites*) avec boutons `+` / `−`.
-- **Panier & upselling** : récapitulatif individuel par exemplaire (*Modifier* / *Retirer*), bouton **Annuler** dans le header, et proposition de dessert supplémentaire (*Glace vanille* / *Cookie aux pépites*).
+- **Panier & upselling** : récapitulatif individuel par exemplaire (*Modifier*, *Retirer* et boutons `−` / `+` pour dupliquer un menu déjà configuré), confirmation de sécurité sur le bouton **Annuler** du header si le panier n'est pas vide, et proposition de dessert supplémentaire (*Glace vanille* / *Cookie aux pépites*).
 - **Paiement & ticket dynamique** : choix entre *Carte bancaire sans contact*, *Carte bancaire avec code* et *Espèces au comptoir*, puis écran de confirmation avec préfixe selon le mode (`CB100` par carte, `ESP100` en espèces, incrémenté ensuite).
 
 ## Lancement

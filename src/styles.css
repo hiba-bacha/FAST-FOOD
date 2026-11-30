@@ -342,4 +342,6 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Outfit,'DM Sans',sans-serif}
   .brand{font-size:19px}
   .header-right .family-label{display:none}
   .photo-product .qty{justify-content:flex-end}
+  .cart-row{flex-wrap:wrap}
+  .cart-manage{flex-direction:row;align-items:center;width:100%;justify-content:flex-end}
 }
