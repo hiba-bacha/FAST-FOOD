@@ -59,3 +59,15 @@ Les menus et les prix sont fictifs, aucun paiement réel n'est exécuté.
 ## Vérification des visuels
 
 Les associations d'images et de choix ont été revues dans `src/App.jsx` : tous les noms de photos référencés existent, le ketchup est rouge, la mayonnaise claire, le barbecue brun foncé. Les ingrédients en option ne réutilisent plus des photos d'autres aliments. Les photos externes restent dépendantes de la connexion et de leur hébergeur : leur affichage exact doit être contrôlé sur l'iPhone.
+
+## Budget intelligent (facultatif)
+
+- Juste après l'accueil, choisir un budget (montant libre, suggestions 20/30/40 €) ou « Continuer sans budget ».
+- Le budget restant et la jauge se mettent à jour dans le catalogue et le panier.
+- La borne **ne demande pas le nombre de personnes** : elle estime les repas à partir des menus réellement ajoutés.
+- En cas de dépassement, elle avertit sans bloquer la commande et recherche une alternative conservant le même nombre de repas et de menus enfant (remplacement éventuel de Burger par Salade, si le gain suffit).
+- La proposition est facultative. En cas d'acceptation, les menus remplacés restent à personnaliser ; « Rien oublier ! » vérifie leurs choix.
+- Dès l'activation du mode Famille, la remise de 15 % recalcule automatiquement le total, le budget restant et l'alerte éventuelle.
+- S'il n'existe pas d'alternative compatible avec le budget, la borne le précise sans en inventer.
+
+Exemple de test : fixer 15 €, ajouter un Burger et un Menu Enfant. Le panier dépasse 15 € (15,80 €) avant l'activation Famille ; après acceptation de la réduction, le total devient 13,43 € et l'alerte disparaît.
