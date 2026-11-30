@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { FAMILLE, DEMO_ACCOUNT, accountFromQR, eligibleFamily, cheaperMenuCounts, rounded } from './famille/famille.js';
+import ScannerQr from './famille/ScannerQr.jsx';
 import './styles.css';
 
 // Menus triés par rayons comme dans un vrai fastfood :
@@ -918,8 +920,16 @@ export default function App() {
   const [returnTo, setReturnTo] = useState('catalogue');
   const [filter, setFilter] = useState('all');
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [account, setAccount] = useState(null);
+  const [scanError, setScanError] = useState('');
+  const [family, setFamily] = useState(false);
+  const [offerSeen, setOfferSeen] = useState(false);
+  const [offerOpen, setOfferOpen] = useState(false);
+  const [proposalQty, setProposalQty] = useState(null);
+  const [showCheaper, setShowCheaper] = useState(false);
 
   const t = COPY[lang];
+  const ft = FAMILLE[lang];
   const active = items.find(item => item.id === editingId);
   const activeMissing = active ? missingFields(active) : [];
   const extraCount = Object.values(extras).reduce((sum, q) => sum + q, 0);
@@ -927,7 +937,24 @@ export default function App() {
 
   const menusSubtotal = items.reduce((sum, item) => sum + menuOf(item.menuId).price * (item.qty || 1), 0);
   const extrasSubtotal = ALACARTE.reduce((sum, ex) => sum + ex.price * (extras[ex.id] || 0), 0);
-  const total = Math.round((menusSubtotal + extrasSubtotal) * 100) / 100;
+  const eligible = eligibleFamily(items, MENUS);
+  const discount = family && eligible ? rounded(menusSubtotal * 0.15) : 0;
+  const total = rounded(menusSubtotal + extrasSubtotal - discount);
+
+  const familyIssues = items.flatMap(item => missingFields(item).map(field => ({ item, field })));
+  const familyFieldCount = items.reduce((sum, item) => sum + fieldSet(item).length * (item.qty || 1), 0);
+  const familyMissingCount = items.reduce((sum, item) => sum + missingFields(item).length * (item.qty || 1), 0);
+  const familyProgress = familyFieldCount ? Math.round((familyFieldCount - familyMissingCount) / familyFieldCount * 100) : 100;
+
+  const cheaperCounts = items.length ? cheaperMenuCounts(items, MENUS) : null;
+  const proposalRows = proposalQty ? MENUS.filter(menu => (proposalQty[menu.id] || 0) > 0).map(menu => ({
+    ...menu, qty: proposalQty[menu.id], amount: rounded(menu.price * proposalQty[menu.id])
+  })) : [];
+  const proposalMenusSubtotal = rounded(proposalRows.reduce((sum, row) => sum + row.amount, 0));
+  const proposalEligible = proposalRows.some(row => row.kind === 'adult') && proposalRows.some(row => row.kind === 'child');
+  const proposalDiscount = family && proposalEligible ? rounded(proposalMenusSubtotal * 0.15) : 0;
+  const proposalTotal = rounded(proposalMenusSubtotal + extrasSubtotal - proposalDiscount);
+  const proposalCount = proposalRows.reduce((sum, row) => sum + row.qty, 0);
 
   const allCatalogEntries = useMemo(() => {
     const wrappedMenus = MENUS.map(m => ({ ...m, entryType: 'menu' }));
@@ -936,6 +963,61 @@ export default function App() {
       entry => filter === 'all' || entry.category === filter
     );
   }, [filter]);
+
+  useEffect(() => {
+    // Carte reconnue ou non, le Mode Famille est proposé UNIQUEMENT après les menus.
+    if (eligible && !family && !offerSeen && (page === 'catalogue' || page === 'cart')) {
+      setOfferSeen(true);
+      setOfferOpen(true);
+    }
+  }, [eligible, family, offerSeen, page]);
+
+  const onScan = useCallback(value => {
+    const found = accountFromQR(value);
+    if (!found) {
+      setScanError(FAMILLE[lang].scanError);
+      return false;
+    }
+    setAccount(found);
+    setScanError('');
+    setPage('dining');
+    return true;
+  }, [lang]);
+
+  function openCheaperProposal() {
+    if (!cheaperCounts) return;
+    setProposalQty({ ...cheaperCounts });
+    setShowCheaper(true);
+  }
+
+  function changeProposedQty(menuId, delta) {
+    setProposalQty(prev => prev ? {
+      ...prev, [menuId]: Math.max(0, (prev[menuId] || 0) + delta)
+    } : prev);
+  }
+
+  function applyCheaperProposal() {
+    if (!proposalQty || proposalCount === 0) return;
+    const updated = [];
+    let newId = nextId;
+    for (const menu of MENUS) {
+      let remaining = proposalQty[menu.id] || 0;
+      for (const old of items.filter(item => item.menuId === menu.id)) {
+        const keepQty = Math.min(remaining, old.qty || 1);
+        if (keepQty > 0) updated.push({ ...old, qty: keepQty });
+        remaining -= keepQty;
+      }
+      if (remaining > 0) updated.push({
+        id: newId++, menuId: menu.id, protein: '', side: '', sauce: '',
+        finish: '', finishType: '', removedIngredients: [], qty: remaining
+      });
+    }
+    setItems(updated);
+    setNextId(newId);
+    setProposalQty(null);
+    setShowCheaper(false);
+    setPage('payment');
+  }
 
   function chooseDining(type) {
     setOrderType(type);
@@ -970,12 +1052,12 @@ export default function App() {
     setPage('custom');
   }
 
-  function editMenu(id) {
+  function editMenu(id, destination = 'cart') {
     const target = items.find(item => item.id === id);
     setEditBackup(target ? { ...target, removedIngredients: [...(target.removedIngredients || [])] } : null);
     setEditingId(id);
     setIsNewItem(false);
-    setReturnTo('cart');
+    setReturnTo(destination);
     setPage('custom');
   }
 
@@ -992,7 +1074,6 @@ export default function App() {
   }
 
   function finishEditing() {
-    if (activeMissing.length > 0) return;
     setEditingId(null);
     setIsNewItem(false);
     setEditBackup(null);
@@ -1027,7 +1108,7 @@ export default function App() {
     setItems(old =>
       old
         .map(item => (item.id === id ? { ...item, qty: (item.qty || 1) + delta } : item))
-        .filter(item => (item.qty || 1) > 0)
+        .filter(item => (item.qty ?? 1) > 0)
     );
   }
 
@@ -1053,6 +1134,13 @@ export default function App() {
     setEditBackup(null);
     setReturnTo('catalogue');
     setFilter('all');
+    setAccount(null);
+    setScanError('');
+    setFamily(false);
+    setOfferSeen(false);
+    setOfferOpen(false);
+    setProposalQty(null);
+    setShowCheaper(false);
   }
 
   function handleBrandClick() {
