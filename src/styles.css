@@ -330,12 +330,6 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Outfit,'DM Sans',sans-serif}
 .section-req-badge.todo{background:#fff0d8;color:#9a5410}
 .custom-missing-hint{font-size:13px;color:#a5301f;font-weight:700;text-align:center;background:#fff1ef;border:1px solid #f7cfc9;padding:10px 14px;border-radius:12px}
 .photo-product .qty{width:100%;justify-content:flex-end;align-self:stretch;margin-top:4px}
-.qr-welcome-box{display:flex;align-items:center;gap:14px;background:#fff;border:1.5px dashed #decac4;border-radius:16px;padding:13px 18px;max-width:440px;width:100%;text-align:left;color:#41373c;margin-top:6px;transition:border-color .15s,background .15s}
-.qr-welcome-box:hover{border-color:#c31225;background:#fff9f7}
-.qr-welcome-icon{color:#bc1424;flex-shrink:0;display:grid;place-items:center}
-.qr-welcome-box strong{display:block;font-size:14px;color:#282228}
-.qr-welcome-box small{display:block;font-size:12px;color:#766c71;margin-top:2px}
-.qr-status-toast{font-size:12px;font-weight:700;color:#277541;background:#e9f9ec;border:1px solid #cceac8;padding:9px 14px;border-radius:12px;max-width:440px;width:100%}
 @media(max-width:700px){
   .dining-grid{grid-template-columns:1fr}
   .upsell-row{flex-wrap:wrap;gap:10px}

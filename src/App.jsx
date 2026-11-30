@@ -209,9 +209,6 @@ const COPY = {
     welcomeSub: 'Composez votre repas à votre goût.',
     welcomeCta: 'Commencer ma commande',
     resumeCta: 'Reprendre ma commande',
-    qrTitle: 'Carte fidélité ou commande mobile ?',
-    qrSub: 'Présentez votre QR code au lecteur de la borne',
-    qrActiveMsg: "Lecteur QR prêt — Point d'accroche prévu pour basculer vers les modes Habitué ou Smartphone.",
     diningEyebrow: 'MODE DE RETRAIT',
     diningTitle: 'Sur place ou à emporter ?',
     diningSub: 'Choisissez comment vous souhaitez déguster votre commande.',
@@ -307,13 +304,13 @@ const COPY = {
     doneTitle: 'Commande validée !',
     doneSubCard: 'Merci, bon appétit !',
     doneSubCash: 'Merci ! Veuillez régler votre commande directement au comptoir.',
-    orderNoPrefix: 'Commande n° F',
+    orderNoPrefix: 'Commande n° ',
     preparing: 'En préparation · Prête dans environ 4 min',
     newOrder: 'Nouvelle commande',
     footerTotal: 'Total de la commande',
     footerCart: 'Mon panier →',
     footerPay: 'Passer au paiement →',
-    footerConfirm: 'Confirmer (simulation) →',
+    footerConfirm: 'Confirmer →',
   },
   en: {
     cartAria: 'View cart',
@@ -323,9 +320,6 @@ const COPY = {
     welcomeSub: 'Build your meal just the way you like it.',
     welcomeCta: 'Start my order',
     resumeCta: 'Resume my order',
-    qrTitle: 'Loyalty card or mobile order?',
-    qrSub: 'Scan your QR code at the kiosk reader',
-    qrActiveMsg: 'QR reader ready — Hook available to switch into Regular or Smartphone mode.',
     diningEyebrow: 'DINING OPTION',
     diningTitle: 'Eat in or take away?',
     diningSub: 'Choose how you would like to enjoy your meal.',
@@ -421,13 +415,13 @@ const COPY = {
     doneTitle: 'Order confirmed!',
     doneSubCard: 'Thank you, enjoy your meal!',
     doneSubCash: 'Thank you! Please pay at the counter.',
-    orderNoPrefix: 'Order #F',
+    orderNoPrefix: 'Order #',
     preparing: 'Preparing · Ready in about 4 min',
     newOrder: 'New order',
     footerTotal: 'Order total',
     footerCart: 'My cart →',
     footerPay: 'Proceed to payment →',
-    footerConfirm: 'Confirm (simulation) →',
+    footerConfirm: 'Confirm →',
   },
   es: {
     cartAria: 'Ver mi carrito',
@@ -437,9 +431,6 @@ const COPY = {
     welcomeSub: 'Prepara tu comida exactamente a tu gusto.',
     welcomeCta: 'Empezar mi pedido',
     resumeCta: 'Continuar mi pedido',
-    qrTitle: '¿Tarjeta de fidelidad o pedido móvil?',
-    qrSub: 'Presenta tu código QR en el lector',
-    qrActiveMsg: 'Lector QR listo — Punto de enlace previsto para cambiar a modo Cliente Habitual o Smartphone.',
     diningEyebrow: 'TIPO DE SERVICIO',
     diningTitle: '¿Para comer aquí o para llevar?',
     diningSub: 'Elige cómo prefieres disfrutar de tu pedido.',
@@ -535,13 +526,13 @@ const COPY = {
     doneTitle: '¡Pedido confirmado!',
     doneSubCard: '¡Gracias, buen provecho!',
     doneSubCash: '¡Gracias! Paga tu pedido directamente en el mostrador.',
-    orderNoPrefix: 'Pedido n.º F',
+    orderNoPrefix: 'Pedido n.º ',
     preparing: 'En preparación · Listo en unos 4 min',
     newOrder: 'Nuevo pedido',
     footerTotal: 'Total del pedido',
     footerCart: 'Mi carrito →',
     footerPay: 'Ir al pago →',
-    footerConfirm: 'Confirmar (simulación) →',
+    footerConfirm: 'Confirmar →',
   },
 };
 
@@ -698,13 +689,12 @@ export default function App() {
   const [items, setItems] = useState([]);
   const [extras, setExtras] = useState({});
   const [nextId, setNextId] = useState(1);
-  const [orderNumber, setOrderNumber] = useState(147);
+  const [orderNumber, setOrderNumber] = useState(100);
   const [editingId, setEditingId] = useState(null);
   const [isNewItem, setIsNewItem] = useState(false);
   const [editBackup, setEditBackup] = useState(null);
   const [returnTo, setReturnTo] = useState('catalogue');
   const [filter, setFilter] = useState('all');
-  const [qrPreview, setQrPreview] = useState(false);
 
   const t = COPY[lang];
   const active = items.find(item => item.id === editingId);
@@ -829,7 +819,6 @@ export default function App() {
     setEditBackup(null);
     setReturnTo('catalogue');
     setFilter('all');
-    setQrPreview(false);
   }
 
   function handleBrandClick() {
@@ -1014,25 +1003,6 @@ export default function App() {
             >
               {cartCount > 0 ? `${t.resumeCta} (${cartCount})` : t.welcomeCta} →
             </button>
-
-            <button
-              type="button"
-              className="qr-welcome-box"
-              onClick={() => setQrPreview(v => !v)}
-            >
-              <span className="qr-welcome-icon" aria-hidden="true">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
-                  <rect x="7" y="7" width="10" height="10" rx="1" />
-                </svg>
-              </span>
-              <span>
-                <strong>{t.qrTitle}</strong>
-                <small>{t.qrSub}</small>
-              </span>
-            </button>
-
-            {qrPreview && <p className="qr-status-toast">{t.qrActiveMsg}</p>}
           </main>
         )}
 
@@ -1315,7 +1285,7 @@ export default function App() {
             <h1>{t.doneTitle}</h1>
             <p>{paymentMethod === 'cash' ? t.doneSubCash : t.doneSubCard}</p>
             <div className="confirmation">
-              {t.orderNoPrefix}{orderNumber}<br />
+              {t.orderNoPrefix}{paymentMethod === 'cash' ? 'ESP' : 'CB'}{orderNumber}<br />
               <span>{diningLabel} · {selectedPayment.icon} {selectedPayment.label}</span><br />
               <strong>{t.preparing}</strong>
             </div>
