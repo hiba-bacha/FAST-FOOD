@@ -1,6 +1,6 @@
-# FAST-FOOD — IHM Standard
+# FAST-FOOD — IHM Standard + Mode Famille
 
-Prototype React/Vite de l'interface standard d'une borne tactile de commande pour le projet d'IHM adaptative (branche `ihm-standard`).
+Prototype React/Vite d'une borne tactile réunissant l'IHM standard et le Mode Famille (branche `integration-ihm-famille`).
 
 ## Fonctionnalités
 
@@ -24,6 +24,7 @@ Ouvrir ensuite `http://localhost:5173`.
 ## Développement
 
 ```bash
+npm run test
 npm run build
 ```
 
