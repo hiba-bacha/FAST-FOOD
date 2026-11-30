@@ -905,6 +905,29 @@ function Section({ title, children, note, badge, badgeType = 'todo' }) {
   );
 }
 
+
+function SavingsOrder({ title, rows, lang, discount, extraTotal, total, onChangeQty }) {
+  const f = FAMILLE[lang];
+  return <section className="family-mini-cart">
+    <h3>{title}</h3>
+    {rows.filter(menu => menu.qty > 0).map(menu => <div className="family-mini-row" key={menu.id}>
+      <FoodPicture value={menu.image} className="family-mini-photo" />
+      <div className="family-mini-description">
+        <strong>{menu.qty} × {menu.names[lang]}</strong>
+        <small>{MONEY(menu.price, lang)} / menu</small>
+      </div>
+      {onChangeQty && <div className="family-mini-controls">
+        <button type="button" aria-label={'− ' + menu.names[lang]} onClick={() => onChangeQty(menu.id, -1)}>−</button>
+        <button type="button" aria-label={'+ ' + menu.names[lang]} onClick={() => onChangeQty(menu.id, 1)}>+</button>
+      </div>}
+      <strong>{MONEY(menu.qty * menu.price, lang)}</strong>
+    </div>)}
+    {extraTotal > 0 && <div className="family-mini-detail"><span>🍟 {lang === 'en' ? 'Other products' : lang === 'es' ? 'Otros productos' : 'Produits à la carte'}</span><b>{MONEY(extraTotal, lang)}</b></div>}
+    {discount > 0 && <div className="family-mini-detail family-mini-saving"><span>{f.familyDiscount}</span><b>−{MONEY(discount, lang)}</b></div>}
+    <div className="family-mini-total"><strong>{f.total}</strong><strong>{MONEY(total, lang)}</strong></div>
+  </section>;
+}
+
 export default function App() {
   const [lang, setLang] = useState('fr');
   const [page, setPage] = useState('welcome');
@@ -1345,7 +1368,7 @@ export default function App() {
             )}
             {!['welcome', 'dining', 'done'].includes(page) && (
               <>
-                <span className="family-label">{diningLabel}</span>
+                <span className="family-label">{family && eligible ? ft.badge : diningLabel}</span>
                 {page !== 'custom' && (
                   <button className="cart-icon" onClick={() => setPage('cart')} aria-label={t.cartAria}>
                     🛒 <b>{cartCount}</b>
@@ -1362,12 +1385,24 @@ export default function App() {
             <p className="eyebrow">{t.welcomeEyebrow}</p>
             <h1>{t.welcomeTitle}</h1>
             <p>{t.welcomeSub}</p>
-            <button
-              className="primary big"
-              onClick={() => setPage(cartCount > 0 ? 'catalogue' : 'dining')}
-            >
-              {cartCount > 0 ? `${t.resumeCta} (${cartCount})` : t.welcomeCta} →
+            {!account && cartCount === 0 && <button className="primary big loyalty-start" onClick={() => {setScanError('');setPage('scan');}}>
+              {ft.withCard}
+            </button>}
+            <button className={account || cartCount > 0 ? 'primary big' : 'secondary big'} onClick={() => setPage(cartCount > 0 ? 'catalogue' : 'dining')}>
+              {cartCount > 0 ? t.resumeCta : ft.withoutCard} →
             </button>
+          </main>
+        )}
+
+        {page === 'scan' && (
+          <main className="content family-scan-page">
+            <p className="eyebrow">⭐ {ft.accountVerified}</p>
+            <h1>{ft.scanTitle}</h1>
+            <p>{ft.scanSub}</p>
+            <ScannerQr onLecture={onScan} />
+            {scanError && <p className="family-scan-error" role="alert">{scanError}</p>}
+            <button className="secondary" onClick={() => {setAccount(DEMO_ACCOUNT);setScanError('');setPage('dining');}}>{ft.scanDemo}</button>
+            <button className="back-link" onClick={() => {setAccount(null);setPage('dining');}}>{ft.scanBack}</button>
           </main>
         )}
 
@@ -1378,6 +1413,7 @@ export default function App() {
               <h1>{t.diningTitle}</h1>
               <p>{t.diningSub}</p>
             </div>
+            {account && <div className="family-account-banner">👤 {ft.accountHello} <strong>{account.prenom}</strong> · {ft.accountVerified}</div>}
             <div className="dining-grid">
               <button type="button" className="dining-card" onClick={() => chooseDining('dine-in')}>
                 <div className="pack-emoji">🍽️</div>
@@ -1401,6 +1437,7 @@ export default function App() {
               <h1>{t.step1Title}</h1>
               <p>{t.step1Sub}</p>
             </div>
+            {account && <div className="family-account-banner">👤 {ft.accountHello} <strong>{account.prenom}</strong> · {ft.accountVerified}</div>}
             <div className="tabs" role="group" aria-label={t.step1Title}>
               {t.tabs.map(([value, label]) => (
                 <button
@@ -1448,7 +1485,7 @@ export default function App() {
                   {t.customEyebrow}{items.findIndex(row => row.id === active.id) + 1}
                 </p>
                 <h1>{menuOf(active.menuId).names[lang]}</h1>
-                <p>{t.customSub}</p>
+                <p>{ft.customOptional}</p>
               </div>
             </div>
             {active.menuId === 'salade' ? (
@@ -1478,7 +1515,6 @@ export default function App() {
               <button
                 type="button"
                 className="primary"
-                disabled={activeMissing.length > 0}
                 onClick={finishEditing}
               >
                 {t.finishCustom}
