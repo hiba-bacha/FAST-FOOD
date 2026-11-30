@@ -309,7 +309,7 @@ export default function App() {
     setItems(nextItems);
     setProposalQty(null);
     setShowSuggestion(false);
-    setPage('cart');
+    setPage('payment');
   }
   function startWithBudget() {
     const amount = Number(budgetInput);
@@ -421,20 +421,6 @@ export default function App() {
       {ingredientView(active)}
       {fieldsView(active).slice(1)}
       <div className="custom-actions"><button className="primary" onClick={finishEditing}>Terminer →</button></div>
-    </main>}
-
-    {page === 'family' && <main className="content family-showcase">
-      <div className="family-center">
-        <div className="family-emblem" aria-hidden="true">👨‍👩‍👧‍👦</div>
-        <h1>Mode Famille</h1><p className="family-benefit">Profitez de</p>
-        <div className="family-big-discount">−15 %</div><p className="family-on-menus">sur vos menus</p>
-        <div className="family-food" aria-hidden="true">🍔 🥗 🍟</div>
-        <p className="family-note">Vos menus et vos choix sont conservés.</p>
-        {budget !== null && <div className="family-budget-result">
-          <strong>Budget : {MONEY(budget)} · Total avec remise : {MONEY(total)}</strong>
-          <span>{overBudget ? 'Dépassement restant : ' + MONEY(roundEuros(total-budget)) : 'Il vous reste ' + MONEY(roundEuros(budget-total))}</span>
-        </div>}
-      </div>
     </main>}
 
     {page === 'cart' && <main className="content">
@@ -579,7 +565,6 @@ export default function App() {
     {!['welcome','done','custom','fix'].includes(page) && <footer className="footer">
       <div><span>Total de la commande</span><strong>{MONEY(total)}</strong></div>
       {page==='catalogue' && <button className="primary" disabled={!items.length} onClick={()=>setPage('cart')}>Mon panier →</button>}
-      {page==='family' && <button className="primary" onClick={()=>setPage('check')}>Rien oublier ! →</button>}
       {page==='cart' && <button className="primary" disabled={!items.length} onClick={()=>setPage(family?'check':'payment')}>{family?'Rien oublier ! →':'Passer au paiement →'}</button>}
       {page==='check' && <button className="primary" onClick={()=>setPage('payment')}>Payer ma commande →</button>}
       {page==='payment' && <button className="primary" onClick={()=>setPage('done')}>Confirmer (simulation) →</button>}
@@ -590,7 +575,7 @@ export default function App() {
       <p>Votre panier contient un menu adulte et un menu enfant. Profitez de −15 % sur vos menus.</p>
       <div className="modal-deals family-single-offer"><div><strong>−15 %</strong><span>sur vos menus éligibles</span></div></div>
       <p className="modal-note">L'offre est facultative. Vos choix restent enregistrés.</p>
-      <button className="primary" onClick={()=>{setFamily(true);setOfferOpen(false);setPage('family');}}>Activer le mode Famille →</button>
+      <button className="primary" onClick={()=>{setFamily(true);setOfferOpen(false);setPage('cart');}}>Activer le mode Famille →</button>
       <button className="secondary" onClick={()=>setOfferOpen(false)}>Non merci, continuer normalement</button>
     </div></div>}
   </div></div>;
