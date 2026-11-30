@@ -204,7 +204,7 @@ export default function App() {
   const progress = allCount ? Math.round(completed / allCount * 100) : 100;
   const overBudget = budget !== null && total > budget;
   const alternative = overBudget ? findBudgetAlternative(items, budget, family && eligible) : null;
-  const proposalRows = proposalQty ? MENUS.filter(menu => proposalQty[menu.id] > 0).map(menu => ({
+  const proposalRows = proposalQty ? MENUS.map(menu => ({
     ...menu, quantity: proposalQty[menu.id], lineTotal: roundEuros(proposalQty[menu.id] * menu.price)
   })) : [];
   const proposalSubtotal = roundEuros(proposalRows.reduce((sum, menu) => sum + menu.lineTotal, 0));
