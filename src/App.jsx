@@ -97,12 +97,17 @@ function menuCounts(items, replacements = 0) {
     ...menu, quantity: counts[menu.id], lineTotal: roundEuros(menu.price * counts[menu.id])
   }));
 }
-function MiniCart({ title, rows, subtotal, familyDiscount, finalTotal }) {
+function MiniCart({ title, rows, familyDiscount, finalTotal, editable = false, onChangeQty }) {
   return <section className="budget-mini-cart">
     <h3>{title}</h3>
     {rows.map(menu => <div className="budget-mini-row" key={menu.id}>
       <FoodPicture value={menu.image} className="budget-mini-photo"/>
       <div className="budget-mini-info"><strong>{menu.quantity} × {menu.name}</strong><small>{MONEY(menu.price)} / menu</small></div>
+      {editable && <div className="budget-mini-qty" aria-label={'Quantité ' + menu.name}>
+        <button type="button" aria-label={'Retirer un ' + menu.name} onClick={() => onChangeQty(menu.id, -1)}>−</button>
+        <span>{menu.quantity}</span>
+        <button type="button" aria-label={'Ajouter un ' + menu.name} onClick={() => onChangeQty(menu.id, 1)}>+</button>
+      </div>}
       <b>{MONEY(menu.lineTotal)}</b>
     </div>)}
     {familyDiscount > 0 && <div className="budget-mini-discount"><span>Remise Famille (−15 %)</span><strong>−{MONEY(familyDiscount)}</strong></div>}
@@ -183,6 +188,7 @@ export default function App() {
   const [budget, setBudget] = useState(null);
   const [budgetInput, setBudgetInput] = useState(30);
   const [showSuggestion, setShowSuggestion] = useState(false);
+  const [proposalQty, setProposalQty] = useState(null);
 
   const active = items.find(item => item.id === editingId);
   const fixing = items.find(item => item.id === fixingId);
@@ -198,6 +204,15 @@ export default function App() {
   const progress = allCount ? Math.round(completed / allCount * 100) : 100;
   const overBudget = budget !== null && total > budget;
   const alternative = overBudget ? findBudgetAlternative(items, budget, family && eligible) : null;
+  const proposalRows = proposalQty ? MENUS.filter(menu => proposalQty[menu.id] > 0).map(menu => ({
+    ...menu, quantity: proposalQty[menu.id], lineTotal: roundEuros(proposalQty[menu.id] * menu.price)
+  })) : [];
+  const proposalSubtotal = roundEuros(proposalRows.reduce((sum, menu) => sum + menu.lineTotal, 0));
+  const proposalHasAdults = proposalRows.some(menu => menu.kind === 'adult');
+  const proposalHasChildren = proposalRows.some(menu => menu.kind === 'child');
+  const proposalDiscount = family && proposalHasAdults && proposalHasChildren ? roundEuros(proposalSubtotal * 0.15) : 0;
+  const proposalTotal = roundEuros(proposalSubtotal - proposalDiscount);
+  const proposalCount = proposalRows.reduce((sum, menu) => sum + menu.quantity, 0);
 
   useEffect(() => {
     // L'offre n'interrompt jamais la personnalisation ; elle n'apparaît qu'une fois.
@@ -253,14 +268,46 @@ export default function App() {
     setFixingId(null);
     setPage('check');
   }
-  function applySuggestion() {
+  function blankMenu(id, menuId) {
+    return { id, menuId, meat: '', protein: '', dish: '', side: '', sauce: '',
+      finish: '', finishType: '', removedIngredients: [] };
+  }
+  function changeCartQty(menuId, delta, idToRemove) {
+    if (delta < 0) {
+      setItems(previous => previous.filter(item => item.id !== idToRemove));
+    } else {
+      const id = nextId;
+      setNextId(id + 1);
+      setItems(previous => [...previous, blankMenu(id, menuId)]);
+    }
+  }
+  function openSuggestion() {
     if (!alternative) return;
-    let changesLeft = alternative.count;
-    setItems(previous => previous.map(item => {
-      if (item.menuId !== 'burger' || changesLeft === 0) return item;
-      changesLeft--;
-      return { id: item.id, menuId: 'salade', meat: '', protein: '', dish: '', side: '', sauce: '', finish: '', finishType: '', removedIngredients: [] };
+    const counts = Object.fromEntries(menuCounts(items, alternative.count).map(menu => [menu.id, menu.quantity]));
+    setProposalQty(counts);
+    setShowSuggestion(true);
+  }
+  function changeProposalQty(menuId, delta) {
+    setProposalQty(previous => ({
+      ...previous, [menuId]: Math.max(0, (previous[menuId] || 0) + delta)
     }));
+  }
+  function applySuggestion() {
+    if (!proposalQty || proposalCount === 0) return;
+    // On remplace entièrement la commande par les quantités affichées dans la proposition.
+    // Les menus inchangés récupèrent leur personnalisation ; les nouveaux sont vierges.
+    const nextItems = [];
+    let newId = nextId;
+    for (const menu of MENUS) {
+      const count = proposalQty[menu.id] || 0;
+      const reusable = items.filter(item => item.menuId === menu.id);
+      for (let i = 0; i < count; i++) {
+        nextItems.push(i < reusable.length ? reusable[i] : blankMenu(newId++, menu.id));
+      }
+    }
+    setNextId(newId);
+    setItems(nextItems);
+    setProposalQty(null);
     setShowSuggestion(false);
     setPage('cart');
   }
@@ -273,7 +320,7 @@ export default function App() {
   function reset() {
     setPage('welcome'); setItems([]); setNextId(1); setEditingId(null);
     setReturnTo('catalogue'); setFamily(false); setOfferSeen(false); setOfferOpen(false);
-    setFixingId(null); setFilter('all'); setBudget(null); setBudgetInput(30); setShowSuggestion(false);
+    setFixingId(null); setFilter('all'); setBudget(null); setBudgetInput(30); setShowSuggestion(false); setProposalQty(null);
   }
   function fieldsView(item, onlyMissing = false) {
     return fieldSet(item).filter(field => !onlyMissing || !item[field]).map(field => {
@@ -393,8 +440,12 @@ export default function App() {
             <small>{item.finish || 'Boisson ou dessert à choisir'}</small>
             {missingFields(item).length>0 && <span className="cart-missing">{missingFields(item).length} choix à compléter</span>}
           </div><div className="cart-manage"><b>{MONEY(menu.price)}</b>
+            <div className="cart-quantity">
+              <button onClick={() => changeCartQty(menu.id, -1, item.id)} aria-label={'Retirer un ' + menu.name}>−</button>
+              <span>1</span>
+              <button onClick={() => changeCartQty(menu.id, 1)} aria-label={'Ajouter un ' + menu.name}>+</button>
+            </div>
             <button onClick={() => editMenu(item.id)}>Modifier</button>
-            <button onClick={() => setItems(old => old.filter(row=>row.id!==item.id))}>Retirer</button>
           </div>
         </article>;})}
       {family && !eligible && <div className="notice warning">La remise Famille exige au moins un menu adulte et un menu enfant.</div>}
@@ -408,7 +459,7 @@ export default function App() {
         <h2>⚠ Budget dépassé de {MONEY(roundEuros(total - budget))}</h2>
         <p>{family && eligible ? 'Même avec les −15 % Famille, votre budget est dépassé.' : 'Votre panier dépasse le budget que vous avez choisi.'}</p>
         <p>Estimation : {items.length} repas ({adults} adulte{adults>1?'s':''}, {children} enfant{children>1?'s':''}) d'après les menus sélectionnés.</p>
-        {alternative && <button className="primary" onClick={() => setShowSuggestion(true)}>💡 Voir une proposition moins chère →</button>}
+        {alternative && <button className="primary" onClick={openSuggestion}>💡 Voir une proposition moins chère →</button>}
         {!alternative && <p>Les menus sélectionnés sont déjà les moins chers disponibles pour ces catégories.</p>}
         {alternative && !alternative.fits && <p>La meilleure proposition coûte {MONEY(alternative.proposedTotal)} : elle économise {MONEY(alternative.savings)}, mais dépasse encore votre budget de {MONEY(roundEuros(alternative.proposedTotal - budget))}.</p>}
         <button className="secondary" onClick={() => setPage('catalogue')}>Modifier ma commande</button>
@@ -417,24 +468,24 @@ export default function App() {
       <button className="back-link" onClick={() => setPage('catalogue')}>← Ajouter un autre menu</button>
     </main>}
 
-    {showSuggestion && alternative && page === 'cart' && <div className="modal-backdrop">
+    {showSuggestion && proposalQty && page === 'cart' && <div className="modal-backdrop">
       <div className="modal budget-suggestion" role="dialog" aria-modal="true" aria-labelledby="suggestion-title">
         <p className="eyebrow">💡 SUGGESTION BUDGET</p>
-        <h2 id="suggestion-title">Une commande moins chère</h2>
+        <h2 id="suggestion-title">Choisissez votre nouvelle commande</h2>
         <div className="budget-cart-comparison">
-          <MiniCart title="Commande actuelle" rows={menuCounts(items)} subtotal={subtotal}
-            familyDiscount={discount} finalTotal={total}/>
-          <MiniCart title="Proposition moins chère" rows={menuCounts(items, alternative.count)}
-            subtotal={roundEuros(subtotal - alternative.count * (menuOf('burger').price - menuOf('salade').price))}
-            familyDiscount={family && eligible ? roundEuros((subtotal - alternative.count * (menuOf('burger').price - menuOf('salade').price)) - alternative.proposedTotal) : 0}
-            finalTotal={alternative.proposedTotal}/>
+          <MiniCart title="Commande actuelle" rows={menuCounts(items)} familyDiscount={discount} finalTotal={total}/>
+          <MiniCart title="Nouvelle commande" rows={proposalRows} familyDiscount={proposalDiscount}
+            finalTotal={proposalTotal} editable onChangeQty={changeProposalQty}/>
         </div>
-        {alternative.fits
-          ? <p className="budget-positive">✓ Budget respecté : il restera {MONEY(roundEuros(budget - alternative.proposedTotal))}.</p>
-          : <p className="budget-still-over">⚠ Cette option coûte moins cher, mais dépasse encore le budget de {MONEY(roundEuros(alternative.proposedTotal - budget))}. Aucun menu ne sera supprimé.</p>}
-        <p className="budget-suggestion-note">Les menus remplacés devront être personnalisés à nouveau.</p>
-        <button className="primary" onClick={applySuggestion}>{alternative.fits ? 'Accepter la proposition' : 'Choisir quand même cette économie'}</button>
-        <button className="secondary" onClick={() => setShowSuggestion(false)}>Garder ma commande</button>
+        <p className="budget-proposal-help">Utilisez + / − pour choisir la quantité de chaque menu.</p>
+        {proposalCount === 0 ? <p className="budget-still-over">Choisissez au moins un menu.</p>
+          : budget !== null && proposalTotal <= budget
+            ? <p className="budget-positive">✓ Budget respecté : il reste {MONEY(roundEuros(budget - proposalTotal))}.</p>
+            : <p className="budget-still-over">⚠ Dépassement restant : {MONEY(roundEuros(proposalTotal - budget))}.</p>}
+        {proposalCount > 0 && proposalTotal < total && <p className="budget-positive">Économie : {MONEY(roundEuros(total - proposalTotal))}.</p>}
+        <p className="budget-suggestion-note">Les nouveaux menus seront à personnaliser dans le panier.</p>
+        <button className="primary" disabled={proposalCount === 0} onClick={applySuggestion}>Choisir cette commande</button>
+        <button className="secondary" onClick={() => {setShowSuggestion(false);setProposalQty(null);}}>Garder ma commande</button>
       </div>
     </div>}
 
