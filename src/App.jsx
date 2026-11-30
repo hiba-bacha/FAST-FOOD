@@ -191,8 +191,6 @@ export default function App() {
   const [offerOpen, setOfferOpen] = useState(false);
   const [fixingId, setFixingId] = useState(null);
   const [budget, setBudget] = useState(null);
-  const [budgetInput, setBudgetInput] = useState(30);
-  const [showBudgetEditor, setShowBudgetEditor] = useState(false);
   const [showSuggestion, setShowSuggestion] = useState(false);
   const [proposalQty, setProposalQty] = useState(null);
 
@@ -306,16 +304,10 @@ export default function App() {
     setShowSuggestion(false);
     setPage('payment');
   }
-  function saveOptionalBudget() {
-    const amount = Number(budgetInput);
-    if (!Number.isFinite(amount) || amount <= 0) return;
-    setBudget(roundEuros(amount));
-    setShowBudgetEditor(false);
-  }
   function reset() {
     setPage('welcome'); setItems([]); setNextId(1); setEditingId(null);
     setReturnTo('catalogue'); setFamily(false); setOfferSeen(false); setOfferOpen(false);
-    setFixingId(null); setFilter('all'); setBudget(null); setBudgetInput(30); setShowBudgetEditor(false); setShowSuggestion(false); setProposalQty(null);
+    setFixingId(null); setFilter('all'); setBudget(null); setShowSuggestion(false); setProposalQty(null);
   }
   function fieldsView(item, onlyMissing = false) {
     return fieldSet(item).filter(field => !onlyMissing || !item[field]).map(field => {
@@ -408,25 +400,6 @@ export default function App() {
       <div className="page-title"><p className="eyebrow">RÉCAPITULATIF</p><h1>Mon panier</h1>
         <p>Chaque menu conserve ses propres choix.</p></div>
       <BudgetBanner budget={budget} total={total} family={family && eligible} />
-      <div className="budget-option">
-        <button className="budget-option-link" onClick={() => {
-          setBudgetInput(budget ?? 30);
-          setShowBudgetEditor(value => !value);
-        }}>{budget === null ? '💳 Définir un budget (facultatif)' : '✏️ Modifier mon budget'}</button>
-        {showBudgetEditor && <div className="budget-inline-editor">
-          <label htmlFor="budget-slider">Budget maximum : <strong>{MONEY(budgetInput)}</strong></label>
-          <input id="budget-slider" type="range" min="5" max="150" step="1" value={budgetInput}
-            onChange={event => setBudgetInput(Number(event.target.value))} />
-          <div className="budget-range-labels"><span>5 €</span><span>150 €</span></div>
-          <div className="budget-inline-actions">
-            <button className="primary" onClick={saveOptionalBudget}>Enregistrer</button>
-            {budget !== null && <button className="secondary" onClick={() => {
-              setBudget(null); setShowBudgetEditor(false);
-            }}>Sans budget</button>}
-            <button className="secondary" onClick={() => setShowBudgetEditor(false)}>Annuler</button>
-          </div>
-        </div>}
-      </div>
       {!items.length && <div className="empty"><span>🛒</span><h2>Panier vide</h2>
         <button className="secondary" onClick={() => setPage('catalogue')}>Choisir des menus</button></div>}
       {MENUS.map(menu => {
