@@ -409,3 +409,16 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Outfit,'DM Sans',sans-serif}
   .cart-group .cart-manage b{font-size:13px}
   .cart-unit{flex-wrap:wrap}
 }
+
+/* Compteur directement sous chaque carte du catalogue */
+.catalogue-quantity{display:flex;align-items:center;justify-content:center;gap:22px;width:100%;margin-top:auto;padding:6px 0}
+.catalogue-quantity button{display:grid;place-items:center;flex-shrink:0;width:50px;height:50px;background:#c31225;border:0;border-radius:14px;color:#fff;font-size:30px;font-weight:700;line-height:1}
+.catalogue-quantity button:disabled{background:#eee3e1;color:#aa9e9c;opacity:1}
+.catalogue-quantity span{font:800 26px Outfit,sans-serif;min-width:30px;text-align:center}
+.catalogue-personalize{width:100%;padding:12px;border-radius:12px}
+.photo-product .catalogue-quantity{align-self:stretch}
+@media(max-width:560px){
+  .catalogue-quantity{width:100%;gap:16px;margin-top:3px}
+  .catalogue-quantity button{width:45px;height:45px}
+  .catalogue-personalize{width:100%}
+}
