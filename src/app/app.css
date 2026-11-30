@@ -1,0 +1,33 @@
+/* Appli smartphone : colonne unique, pensée pour un pouce. */
+body{background:#f3eeee}
+.mobile{max-width:430px;margin:0 auto;min-height:100dvh;background:#fffaf6;display:flex;flex-direction:column;box-shadow:0 0 40px #36232720}
+.m-connexion{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:32px;text-align:center}
+.m-logo{font-family:Outfit,sans-serif;font-size:30px;font-weight:800;color:#bc1424}
+.m-connexion p{color:#6f656a}
+.m-entete{background:#bc1424;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:16px 18px;position:sticky;top:0;z-index:2}
+.m-points{background:#ffffff2b;border-radius:20px;padding:6px 10px;font-weight:800;font-size:14px}
+.m-contenu{flex:1;padding:18px 16px 96px;display:flex;flex-direction:column;gap:10px}
+.m-contenu h2{font-size:21px;margin-top:8px}
+.m-carte-habituelle{background:#fff;border:2px solid #c31225;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.m-carte-habituelle .m-ligne{border:0;padding:0}
+.m-carte-habituelle small{color:#8a7f84}
+.m-ligne{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #f1e6e1;border-radius:14px;padding:8px 10px}
+.m-ligne-texte{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.m-ligne-texte small{color:#766c71;font-size:12px}
+.m-photo{width:56px;height:50px;border-radius:10px;overflow:hidden;flex-shrink:0}
+.m-plus{width:44px;height:44px;border-radius:12px;border:0;background:#c31225;color:#fff;font-size:22px}
+.m-raison{font-size:12px;color:#8a7f84;margin:2px 0 4px 4px}
+.m-large{width:100%;padding:16px}
+.m-lien{background:none;border:0;color:#aa1827;font-weight:800;padding:8px}
+.m-alerte{background:#e8f6ea;border:1px solid #b9e2c0;color:#1f6b2d;border-radius:14px;padding:12px;font-weight:700;text-align:left}
+.m-commande{background:#fff;border:1px solid #f1e6e1;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.m-commande .m-ligne{border:0;padding:4px 0}
+.m-commande-tete{display:flex;justify-content:space-between;align-items:center;text-transform:capitalize}
+.m-total{display:flex;justify-content:space-between;font-size:20px;padding:10px 4px}
+.m-vide{color:#8a7f84}
+.m-qr-page{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
+.m-code{font-family:monospace;font-size:18px;font-weight:700}
+.m-onglets{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,430px);display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid #eee2df}
+.m-onglets button{background:none;border:0;padding:10px 4px 14px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:#6b6166}
+.m-onglets button span{font-size:20px}
+.m-onglets .actif{color:#bc1424;font-weight:800}
+.m-qr-page .m-ligne{width:100%;text-align:left}

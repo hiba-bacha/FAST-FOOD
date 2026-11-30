@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import './styles.css';
+import BornePresse from './presse/BornePresse.jsx';
 
 // Menus fictifs : trois catégories, et des choix propres à chacune.
-const MENUS = [
+export const MENUS = [
   { id: 'burger', name: 'Menu Burger', kind: 'adult', category: 'burger', price: 9.90, subtitle: 'Burger personnalisé, accompagnement et boisson ou dessert', image: 'burger' },
   { id: 'salade', name: 'Menu Salade', kind: 'adult', category: 'salad', price: 9.50, subtitle: 'Salade fraîche, sauce et boisson ou dessert', image: 'salad' },
   { id: 'enfant', name: 'Menu Enfant', kind: 'child', category: 'child', price: 5.90, subtitle: 'Mini-burger ou nuggets, accompagnement et boisson ou dessert', image: 'kids' }
@@ -45,10 +46,10 @@ const BITS = {
   'Barbecue': { sauce: '#24130d' }, 'Sans sauce': { empty: true },
   'Vinaigrette': { sauce: '#987233' }, 'César': { sauce: '#e5d7a8' }
 };
-const MENU_DEFAULTS = { burger: ['Salade', 'Cornichons', 'Fromage'], salade: ['Salade', 'Tomates', 'Concombre', 'Maïs'] };
-const MONEY = n => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
-const menuOf = id => MENUS.find(menu => menu.id === id);
-const choices = (item, field) => {
+export const MENU_DEFAULTS = { burger: ['Salade', 'Cornichons', 'Fromage'], salade: ['Salade', 'Tomates', 'Concombre', 'Maïs'] };
+export const MONEY = n => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+export const menuOf = id => MENUS.find(menu => menu.id === id);
+export const choices = (item, field) => {
   if (field === 'meat') return ['Bœuf', 'Poulet'];
   if (field === 'protein') return ['Poulet', 'Bœuf', 'Sans protéine'];
   if (field === 'dish') return ['Mini-burger', 'Nuggets'];
@@ -59,11 +60,11 @@ const choices = (item, field) => {
   }
   return [];
 };
-const drinkChoices = item => item.menuId === 'enfant' ? ['Eau', 'Jus de pomme', "Jus d'orange"] : ['Eau', 'Coca-Cola', 'Ice Tea'];
-const dessertChoices = item => item.menuId === 'enfant' ? ['Mini glace', 'Compote', 'Yaourt'] : ['Cookie', 'Glace vanille', 'Fruit'];
-const fieldSet = item => item.menuId === 'salade' ? ['protein', 'sauce', 'finish'] : item.menuId === 'enfant' ? ['dish', 'side', 'sauce', 'finish'] : ['meat', 'side', 'sauce', 'finish'];
+export const drinkChoices = item => item.menuId === 'enfant' ? ['Eau', 'Jus de pomme', "Jus d'orange"] : ['Eau', 'Coca-Cola', 'Ice Tea'];
+export const dessertChoices = item => item.menuId === 'enfant' ? ['Mini glace', 'Compote', 'Yaourt'] : ['Cookie', 'Glace vanille', 'Fruit'];
+export const fieldSet = item => item.menuId === 'salade' ? ['protein', 'sauce', 'finish'] : item.menuId === 'enfant' ? ['dish', 'side', 'sauce', 'finish'] : ['meat', 'side', 'sauce', 'finish'];
 const missingFields = item => fieldSet(item).filter(field => !item[field]);
-const LABEL = {
+export const LABEL = {
   meat: 'Viande', protein: 'Protéine', dish: 'Plat du menu enfant',
   side: 'Accompagnement', sauce: 'Sauce', finish: 'Boisson ou dessert'
 };
@@ -99,7 +100,7 @@ function BudgetBanner({ budget, total, family }) {
   </section>;
 }
 
-function FoodPicture({ value, className = '' }) {
+export function FoodPicture({ value, className = '' }) {
   const visual = BITS[value] || { image: value };
   if (visual.sauce) return <span className={'food-photo sauce-photo ' + className} aria-hidden="true">
     <span className="sauce-bowl"><span className="sauce-surface" style={{ '--sauce-color': visual.sauce }} /></span>
@@ -128,7 +129,7 @@ function FoodPicture({ value, className = '' }) {
   </span>;
 }
 
-function PhotoChoice({ options, selected, onSelect, compact = false }) {
+export function PhotoChoice({ options, selected, onSelect, compact = false }) {
   return <div className={'photo-choice-grid' + (compact ? ' compact-choices' : '')}>
     {options.map(value => <button key={value} type="button" className={'photo-choice' + (selected === value ? ' picked' : '')} onClick={() => onSelect(value)} aria-pressed={selected === value}>
       <FoodPicture value={value} />
@@ -288,7 +289,7 @@ export default function App() {
 
   return <div className="app"><div className="kiosk">
     <header className="header"><button className="brand" onClick={reset}>🍔 <span>FastFood</span></button>
-      {page !== 'welcome' && page !== 'done' && <div className="header-right">
+      {page !== 'welcome' && page !== 'done' && page !== 'presse' && <div className="header-right">
         {family && <span className="family-label">👨‍👩‍👧 Mode Famille</span>}
         <button className="cart-icon" onClick={() => setPage('cart')} aria-label="Voir mon panier">🛒 <b>{items.length}</b></button>
       </div>}
@@ -298,6 +299,7 @@ export default function App() {
       <div className="hero-icon">🍔</div><p className="eyebrow">BIENVENUE CHEZ FASTFOOD</p>
       <h1>Une petite faim ?</h1><p>Composez votre repas à votre goût.</p>
       <button className="primary big" onClick={() => setPage('budget')}>Commencer ma commande →</button>
+      <button className="presse-entree" onClick={() => setPage('presse')}>⭐ J'ai une carte fidélité · commande express</button>
     </main>}
 
     {page === 'budget' && <main className="content budget-setup">
@@ -313,6 +315,14 @@ export default function App() {
       <button className="primary" onClick={startWithBudget} disabled={!Number.isFinite(Number(budgetInput)) || budgetInput <= 0}>Définir mon budget →</button>
       <button className="secondary" onClick={() => {setBudget(null);setPage('catalogue');}}>Continuer sans budget</button>
     </main>}
+
+    {page === 'presse' && <BornePresse onQuitter={reset} onVoirCarte={menusChoisis => {
+      // Retour au parcours standard en gardant les menus déjà choisis.
+      // TODO mode-presse : garder aussi le compte (points) dans le parcours standard.
+      setItems(old => [...old, ...menusChoisis.map((m, i) => ({ ...m, id: nextId + i }))]);
+      setNextId(n => n + menusChoisis.length);
+      setPage('catalogue');
+    }} />}
 
     {page === 'catalogue' && <main className="content">
       <div className="page-title"><p className="eyebrow">ÉTAPE 1 · CHOIX DES PRODUITS</p>
@@ -471,19 +481,18 @@ export default function App() {
         <small>Vous pouvez aussi continuer au paiement.</small>
       </div>}
       <div className="summary"><div className="total"><strong>À régler</strong><strong>{MONEY(total)}</strong></div></div>
-      <p className="fineprint">Prototype étudiant : aucun paiement réel n'est effectué.</p>
     </main>}
     {page === 'done' && <main className="done"><div className="done-icon">✓</div><h1>Commande validée !</h1>
       <p>Merci, bon appétit !</p><div className="confirmation">Commande n° F128<br/><strong>En préparation</strong></div>
       <button className="primary" onClick={reset}>Nouvelle commande</button></main>}
 
-    {!['welcome','done','custom','fix'].includes(page) && <footer className="footer">
+    {!['welcome','done','custom','fix','presse'].includes(page) && <footer className="footer">
       <div><span>Total de la commande</span><strong>{MONEY(total)}</strong></div>
       {page==='catalogue' && <button className="primary" disabled={!items.length} onClick={()=>setPage('cart')}>Mon panier →</button>}
       {page==='family' && <button className="primary" onClick={()=>setPage('check')}>Rien oublier ! →</button>}
       {page==='cart' && <button className="primary" disabled={!items.length} onClick={()=>setPage(family?'check':'payment')}>{family?'Rien oublier ! →':'Passer au paiement →'}</button>}
       {page==='check' && <button className="primary" disabled={issues.length>0} onClick={()=>setPage('payment')}>{issues.length?'Compléter les menus':'Payer ma commande →'}</button>}
-      {page==='payment' && <button className="primary" onClick={()=>setPage('done')}>Confirmer (simulation) →</button>}
+      {page==='payment' && <button className="primary" onClick={()=>setPage('done')}>Confirmer et payer →</button>}
     </footer>}
 
     {offerOpen && !family && <div className="modal-backdrop"><div className="modal" role="dialog" aria-modal="true" aria-labelledby="family-heading">

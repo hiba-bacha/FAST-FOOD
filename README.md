@@ -34,6 +34,15 @@ Les photos proviennent de liens Unsplash externes ; si elles ne chargent pas, un
 
 Les ingrédients volontairement retirés ne sont jamais considérés comme des oublis.
 
+## Mode pressé (branche `mode-presse`)
+
+Persona Mathis : client avec un compte fidélité, pressé. Reconnaissance **explicite** par le QR code de sa carte.
+
+- **Appli smartphone** (`/app.html`) : connexion, « Votre habituelle » en 1 clic, suggestions calculées sur l'historique, onglet Historique (Recommander), panier, **Envoyer à la borne**. L'onglet **Ma carte** affiche un vrai QR code qui contient le compte et la commande anticipée.
+- **Borne** (`/`) : bouton « J'ai une carte fidélité », puis **scan du QR par la caméra**. Avec une commande anticipée : il ne reste qu'à payer. Sinon : habituelle en 1 clic + suggestions. Paiement possible en points (100 pts = 1 €), 10 pts gagnés par euro.
+- Démo : borne sur l'ordinateur (`http://localhost:5173`, la caméra exige localhost ou https), appli sur l'iPhone (`http://<IP de l'ordinateur>:5173/app.html`). Sans caméra : bouton « Simuler le scan ».
+- Code : `src/data/comptes.js` (compte fictif), `src/presse/` (fidélité, suggestions, QR, scanner, écrans borne), `src/app/` (appli).
+
 ## Lancer le prototype
 
 ```bash
