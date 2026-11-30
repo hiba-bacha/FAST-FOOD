@@ -339,9 +339,83 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Outfit,'DM Sans',sans-serif}
 }
 @media(max-width:560px){
   .header{padding:0 12px}
-  .brand{font-size:19px}
+  .brand{font-size:21px}
   .header-right .family-label{display:none}
   .photo-product .qty{justify-content:flex-end}
   .cart-row{flex-wrap:wrap}
   .cart-manage{flex-direction:row;align-items:center;width:100%;justify-content:flex-end}
+}
+
+/* Lisibilité borne tactile (polices plus grandes) + Rayons et Tri FastFood */
+:root{font-size:17px}
+.kiosk{width:min(100%,1060px)}
+.eyebrow{font-size:14px}
+.page-title h1,.payment h1{font-size:42px}
+.page-title p:last-child,.payment>p:not(.eyebrow){font-size:17px}
+.welcome>p:not(.eyebrow){font-size:19px}
+.welcome .big{font-size:20px}
+.fineprint{font-size:15px!important}
+.family-label{font-size:15px}
+.cart-icon{font-size:21px}
+.cart-icon b{font-size:15px;min-width:28px;height:28px}
+.lang-switch button{font-size:14px;padding:7px 11px}
+.header-cancel{font-size:15px;padding:8px 14px}
+.tabs{margin-bottom:14px}
+.tabs button{font-size:16px;padding:13px 20px}
+.primary,.secondary{font-size:17px;padding:16px 26px}
+.primary.mini{font-size:16px;padding:13px 16px}
+.back-link{font-size:16px}
+.type-tag{font-size:12px;padding:4px 9px}
+.product-tags-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.popular-badge{display:inline-block;background:#fff1cc;color:#8a4f00;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.4px}
+.photo-product .product-text h2{font-size:23px;margin-top:8px}
+.photo-product .product-text p{font-size:15px;line-height:1.45}
+.product-text strong{font-size:21px}
+.catalog-sections{display:flex;flex-direction:column;gap:28px}
+.catalog-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid #f0e3dd}
+.catalog-section-head h2{font-size:25px;color:#282228;display:flex;align-items:center;gap:10px}
+.catalog-section-head span{font-size:14px;font-weight:700;color:#84787c}
+.visual-custom-heading h1{font-size:clamp(30px,5vw,42px)}
+.visual-section .custom-title h2{font-size:25px}
+.visual-note{font-size:15px}
+.section-req-badge{font-size:13px;padding:6px 12px}
+.photo-choice-name{font-size:16px}
+.ingredient-choice .photo-choice-name{font-size:14px}
+.ingredient-choice-state{font-size:13px}
+.finish-options h3{font-size:21px}
+.finish-options .photo-choice-name{font-size:14px}
+.custom-info{font-size:16px}
+.custom-missing-hint{font-size:15px}
+.customization .custom-actions>.primary,.customization .custom-actions>.secondary{font-size:18px}
+.cart-info strong{font-size:19px}
+.cart-info small{font-size:15px}
+.cart-controls button{width:40px;height:40px;font-size:22px}
+.cart-controls span{font-size:17px;font-weight:700}
+.cart-manage b,.cart-row>b{font-size:20px}
+.cart-manage button{font-size:14px;padding:8px 13px}
+.switch-dining-btn{font-size:14px;padding:6px 12px}
+.summary{font-size:17px}
+.summary .total{font-size:27px}
+.payment-choice{font-size:20px}
+.dining-card h2{font-size:27px}
+.dining-card p{font-size:16px}
+.done p{font-size:18px}
+.confirmation{font-size:19px}
+.footer span{font-size:15px}
+.footer strong{font-size:31px}
+.footer .primary{font-size:18px}
+.modal>p:not(.eyebrow){font-size:17px}
+.modal button{font-size:17px}
+@media(max-width:700px){
+  .page-title h1{font-size:34px}
+  .tabs button{font-size:15px;padding:11px 16px}
+  .photo-product .product-text h2{font-size:20px}
+  .photo-product .product-text p{font-size:14px}
+  .product-text strong{font-size:19px}
+  .photo-choice-name{font-size:14px}
+  .cart-info strong{font-size:17px}
+  .cart-info small{font-size:14px}
+  .cart-manage b,.cart-row>b{font-size:17px}
+  .footer strong{font-size:25px}
+  .footer .primary{font-size:16px}
 }

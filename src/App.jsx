@@ -1,50 +1,152 @@
 import { useMemo, useState } from 'react';
 import './styles.css';
 
-// Menus principaux du catalogue (template avec photos illustratives)
+// Menus triés par rayons comme dans un vrai fastfood :
+// 1. Menus Bœuf -> 2. Menus Poulet -> 3. Salades & Veggie -> 4. Menus Enfants -> 5. À la carte
 const MENUS = [
+  // --- 1. MENUS BŒUF ---
   {
-    id: 'burger',
+    id: 'classic-beef',
     kind: 'adult',
-    category: 'burger',
+    category: 'beef',
     price: 9.90,
+    popular: true,
     image: 'burger',
-    names: { fr: 'Menu Burger', en: 'Burger Meal', es: 'Menú Burger' },
+    names: { fr: 'Menu Classic Beef', en: 'Classic Beef Meal', es: 'Menú Classic Beef' },
     subtitles: {
-      fr: 'Burger personnalisé, accompagnement et boisson ou dessert',
-      en: 'Custom burger, side and drink or dessert',
-      es: 'Burger personalizada, guarnición y bebida o postre',
+      fr: 'Steak bœuf grillé, cheddar, sauce maison, accompagnement et boisson ou dessert',
+      en: 'Grilled beef patty, cheddar, house sauce, side and drink or dessert',
+      es: 'Carne a la parrilla, cheddar, salsa especial, guarnición y bebida o postre',
+    },
+  },
+  {
+    id: 'double-cheese',
+    kind: 'adult',
+    category: 'beef',
+    price: 11.50,
+    popular: true,
+    image: 'mini',
+    names: { fr: 'Menu Double Cheese', en: 'Double Cheese Meal', es: 'Menú Doble Queso' },
+    subtitles: {
+      fr: 'Double steak bœuf, double cheddar fondant, accompagnement et boisson ou dessert',
+      en: 'Double beef patty, double melted cheddar, side and drink or dessert',
+      es: 'Doble carne de res, doble cheddar fundido, guarnición y bebida o postre',
+    },
+  },
+  {
+    id: 'bacon-beef',
+    kind: 'adult',
+    category: 'beef',
+    price: 11.90,
+    image: 'burger',
+    names: { fr: 'Menu Bacon BBQ', en: 'Bacon BBQ Meal', es: 'Menú Bacon BBQ' },
+    subtitles: {
+      fr: 'Steak bœuf, cheddar, sauce barbecue fumée, accompagnement et boisson ou dessert',
+      en: 'Beef patty, cheddar, smoky BBQ sauce, side and drink or dessert',
+      es: 'Carne de res, cheddar, salsa barbacoa ahumada, guarnición y bebida o postre',
+    },
+  },
+
+  // --- 2. MENUS POULET ---
+  {
+    id: 'crispy-chicken',
+    kind: 'adult',
+    category: 'chicken',
+    price: 10.50,
+    popular: true,
+    image: 'nuggets',
+    names: { fr: 'Menu Crispy Chicken', en: 'Crispy Chicken Meal', es: 'Menú Crispy Chicken' },
+    subtitles: {
+      fr: 'Filet de poulet pané croustillant, salade, tomates, accompagnement et boisson ou dessert',
+      en: 'Crispy breaded chicken fillet, lettuce, tomato, side and drink or dessert',
+      es: 'Pechuga de pollo crujiente, lechuga, tomate, guarnición y bebida o postre',
+    },
+  },
+  {
+    id: 'chicken-classic',
+    kind: 'adult',
+    category: 'chicken',
+    price: 9.90,
+    image: 'chicken',
+    names: { fr: 'Menu Chicken Classic', en: 'Classic Chicken Meal', es: 'Menú Pollo Classic' },
+    subtitles: {
+      fr: 'Poulet grillé tendre, cheddar, accompagnement et boisson ou dessert',
+      en: 'Tender grilled chicken, cheddar, side and drink or dessert',
+      es: 'Pollo asado tierno, cheddar, guarnición y bebida o postre',
+    },
+  },
+  {
+    id: 'box-nuggets',
+    kind: 'adult',
+    category: 'chicken',
+    price: 10.20,
+    image: 'nuggets',
+    names: { fr: 'Menu Box Nuggets (x9)', en: 'Nuggets Box Meal (9 pcs)', es: 'Menú Caja Nuggets (x9)' },
+    subtitles: {
+      fr: '9 nuggets dorés croustillants, accompagnement, sauce et boisson ou dessert',
+      en: '9 golden crispy nuggets, side, dipping sauce and drink or dessert',
+      es: '9 nuggets dorados crujientes, guarnición, salsa y bebida o postre',
+    },
+  },
+
+  // --- 3. SALADES & VEGGIE ---
+  {
+    id: 'veggie',
+    kind: 'adult',
+    category: 'veggie',
+    price: 9.50,
+    image: 'lettuce',
+    names: { fr: 'Menu Veggie', en: 'Veggie Meal', es: 'Menú Veggie' },
+    subtitles: {
+      fr: 'Burger galette végétale croustillante, accompagnement et boisson ou dessert',
+      en: 'Crispy plant-based burger, side and drink or dessert',
+      es: 'Burger vegetal crujiente, guarnición y bebida o postre',
     },
   },
   {
     id: 'salade',
     kind: 'adult',
-    category: 'salad',
+    category: 'veggie',
     price: 9.50,
     image: 'salad',
-    names: { fr: 'Menu Salade', en: 'Salad Meal', es: 'Menú Ensalada' },
+    names: { fr: 'Menu Salade Fraîcheur', en: 'Fresh Salad Meal', es: 'Menú Ensalada Fresca' },
     subtitles: {
-      fr: 'Salade fraîche, sauce et boisson ou dessert',
-      en: 'Fresh salad, dressing and drink or dessert',
-      es: 'Ensalada fresca, salsa y bebida o postre',
+      fr: 'Grande salade composée au choix (poulet, bœuf ou veggie), sauce et boisson ou dessert',
+      en: 'Large custom salad (chicken, beef or veggie), dressing and drink or dessert',
+      es: 'Ensalada completa a elegir (pollo, carne o veggie), salsa y bebida o postre',
     },
   },
+
+  // --- 4. MENUS ENFANTS ---
   {
-    id: 'enfant',
+    id: 'enfant-burger',
     kind: 'child',
     category: 'child',
     price: 5.90,
-    image: 'kids',
-    names: { fr: 'Menu Enfant', en: 'Kids Meal', es: 'Menú Infantil' },
+    image: 'mini',
+    names: { fr: 'Menu Enfant Burger', en: 'Kids Burger Meal', es: 'Menú Infantil Burger' },
     subtitles: {
-      fr: 'Mini-burger ou nuggets, accompagnement et boisson ou dessert',
-      en: 'Mini-burger or nuggets, side and drink or dessert',
-      es: 'Mini-burger o nuggets, guarnición y bebida o postre',
+      fr: 'Mini-burger bœuf, petites frites ou potatoes, jus ou boisson et dessert au choix',
+      en: 'Beef mini-burger, small fries or wedges, juice or drink and dessert',
+      es: 'Mini burger de carne, patatas pequeñas o gajo, zumo o bebida y postre',
+    },
+  },
+  {
+    id: 'enfant-nuggets',
+    kind: 'child',
+    category: 'child',
+    price: 5.90,
+    image: 'nuggets',
+    names: { fr: 'Menu Enfant Nuggets', en: 'Kids Nuggets Meal', es: 'Menú Infantil Nuggets' },
+    subtitles: {
+      fr: '4 nuggets de poulet, petites frites ou potatoes, sauce et boisson ou dessert',
+      en: '4 chicken nuggets, small fries or wedges, sauce and drink or dessert',
+      es: '4 nuggets de pollo, patatas pequeñas o gajo, salsa y bebida o postre',
     },
   },
 ];
 
-// Produits seuls ("À la carte") pour satisfaire les clients sans menu complet
+// --- 5. À LA CARTE (ordre du plateau : Burgers -> Accompagnements -> Boissons -> Desserts) ---
 const ALACARTE = [
   {
     id: 'solo-burger',
@@ -52,11 +154,76 @@ const ALACARTE = [
     kind: 'burger',
     price: 5.90,
     image: 'mini',
-    names: { fr: 'Burger Classic', en: 'Classic Burger', es: 'Burger Clásica' },
+    names: { fr: 'Classic Beef (seul)', en: 'Classic Beef Burger', es: 'Classic Beef (suelta)' },
     subtitles: {
       fr: 'Steak bœuf, cheddar, salade et cornichons',
       en: 'Beef patty, cheddar, lettuce and pickles',
       es: 'Carne de res, cheddar, lechuga y pepinillos',
+    },
+  },
+  {
+    id: 'solo-double-cheese',
+    category: 'alacarte',
+    kind: 'burger',
+    price: 7.50,
+    image: 'burger',
+    names: { fr: 'Double Cheese (seul)', en: 'Double Cheeseburger', es: 'Doble Queso (suelta)' },
+    subtitles: {
+      fr: 'Double steak bœuf, double cheddar fondant et cornichons',
+      en: 'Double beef patty, double melted cheddar and pickles',
+      es: 'Doble carne de res, doble cheddar fundido y pepinillos',
+    },
+  },
+  {
+    id: 'solo-chicken',
+    category: 'alacarte',
+    kind: 'burger',
+    price: 6.50,
+    image: 'chicken',
+    names: { fr: 'Crispy Chicken (seul)', en: 'Crispy Chicken Burger', es: 'Crispy Chicken (suelta)' },
+    subtitles: {
+      fr: 'Filet de poulet croustillant, salade et tomates',
+      en: 'Crispy chicken fillet, lettuce and tomatoes',
+      es: 'Pechuga crujiente, lechuga y tomate',
+    },
+  },
+  {
+    id: 'solo-veggie',
+    category: 'alacarte',
+    kind: 'burger',
+    price: 5.80,
+    image: 'lettuce',
+    names: { fr: 'Burger Veggie (seul)', en: 'Veggie Burger', es: 'Burger Veggie (suelta)' },
+    subtitles: {
+      fr: 'Galette végétale croustillante, salade et tomates',
+      en: 'Crispy plant-based patty, lettuce and tomatoes',
+      es: 'Medallón vegetal crujiente, lechuga y tomate',
+    },
+  },
+  {
+    id: 'solo-nuggets-6',
+    category: 'alacarte',
+    kind: 'snack',
+    price: 5.20,
+    image: 'nuggets',
+    names: { fr: 'Boîte de 6 Nuggets', en: '6 Chicken Nuggets', es: 'Caja de 6 Nuggets' },
+    subtitles: {
+      fr: '6 morceaux de poulet panés dorés et croustillants',
+      en: '6 golden crispy breaded chicken nuggets',
+      es: '6 nuggets de pollo dorados y crujientes',
+    },
+  },
+  {
+    id: 'solo-salad',
+    category: 'alacarte',
+    kind: 'side',
+    price: 4.50,
+    image: 'salad',
+    names: { fr: 'Petite Salade Fraîcheur', en: 'Side Fresh Salad', es: 'Ensalada pequeña' },
+    subtitles: {
+      fr: 'Salade verte croquante, tomates et concombre',
+      en: 'Crisp green lettuce, tomatoes and cucumber',
+      es: 'Lechuga crujiente, tomates y pepino',
     },
   },
   {
@@ -70,6 +237,19 @@ const ALACARTE = [
       fr: 'Portion moyenne dorée et croustillante',
       en: 'Crispy golden medium fries',
       es: 'Ración mediana crujiente y dorada',
+    },
+  },
+  {
+    id: 'solo-potatoes',
+    category: 'alacarte',
+    kind: 'side',
+    price: 3.50,
+    image: 'potatoes',
+    names: { fr: 'Potatoes rustiques', en: 'Country Wedges', es: 'Patatas gajo' },
+    subtitles: {
+      fr: 'Quartiers de pommes de terre épicés',
+      en: 'Seasoned potato wedges',
+      es: 'Gajos de patata especiados',
     },
   },
   {
@@ -150,8 +330,7 @@ const PHOTO = {
 };
 
 const BITS = {
-  'Bœuf': { image: 'beef' }, 'Poulet': { image: 'chicken' }, 'Sans protéine': { empty: true },
-  'Mini-burger': { image: 'mini' }, 'Nuggets': { image: 'nuggets' },
+  'Bœuf': { image: 'beef' }, 'Poulet': { image: 'chicken' }, 'Sans viande': { empty: true },
   'Salade': { image: 'lettuce' }, 'Cornichons': { ingredient: 'pickles' }, 'Fromage': { ingredient: 'cheese' },
   'Tomates': { image: 'tomato' }, 'Concombre': { image: 'cucumber' }, 'Maïs': { ingredient: 'corn' },
   'Frites classiques': { image: 'fries' }, 'Petites frites': { image: 'fries' }, 'Potatoes rustiques': { image: 'potatoes' },
@@ -164,13 +343,10 @@ const BITS = {
   'Vinaigrette': { sauce: '#987233' }, 'César': { sauce: '#e5d7a8' },
 };
 
-// Libellés localisés des options (les clés canoniques FR restent stockées pour préserver la compatibilité)
 const OPT_LABEL = {
   'Bœuf': { fr: 'Bœuf', en: 'Beef', es: 'Carne' },
   'Poulet': { fr: 'Poulet', en: 'Chicken', es: 'Pollo' },
-  'Sans protéine': { fr: 'Sans protéine', en: 'No protein', es: 'Sin proteína' },
-  'Mini-burger': { fr: 'Mini-burger', en: 'Mini-burger', es: 'Mini-burger' },
-  'Nuggets': { fr: 'Nuggets', en: 'Nuggets', es: 'Nuggets' },
+  'Sans viande': { fr: 'Sans viande', en: 'No meat', es: 'Sin carne' },
   'Salade': { fr: 'Salade', en: 'Lettuce', es: 'Lechuga' },
   'Cornichons': { fr: 'Cornichons', en: 'Pickles', es: 'Pepinillos' },
   'Fromage': { fr: 'Fromage', en: 'Cheese', es: 'Queso' },
@@ -217,34 +393,47 @@ const COPY = {
     takeAway: 'À emporter',
     takeAwaySub: 'Préparé en sac prêt à emporter',
     backHome: "← Retour à l'accueil",
-    step1Eyebrow: 'ÉTAPE 1 · CHOIX DES PRODUITS',
+    step1Eyebrow: 'ÉTAPE 1 · LA CARTE',
     step1Title: 'Nos menus & produits',
-    step1Sub: 'Choisissez un menu complet ou des produits à la carte.',
+    step1Sub: 'Menus bœuf, poulet, veggie, enfants ou produits à la carte.',
     tabs: [
       ['all', 'Tous'],
-      ['burger', 'Menu Burger'],
-      ['salad', 'Menu Salade'],
-      ['child', 'Menu Enfant'],
+      ['beef', 'Menus Bœuf'],
+      ['chicken', 'Menus Poulet'],
+      ['veggie', 'Salades & Veggie'],
+      ['child', 'Menus Enfants'],
       ['alacarte', 'À la carte'],
     ],
-    adultTag: 'Menu adulte',
-    childTag: 'Menu enfant',
+    sectionsOrder: [
+      { id: 'beef', title: '🍔 Menus Bœuf' },
+      { id: 'chicken', title: '🍗 Menus Poulet' },
+      { id: 'veggie', title: '🥗 Salades & Veggie' },
+      { id: 'child', title: '🧒 Menus Enfants' },
+      { id: 'alacarte', title: '🍟 À la carte' },
+    ],
+    itemsWord: 'produits',
+    popularBadge: 'Best-seller',
+    categoryTags: {
+      beef: 'Menu bœuf',
+      chicken: 'Menu poulet',
+      veggie: 'Veggie / Salade',
+      child: 'Menu enfant',
+    },
     soloTags: {
       burger: 'Burger seul',
+      snack: 'Poulet & Snacks',
       side: 'Accompagnement',
       drink: 'Boisson',
       dessert: 'Dessert',
     },
     chooseBtn: 'Choisir +',
     customEyebrow: 'PERSONNALISATION · MENU N°',
-    customSub: 'Tous les choix marqués obligatoires doivent être complétés pour valider le menu.',
+    customSub: 'Complétez les étapes obligatoires pour ajouter ce menu à votre panier.',
     reqTodo: '* Obligatoire',
     reqOk: '✓ Choisi',
     optTag: 'Optionnel',
     sections: {
-      meat: '🥩 Choix de la viande',
-      protein: '🍗 Choix de la protéine',
-      dish: '🧒 Choix du plat',
+      protein: '🥩 Choix de la viande',
       side: '🍟 Choix de l’accompagnement',
       saladSauce: '🥗 Sauce de la salade',
       sauce: '🥣 Choix de la sauce',
@@ -256,16 +445,12 @@ const COPY = {
       ingredientsNote: 'Tout est inclus par défaut. Touchez une carte pour retirer ou remettre un ingrédient.',
     },
     fieldNames: {
-      meat: 'Viande',
-      protein: 'Protéine',
-      dish: 'Plat',
+      protein: 'Viande',
       side: 'Accompagnement',
       sauce: 'Sauce',
       finish: 'Boisson ou dessert',
     },
     missingHintPrefix: 'Choix requis restants : ',
-    sauceWaitBurger: "Choisissez d'abord les frites ou les potatoes pour afficher les sauces.",
-    sauceWaitKid: "Choisissez d'abord le plat du menu enfant.",
     includedState: '✓ Inclus',
     removedState: 'Retiré ✕',
     cancelCustom: '← Annuler ce menu',
@@ -334,34 +519,47 @@ const COPY = {
     takeAway: 'Take away',
     takeAwaySub: 'Packed in a bag to go',
     backHome: '← Back to home',
-    step1Eyebrow: 'STEP 1 · CHOOSE YOUR ITEMS',
-    step1Title: 'Menus & À la carte',
-    step1Sub: 'Pick a full meal or individual items.',
+    step1Eyebrow: 'STEP 1 · MENU',
+    step1Title: 'Our menus & items',
+    step1Sub: 'Beef, chicken, veggie, kids meals or à la carte.',
     tabs: [
       ['all', 'All'],
-      ['burger', 'Burger Meal'],
-      ['salad', 'Salad Meal'],
-      ['child', 'Kids Meal'],
+      ['beef', 'Beef Meals'],
+      ['chicken', 'Chicken Meals'],
+      ['veggie', 'Salads & Veggie'],
+      ['child', 'Kids Meals'],
       ['alacarte', 'À la carte'],
     ],
-    adultTag: 'Adult meal',
-    childTag: 'Kids meal',
+    sectionsOrder: [
+      { id: 'beef', title: '🍔 Beef Meals' },
+      { id: 'chicken', title: '🍗 Chicken Meals' },
+      { id: 'veggie', title: '🥗 Salads & Veggie' },
+      { id: 'child', title: '🧒 Kids Meals' },
+      { id: 'alacarte', title: '🍟 À la carte' },
+    ],
+    itemsWord: 'items',
+    popularBadge: 'Best-seller',
+    categoryTags: {
+      beef: 'Beef meal',
+      chicken: 'Chicken meal',
+      veggie: 'Veggie / Salad',
+      child: 'Kids meal',
+    },
     soloTags: {
       burger: 'Single burger',
+      snack: 'Chicken & Snacks',
       side: 'Side',
       drink: 'Drink',
       dessert: 'Dessert',
     },
     chooseBtn: 'Choose +',
     customEyebrow: 'CUSTOMIZE · MEAL #',
-    customSub: 'Please complete all required choices to confirm your meal.',
+    customSub: 'Please complete all required choices to add this meal to your cart.',
     reqTodo: '* Required',
     reqOk: '✓ Selected',
     optTag: 'Optional',
     sections: {
-      meat: '🥩 Choose your meat',
-      protein: '🍗 Choose your protein',
-      dish: '🧒 Choose kids main dish',
+      protein: '🥩 Choose your meat',
       side: '🍟 Choose your side',
       saladSauce: '🥗 Salad dressing',
       sauce: '🥣 Choose your sauce',
@@ -373,16 +571,12 @@ const COPY = {
       ingredientsNote: 'Everything is included by default. Tap a card to remove or add an ingredient back.',
     },
     fieldNames: {
-      meat: 'Meat',
-      protein: 'Protein',
-      dish: 'Main dish',
+      protein: 'Meat',
       side: 'Side',
       sauce: 'Sauce',
       finish: 'Drink or dessert',
     },
     missingHintPrefix: 'Remaining required choices: ',
-    sauceWaitBurger: 'Select fries or wedges first to pick your sauce.',
-    sauceWaitKid: 'Select the kids main dish first.',
     includedState: '✓ Included',
     removedState: 'Removed ✕',
     cancelCustom: '← Cancel meal',
@@ -451,34 +645,47 @@ const COPY = {
     takeAway: 'Para llevar',
     takeAwaySub: 'En bolsa listo para llevar',
     backHome: '← Volver al inicio',
-    step1Eyebrow: 'PASO 1 · ELEGIR PRODUCTOS',
+    step1Eyebrow: 'PASO 1 · LA CARTA',
     step1Title: 'Menús y a la carta',
-    step1Sub: 'Elige un menú completo o productos sueltos.',
+    step1Sub: 'Menús de carne, pollo, veggie, infantil o productos sueltos.',
     tabs: [
       ['all', 'Todos'],
-      ['burger', 'Menú Burger'],
-      ['salad', 'Menú Ensalada'],
-      ['child', 'Menú Infantil'],
+      ['beef', 'Menús Carne'],
+      ['chicken', 'Menús Pollo'],
+      ['veggie', 'Ensaladas & Veggie'],
+      ['child', 'Menús Infantil'],
       ['alacarte', 'A la carta'],
     ],
-    adultTag: 'Menú adulto',
-    childTag: 'Menú infantil',
+    sectionsOrder: [
+      { id: 'beef', title: '🍔 Menús Carne' },
+      { id: 'chicken', title: '🍗 Menús Pollo' },
+      { id: 'veggie', title: '🥗 Ensaladas & Veggie' },
+      { id: 'child', title: '🧒 Menús Infantil' },
+      { id: 'alacarte', title: '🍟 A la carta' },
+    ],
+    itemsWord: 'productos',
+    popularBadge: 'Top ventas',
+    categoryTags: {
+      beef: 'Menú carne',
+      chicken: 'Menú pollo',
+      veggie: 'Veggie / Ensalada',
+      child: 'Menú infantil',
+    },
     soloTags: {
       burger: 'Burger suelta',
+      snack: 'Pollo & Snacks',
       side: 'Guarnición',
       drink: 'Bebida',
       dessert: 'Postre',
     },
     chooseBtn: 'Elegir +',
     customEyebrow: 'PERSONALIZACIÓN · MENÚ N.º',
-    customSub: 'Completa todas las opciones obligatorias para validar el menú.',
+    customSub: 'Completa todas las opciones obligatorias para añadir el menú.',
     reqTodo: '* Obligatorio',
     reqOk: '✓ Elegido',
     optTag: 'Opcional',
     sections: {
-      meat: '🥩 Elige la carne',
-      protein: '🍗 Elige la proteína',
-      dish: '🧒 Elige el plato principal',
+      protein: '🥩 Elige la carne',
       side: '🍟 Elige la guarnición',
       saladSauce: '🥗 Salsa para la ensalada',
       sauce: '🥣 Elige la salsa',
@@ -490,16 +697,12 @@ const COPY = {
       ingredientsNote: 'Todo está incluido por defecto. Toca una tarjeta para retirar o volver a añadir un ingrediente.',
     },
     fieldNames: {
-      meat: 'Carne',
-      protein: 'Proteína',
-      dish: 'Plato principal',
+      protein: 'Carne',
       side: 'Guarnición',
       sauce: 'Salsa',
       finish: 'Bebida o postre',
     },
     missingHintPrefix: 'Opciones obligatorias restantes: ',
-    sauceWaitBurger: 'Elige primero patatas clásicas o gajo para ver las salsas.',
-    sauceWaitKid: 'Elige primero el plato del menú infantil.',
     includedState: '✓ Incluido',
     removedState: 'Retirado ✕',
     cancelCustom: '← Cancelar menú',
@@ -555,8 +758,14 @@ const COPY = {
 };
 
 const MENU_DEFAULTS = {
-  burger: ['Salade', 'Cornichons', 'Fromage'],
-  salade: ['Salade', 'Tomates', 'Concombre', 'Maïs'],
+  'classic-beef': ['Salade', 'Cornichons', 'Fromage'],
+  'double-cheese': ['Salade', 'Cornichons', 'Fromage'],
+  'bacon-beef': ['Salade', 'Cornichons', 'Fromage'],
+  'crispy-chicken': ['Salade', 'Tomates', 'Fromage'],
+  'chicken-classic': ['Salade', 'Tomates', 'Fromage'],
+  'veggie': ['Salade', 'Tomates', 'Fromage'],
+  'salade': ['Salade', 'Tomates', 'Concombre', 'Maïs'],
+  'enfant-burger': ['Salade', 'Cornichons', 'Fromage'],
 };
 
 const MONEY = (n, lang = 'fr') =>
@@ -569,35 +778,30 @@ const menuOf = id => MENUS.find(menu => menu.id === id);
 const optText = (value, lang) => OPT_LABEL[value]?.[lang] || value;
 
 const choices = (item, field) => {
-  if (field === 'meat') return ['Bœuf', 'Poulet'];
-  if (field === 'protein') return ['Poulet', 'Bœuf', 'Sans protéine'];
-  if (field === 'dish') return ['Mini-burger', 'Nuggets'];
+  if (field === 'protein') return ['Poulet', 'Bœuf', 'Sans viande'];
   if (field === 'side') {
-    return item.menuId === 'enfant'
+    return item.menuId.startsWith('enfant-')
       ? ['Petites frites', 'Potatoes rustiques']
       : ['Frites classiques', 'Potatoes rustiques'];
   }
   if (field === 'sauce') {
     if (item.menuId === 'salade') return ['Vinaigrette', 'César', 'Sans sauce'];
-    return item.menuId === 'enfant' && item.dish === 'Nuggets'
-      ? ['Barbecue', 'Ketchup', 'Sans sauce']
-      : ['Ketchup', 'Mayonnaise', 'Barbecue', 'Sans sauce'];
+    if (item.menuId === 'enfant-nuggets' || item.menuId === 'box-nuggets') {
+      return ['Barbecue', 'Ketchup', 'Mayonnaise', 'Sans sauce'];
+    }
+    return ['Ketchup', 'Mayonnaise', 'Barbecue', 'Sans sauce'];
   }
   return [];
 };
 
 const drinkChoices = item =>
-  item.menuId === 'enfant' ? ['Eau', 'Jus de pomme', "Jus d'orange"] : ['Eau', 'Coca-Cola', 'Ice Tea'];
+  item.menuId.startsWith('enfant-') ? ['Eau', 'Jus de pomme', "Jus d'orange"] : ['Eau', 'Coca-Cola', 'Ice Tea'];
 
 const dessertChoices = item =>
-  item.menuId === 'enfant' ? ['Mini glace', 'Compote', 'Yaourt'] : ['Cookie', 'Glace vanille', 'Fruit'];
+  item.menuId.startsWith('enfant-') ? ['Mini glace', 'Compote', 'Yaourt'] : ['Cookie', 'Glace vanille', 'Fruit'];
 
 const fieldSet = item =>
-  item.menuId === 'salade'
-    ? ['protein', 'sauce', 'finish']
-    : item.menuId === 'enfant'
-      ? ['dish', 'side', 'sauce', 'finish']
-      : ['meat', 'side', 'sauce', 'finish'];
+  item.menuId === 'salade' ? ['protein', 'sauce', 'finish'] : ['side', 'sauce', 'finish'];
 
 const missingFields = item => fieldSet(item).filter(field => !item[field]);
 
@@ -725,15 +929,13 @@ export default function App() {
   const extrasSubtotal = ALACARTE.reduce((sum, ex) => sum + ex.price * (extras[ex.id] || 0), 0);
   const total = Math.round((menusSubtotal + extrasSubtotal) * 100) / 100;
 
-  const visibleMenus = useMemo(
-    () => MENUS.filter(menu => filter === 'all' || menu.category === filter),
-    [filter]
-  );
-
-  const visibleAlaCarte = useMemo(
-    () => ALACARTE.filter(product => filter === 'all' || product.category === filter),
-    [filter]
-  );
+  const allCatalogEntries = useMemo(() => {
+    const wrappedMenus = MENUS.map(m => ({ ...m, entryType: 'menu' }));
+    const wrappedSolo = ALACARTE.map(s => ({ ...s, entryType: 'solo' }));
+    return [...wrappedMenus, ...wrappedSolo].filter(
+      entry => filter === 'all' || entry.category === filter
+    );
+  }, [filter]);
 
   function chooseDining(type) {
     setOrderType(type);
@@ -752,9 +954,7 @@ export default function App() {
       {
         id,
         menuId,
-        meat: '',
         protein: '',
-        dish: '',
         side: '',
         sauce: '',
         finish: '',
@@ -800,10 +1000,7 @@ export default function App() {
   }
 
   function chooseItemField(item, field, value) {
-    const update = { [field]: value };
-    if (field === 'side' || field === 'dish') update.sauce = '';
-    if (field === 'dish' && value === 'Nuggets') update.removedIngredients = [];
-    updateItem(item.id, update);
+    updateItem(item.id, { [field]: value });
   }
 
   function chooseFinish(item, type, value) {
@@ -870,6 +1067,63 @@ export default function App() {
     setPage('welcome');
   }
 
+  function renderCatalogCard(entry) {
+    if (entry.entryType === 'menu') {
+      return (
+        <article className="product-card photo-product" key={entry.id}>
+          <FoodPicture value={entry.image} className="menu-cover" />
+          <div className="product-text">
+            <div className="product-tags-row">
+              <span className="type-tag">{t.categoryTags[entry.category]}</span>
+              {entry.popular && <span className="popular-badge">{t.popularBadge}</span>}
+            </div>
+            <h2>{entry.names[lang]}</h2>
+            <p>{entry.subtitles[lang]}</p>
+            <strong>{MONEY(entry.price, lang)}</strong>
+          </div>
+          <button className="primary mini" onClick={() => newMenu(entry.id)}>
+            {t.chooseBtn}
+          </button>
+        </article>
+      );
+    }
+
+    const qty = extras[entry.id] || 0;
+    return (
+      <article className="product-card photo-product" key={entry.id}>
+        <FoodPicture value={entry.image} className="menu-cover" />
+        <div className="product-text">
+          <span className="type-tag">{t.soloTags[entry.kind]}</span>
+          <h2>{entry.names[lang]}</h2>
+          <p>{entry.subtitles[lang]}</p>
+          <strong>{MONEY(entry.price, lang)}</strong>
+        </div>
+        <div className="qty">
+          {qty > 0 && (
+            <>
+              <button
+                type="button"
+                aria-label={`${t.removeBtn} ${entry.names[lang]}`}
+                onClick={() => changeExtra(entry.id, -1)}
+              >
+                −
+              </button>
+              <span>{qty}</span>
+            </>
+          )}
+          <button
+            type="button"
+            className="add"
+            aria-label={`${t.upsellAdd} ${entry.names[lang]}`}
+            onClick={() => changeExtra(entry.id, 1)}
+          >
+            +
+          </button>
+        </div>
+      </article>
+    );
+  }
+
   function fieldsView(item) {
     return fieldSet(item).map(field => {
       const isDone = Boolean(item[field]);
@@ -911,26 +1165,14 @@ export default function App() {
         );
       }
 
-      if (field === 'sauce' && item.menuId !== 'salade' && !(item.menuId === 'enfant' ? item.dish : item.side)) {
-        return (
-          <Section key={field} title={t.sections.sauce} badge={badge} badgeType={badgeType}>
-            <p className="custom-info">{item.menuId === 'enfant' ? t.sauceWaitKid : t.sauceWaitBurger}</p>
-          </Section>
-        );
-      }
-
       const sectionTitle =
-        field === 'meat'
-          ? t.sections.meat
-          : field === 'protein'
-            ? t.sections.protein
-            : field === 'dish'
-              ? t.sections.dish
-              : field === 'side'
-                ? t.sections.side
-                : item.menuId === 'salade'
-                  ? t.sections.saladSauce
-                  : t.sections.sauce;
+        field === 'protein'
+          ? t.sections.protein
+          : field === 'side'
+            ? t.sections.side
+            : item.menuId === 'salade'
+              ? t.sections.saladSauce
+              : t.sections.sauce;
 
       return (
         <Section key={field} title={sectionTitle} badge={badge} badgeType={badgeType}>
@@ -946,9 +1188,7 @@ export default function App() {
   }
 
   function ingredientView(item) {
-    const ingredients =
-      MENU_DEFAULTS[item.menuId] ||
-      (item.menuId === 'enfant' && item.dish === 'Mini-burger' ? MENU_DEFAULTS.burger : []);
+    const ingredients = MENU_DEFAULTS[item.menuId] || [];
     if (!ingredients.length) return null;
     return (
       <Section
@@ -1084,59 +1324,30 @@ export default function App() {
                 </button>
               ))}
             </div>
-            <section className="menu-grid photo-menu-grid">
-              {visibleMenus.map(menu => (
-                <article className="product-card photo-product" key={menu.id}>
-                  <FoodPicture value={menu.image} className="menu-cover" />
-                  <div className="product-text">
-                    <span className="type-tag">{menu.kind === 'child' ? t.childTag : t.adultTag}</span>
-                    <h2>{menu.names[lang]}</h2>
-                    <p>{menu.subtitles[lang]}</p>
-                    <strong>{MONEY(menu.price, lang)}</strong>
-                  </div>
-                  <button className="primary mini" onClick={() => newMenu(menu.id)}>
-                    {t.chooseBtn}
-                  </button>
-                </article>
-              ))}
 
-              {visibleAlaCarte.map(product => {
-                const qty = extras[product.id] || 0;
-                return (
-                  <article className="product-card photo-product" key={product.id}>
-                    <FoodPicture value={product.image} className="menu-cover" />
-                    <div className="product-text">
-                      <span className="type-tag">{t.soloTags[product.kind]}</span>
-                      <h2>{product.names[lang]}</h2>
-                      <p>{product.subtitles[lang]}</p>
-                      <strong>{MONEY(product.price, lang)}</strong>
-                    </div>
-                    <div className="qty">
-                      {qty > 0 && (
-                        <>
-                          <button
-                            type="button"
-                            aria-label={`${t.removeBtn} ${product.names[lang]}`}
-                            onClick={() => changeExtra(product.id, -1)}
-                          >
-                            −
-                          </button>
-                          <span>{qty}</span>
-                        </>
-                      )}
-                      <button
-                        type="button"
-                        className="add"
-                        aria-label={`${t.upsellAdd} ${product.names[lang]}`}
-                        onClick={() => changeExtra(product.id, 1)}
-                      >
-                        +
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </section>
+            {filter === 'all' ? (
+              <div className="catalog-sections">
+                {t.sectionsOrder.map(sec => {
+                  const sectionEntries = allCatalogEntries.filter(item => item.category === sec.id);
+                  if (!sectionEntries.length) return null;
+                  return (
+                    <section key={sec.id}>
+                      <div className="catalog-section-head">
+                        <h2>{sec.title}</h2>
+                        <span>{sectionEntries.length} {t.itemsWord}</span>
+                      </div>
+                      <div className="menu-grid photo-menu-grid">
+                        {sectionEntries.map(renderCatalogCard)}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+            ) : (
+              <section className="menu-grid photo-menu-grid">
+                {allCatalogEntries.map(renderCatalogCard)}
+              </section>
+            )}
           </main>
         )}
 
@@ -1152,9 +1363,18 @@ export default function App() {
                 <p>{t.customSub}</p>
               </div>
             </div>
-            {fieldsView(active).slice(0, 1)}
-            {ingredientView(active)}
-            {fieldsView(active).slice(1)}
+            {active.menuId === 'salade' ? (
+              <>
+                {fieldsView(active).slice(0, 1)}
+                {ingredientView(active)}
+                {fieldsView(active).slice(1)}
+              </>
+            ) : (
+              <>
+                {ingredientView(active)}
+                {fieldsView(active)}
+              </>
+            )}
 
             {activeMissing.length > 0 && (
               <p className="custom-missing-hint">
@@ -1196,8 +1416,12 @@ export default function App() {
             {items.map((item, index) => {
               const menu = menuOf(item.menuId);
               const qty = item.qty || 1;
-              const mainChoice = item.meat || item.protein || item.dish;
-              const sideChoice = item.side ? optText(item.side, lang) : item.menuId === 'salade' ? t.saladLabel : t.sidePick;
+              const sideOrProtein =
+                item.menuId === 'salade'
+                  ? `${item.protein ? optText(item.protein, lang) : t.toCustom} · ${t.saladLabel}`
+                  : item.side
+                    ? optText(item.side, lang)
+                    : t.sidePick;
               const sauceChoice = item.sauce ? ` · ${optText(item.sauce, lang)}` : '';
               const removedText =
                 item.removedIngredients?.length > 0
@@ -1209,7 +1433,7 @@ export default function App() {
                   <FoodPicture value={menu.image} className="cart-photo" />
                   <div className="cart-info">
                     <strong>{menu.names[lang]} n°{index + 1}{qty > 1 ? ` ×${qty}` : ''}</strong>
-                    <small>{mainChoice ? optText(mainChoice, lang) : t.toCustom} · {sideChoice}{sauceChoice}</small>
+                    <small>{sideOrProtein}{sauceChoice}</small>
                     <small>{item.finish ? optText(item.finish, lang) : t.finishPick}{removedText}</small>
                   </div>
                   <div className="cart-controls">
