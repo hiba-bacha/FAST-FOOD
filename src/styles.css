@@ -357,3 +357,23 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Outfit,'DM Sans',sans-serif}
 .budget-payment-alert small{color:#796c70}
 .budget-still-over{background:#fff0df;color:#87440f!important;padding:12px;border-radius:12px;font-weight:700}
 .budget-warning .primary{margin-top:5px}
+
+/* La suggestion ressemble désormais au panier : produits, quantités et prix */
+.budget-suggestion{max-width:740px;max-height:min(90dvh,850px);overflow-y:auto;text-align:left}
+.budget-cart-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;width:100%}
+.budget-mini-cart{border:1px solid #e8dad8;border-radius:16px;background:#fff;padding:14px;min-width:0}
+.budget-mini-cart h3{font-size:18px;margin:0 0 12px;color:#2d2226}
+.budget-mini-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f3ece8}
+.budget-mini-photo{width:53px;height:53px;border-radius:10px;flex-shrink:0}
+.budget-mini-info{display:flex;flex-direction:column;flex:1;min-width:0;gap:3px}
+.budget-mini-info strong{font-size:13px;line-height:1.3}
+.budget-mini-info small{color:#7a6c70;font-size:11px}
+.budget-mini-row>b{font-size:13px;white-space:nowrap}
+.budget-mini-discount{display:flex;justify-content:space-between;align-items:center;gap:7px;padding:11px 0;color:#268044;font-size:12px}
+.budget-mini-total{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border-radius:10px;background:#e8f5e9;font-weight:800;font-size:16px;margin-top:8px}
+.budget-suggestion-note{font-size:12px!important;color:#776c70}
+@media(max-width:620px){
+  .budget-cart-comparison{grid-template-columns:1fr}
+  .budget-mini-cart{padding:12px}
+  .budget-suggestion{max-height:88dvh}
+}
