@@ -444,3 +444,46 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Outfit,'DM Sans',sans-serif}
   .budget-inline-actions button{min-width:100px}
   .budget-option-link{text-align:left}
 }
+
+/* Format borne verticale compacte sur ordinateur/tablette */
+@media(min-width:561px){
+  .app{padding:16px}
+  .kiosk{width:min(100%,540px);min-height:780px;border:7px solid #252328;border-radius:24px}
+  .header{height:68px;padding:0 20px}
+  .brand{font-size:23px}
+  .header-right{gap:9px}
+  .family-label{font-size:11px;padding:7px 10px}
+  .content{padding:20px 19px 24px}
+  .page-title{margin-bottom:17px}
+  .page-title h1,.payment h1{font-size:30px}
+  .page-title p:last-child{font-size:14px}
+  .tabs{gap:6px;flex-wrap:wrap;margin-bottom:15px}
+  .tabs button{padding:9px 13px;font-size:12px}
+  .photo-menu-grid{grid-template-columns:1fr;gap:12px}
+  .photo-product{display:grid;grid-template-columns:105px minmax(0,1fr);align-items:center;gap:11px;padding:11px}
+  .photo-product .menu-cover{width:105px;height:112px}
+  .photo-product .product-text{width:100%;min-width:0}
+  .photo-product .product-text h2{font-size:19px}
+  .photo-product .product-text p{font-size:12px}
+  .photo-product .catalogue-quantity{grid-column:1/-1;padding:2px 0}
+  .catalogue-quantity{gap:17px}
+  .catalogue-quantity button{width:43px;height:43px;font-size:25px}
+  .catalogue-quantity span{font-size:22px}
+  .photo-product .catalogue-personalize{grid-column:1/-1}
+  .photo-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .ingredient-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .finish-options{grid-template-columns:1fr;gap:12px}
+  .finish-options .photo-choice-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .review-menus{grid-template-columns:1fr!important;gap:12px}
+  .review-menu-card{padding:13px}
+  .budget-cart-comparison{grid-template-columns:1fr}
+  .budget-suggestion{max-height:88dvh}
+  .cart-row{gap:11px;padding:12px}
+  .cart-group .cart-photo{width:58px;height:58px}
+  .footer{padding:12px 19px;gap:12px}
+  .footer strong{font-size:23px}
+  .footer .primary{padding:13px 15px;font-size:14px}
+  .visual-section{padding:15px}
+  .visual-section .custom-title h2{font-size:20px}
+  .welcome h1{font-size:38px}
+}
