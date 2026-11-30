@@ -970,6 +970,9 @@ export default function App() {
   const familyProgress = familyFieldCount ? Math.round((familyFieldCount - familyMissingCount) / familyFieldCount * 100) : 100;
 
   const cheaperCounts = items.length ? cheaperMenuCounts(items, MENUS) : null;
+  const currentRows = MENUS.map(menu => ({
+    ...menu, qty: items.filter(item => item.menuId === menu.id).reduce((sum, item) => sum + (item.qty || 1), 0)
+  })).filter(menu => menu.qty > 0);
   const proposalRows = proposalQty ? MENUS.filter(menu => (proposalQty[menu.id] || 0) > 0).map(menu => ({
     ...menu, qty: proposalQty[menu.id], amount: rounded(menu.price * proposalQty[menu.id])
   })) : [];
@@ -1645,11 +1648,58 @@ export default function App() {
                     </button>
                   </span>
                 </div>
-                <div><span>{t.subtotal}</span><b>{MONEY(total, lang)}</b></div>
+                <div><span>{t.subtotal}</span><b>{MONEY(rounded(menusSubtotal + extrasSubtotal), lang)}</b></div>
+                {discount > 0 && <div className="saved"><span>{ft.familyDiscount}</span><b>−{MONEY(discount, lang)}</b></div>}
                 <div className="total"><strong>{t.total}</strong><strong>{MONEY(total, lang)}</strong></div>
               </div>
             )}
+            {family && !eligible && <div className="notice warning">{ft.familyWarning}</div>}
+            {cheaperCounts && <section className="family-savings-card">
+              <h2>{ft.savingsTitle}</h2>
+              <p>{ft.savingsIntro}</p>
+              <button type="button" className="primary" onClick={openCheaperProposal}>{ft.savingsBtn}</button>
+            </section>}
             <button className="back-link" onClick={() => setPage('catalogue')}>{t.addAnother}</button>
+          </main>
+        )}
+
+        {page === 'check' && (
+          <main className="content smart-check review-page">
+            <div className="review-heading">
+              <span className="review-heading-icon">📋</span>
+              <div><h1>{ft.checkTitle}</h1><p>{ft.checkIntro}</p></div>
+            </div>
+            <div className="review-progress-label">
+              <strong>{familyMissingCount > 0 ? ft.missing + ' : ' + familyMissingCount : ft.complete}</strong>
+              <span>{familyProgress} %</span>
+            </div>
+            <div className="progress-track" role="progressbar" aria-valuenow={familyProgress} aria-valuemin={0} aria-valuemax={100} aria-label={ft.checkTitle}>
+              <div className="progress-fill" style={{width:familyProgress+'%'}} />
+            </div>
+            <div className="review-menus">{items.map((item, index) => {
+              const menu = menuOf(item.menuId);
+              const unfinished = missingFields(item);
+              const done = fieldSet(item).filter(field => Boolean(item[field]));
+              return <article key={item.id} className={'review-menu-card'+(unfinished.length ? ' needs-attention' : '')}>
+                <div className="review-menu-title">
+                  <FoodPicture value={menu.image} className="review-menu-image" />
+                  <div><h2>{menu.names[lang]}{(item.qty || 1)>1 ? ' × '+item.qty : ''}</h2><p>{t.customEyebrow}{index+1}</p></div>
+                </div>
+                {unfinished.map(field => <button key={field} type="button" className="review-alert" onClick={() => editMenu(item.id, 'check')}>
+                  <span className="review-alert-icon">!</span>
+                  <span>{t.fieldNames[field] || field} · {ft.missing}</span>
+                  <span className="review-chevron">›</span>
+                </button>)}
+                {done.map(field => <div key={field} className="review-complete">
+                  <span className="review-complete-icon">✓</span>
+                  <span>{t.fieldNames[field] || field} : {optText(item[field], lang)}</span>
+                </div>)}
+                {!unfinished.length && <div className="review-menu-good">{ft.complete}</div>}
+                {unfinished.length > 0 && <button type="button" className="family-fix-button" onClick={() => editMenu(item.id, 'check')}>{ft.edit}</button>}
+              </article>;
+            })}</div>
+            {familyMissingCount > 0 && <p className="check-optional-note">{ft.checkHint}</p>}
+            <button className="back-link" onClick={() => setPage('cart')}>{ft.checkBack}</button>
           </main>
         )}
 
@@ -1675,8 +1725,10 @@ export default function App() {
               ))}
             </div>
             <div className="summary">
+              {discount > 0 && <div className="saved"><span>{ft.familyDiscount}</span><b>−{MONEY(discount, lang)}</b></div>}
               <div className="total"><strong>{t.amountDue}</strong><strong>{MONEY(total, lang)}</strong></div>
             </div>
+            {cheaperCounts && <button type="button" className="family-payment-savings" onClick={() => setPage('cart')}>{ft.paymentSavings}</button>}
             <button className="back-link" onClick={() => setPage('cart')}>{t.backCart}</button>
             <p className="fineprint">{t.simNote}</p>
           </main>
@@ -1696,21 +1748,24 @@ export default function App() {
           </main>
         )}
 
-        {!['welcome', 'dining', 'done', 'custom'].includes(page) && (
-          <footer className="footer">
-            <div>
+        {!['welcome', 'dining', 'done', 'custom', 'scan'].includes(page) && (
+          <footer className={'footer' + (['cart', 'payment'].includes(page) ? ' footer-action-only' : '')}>
+            {!['cart', 'payment'].includes(page) && <div>
               <span>{t.footerTotal}</span>
               <strong>{MONEY(total, lang)}</strong>
-            </div>
+            </div>}
             {page === 'catalogue' && (
               <button className="primary" disabled={cartCount === 0} onClick={() => setPage('cart')}>
                 {t.footerCart}
               </button>
             )}
             {page === 'cart' && (
-              <button className="primary" disabled={cartCount === 0} onClick={() => setPage('payment')}>
-                {t.footerPay}
+              <button className="primary" disabled={cartCount === 0} onClick={() => setPage(family && eligible ? 'check' : 'payment')}>
+                {family && eligible ? ft.checkTitle + ' →' : t.footerPay}
               </button>
+            )}
+            {page === 'check' && (
+              <button className="primary" onClick={() => setPage('payment')}>{ft.checkPay}</button>
             )}
             {page === 'payment' && (
               <button className="primary" onClick={() => setPage('done')}>
@@ -1718,6 +1773,42 @@ export default function App() {
               </button>
             )}
           </footer>
+        )}
+
+        {offerOpen && !family && (
+          <div className="modal-backdrop" role="presentation">
+            <div className="modal family-offer-modal" role="dialog" aria-modal="true" aria-labelledby="family-heading">
+              <div className="modal-icon">👨‍👩‍👧</div>
+              <p className="eyebrow">{ft.badge}</p>
+              <h2 id="family-heading">{ft.familyTitle}</h2>
+              <p>{ft.familyOffer}</p>
+              <div className="family-discount-big">−15 %</div>
+              <p className="family-modal-note">{ft.familyDetail}</p>
+              <button type="button" className="primary" onClick={() => {setFamily(true);setOfferOpen(false);setPage('cart');}}>{ft.accept}</button>
+              <button type="button" className="secondary" onClick={() => setOfferOpen(false)}>{ft.decline}</button>
+            </div>
+          </div>
+        )}
+
+        {showCheaper && proposalQty && page === 'cart' && (
+          <div className="modal-backdrop" role="presentation">
+            <div className="modal family-savings-modal" role="dialog" aria-modal="true" aria-labelledby="cheaper-heading">
+              <p className="eyebrow">💡 {ft.savingsTitle}</p>
+              <h2 id="cheaper-heading">{ft.compareTitle}</h2>
+              <div className="family-compare-grid">
+                <SavingsOrder title={ft.currentOrder} rows={currentRows} lang={lang} discount={discount} extraTotal={extrasSubtotal} total={total} />
+                <SavingsOrder title={ft.cheaperOrder} rows={proposalRows} lang={lang} discount={proposalDiscount} extraTotal={extrasSubtotal} total={proposalTotal} onChangeQty={changeProposedQty} />
+              </div>
+              <p className="family-proposal-help">{ft.qtyHelp}</p>
+              {proposalCount === 0 && <p className="family-proposal-warning">{ft.minOne}</p>}
+              {proposalCount > 0 && proposalTotal < total
+                ? <p className="family-proposal-positive">{ft.savings} : {MONEY(rounded(total - proposalTotal), lang)}</p>
+                : proposalCount > 0 && <p className="family-proposal-warning">{ft.noSavings}</p>}
+              <p className="family-proposal-help">{ft.newChoices}</p>
+              <button type="button" className="primary" disabled={proposalCount === 0} onClick={applyCheaperProposal}>{ft.apply}</button>
+              <button type="button" className="secondary" onClick={() => {setShowCheaper(false);setProposalQty(null);}}>{ft.keep}</button>
+            </div>
+          </div>
         )}
 
         {confirmCancel && (
