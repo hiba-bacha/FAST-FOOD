@@ -377,3 +377,21 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Outfit,'DM Sans',sans-serif}
   .budget-mini-cart{padding:12px}
   .budget-suggestion{max-height:88dvh}
 }
+
+/* Quantités modifiables dans le panier et la proposition */
+.cart-quantity,.budget-mini-qty{display:flex;align-items:center;justify-content:center;gap:8px}
+.cart-quantity button,.budget-mini-qty button{display:grid;place-items:center;background:#fff2f0;border:1px solid #e8c5c2;border-radius:50%;width:32px;height:32px;min-width:32px;font-size:21px;font-weight:800;color:#bf172a;line-height:1}
+.cart-quantity span,.budget-mini-qty span{font-size:15px;font-weight:800;min-width:14px;text-align:center}
+.cart-manage .cart-quantity button{padding:0;font-size:21px}
+.budget-mini-qty{gap:4px}
+.budget-mini-qty button{width:26px;height:26px;min-width:26px;font-size:18px}
+.budget-mini-qty span{font-size:13px}
+.budget-mini-row{flex-wrap:wrap}
+.budget-mini-info{min-width:95px}
+.budget-mini-row>b{margin-left:auto}
+.budget-proposal-help{color:#696066;font-weight:600;font-size:13px!important}
+@media(max-width:620px){
+  .budget-mini-row{gap:6px}
+  .budget-mini-photo{width:48px;height:48px}
+  .cart-quantity button{width:30px;height:30px;min-width:30px}
+}
