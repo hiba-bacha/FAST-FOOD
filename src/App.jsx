@@ -86,6 +86,29 @@ function findBudgetAlternative(items, budget, familyActive) {
   // Même si le budget est impossible à respecter, présenter la meilleure économie possible.
   return candidate;
 }
+function menuCounts(items, replacements = 0) {
+  let left = replacements;
+  const counts = {};
+  items.forEach(item => {
+    const menuId = item.menuId === 'burger' && left > 0 ? (left--, 'salade') : item.menuId;
+    counts[menuId] = (counts[menuId] || 0) + 1;
+  });
+  return MENUS.filter(menu => counts[menu.id]).map(menu => ({
+    ...menu, quantity: counts[menu.id], lineTotal: roundEuros(menu.price * counts[menu.id])
+  }));
+}
+function MiniCart({ title, rows, subtotal, familyDiscount, finalTotal }) {
+  return <section className="budget-mini-cart">
+    <h3>{title}</h3>
+    {rows.map(menu => <div className="budget-mini-row" key={menu.id}>
+      <FoodPicture value={menu.image} className="budget-mini-photo"/>
+      <div className="budget-mini-info"><strong>{menu.quantity} × {menu.name}</strong><small>{MONEY(menu.price)} / menu</small></div>
+      <b>{MONEY(menu.lineTotal)}</b>
+    </div>)}
+    {familyDiscount > 0 && <div className="budget-mini-discount"><span>Remise Famille (−15 %)</span><strong>−{MONEY(familyDiscount)}</strong></div>}
+    <div className="budget-mini-total"><strong>Total</strong><strong>{MONEY(finalTotal)}</strong></div>
+  </section>;
+}
 function BudgetBanner({ budget, total, family }) {
   if (budget === null) return null;
   const remaining = roundEuros(budget - total);
@@ -398,13 +421,18 @@ export default function App() {
       <div className="modal budget-suggestion" role="dialog" aria-modal="true" aria-labelledby="suggestion-title">
         <p className="eyebrow">💡 SUGGESTION BUDGET</p>
         <h2 id="suggestion-title">Une commande moins chère</h2>
-        <p>Remplacer {alternative.count} Menu Burger{alternative.count>1?'s':''} par {alternative.count} Menu Salade{alternative.count>1?'s':''}.</p>
-        <p>Le même nombre de repas : {items.length}, dont {children} menu{children>1?'s':''} enfant.</p>
-        <div className="budget-suggestion-total"><span>Nouveau total {family && eligible ? 'avec −15 %' : ''}</span><strong>{MONEY(alternative.proposedTotal)}</strong></div>
+        <div className="budget-cart-comparison">
+          <MiniCart title="Commande actuelle" rows={menuCounts(items)} subtotal={subtotal}
+            familyDiscount={discount} finalTotal={total}/>
+          <MiniCart title="Proposition moins chère" rows={menuCounts(items, alternative.count)}
+            subtotal={roundEuros(subtotal - alternative.count * (menuOf('burger').price - menuOf('salade').price))}
+            familyDiscount={family && eligible ? roundEuros((subtotal - alternative.count * (menuOf('burger').price - menuOf('salade').price)) - alternative.proposedTotal) : 0}
+            finalTotal={alternative.proposedTotal}/>
+        </div>
         {alternative.fits
           ? <p className="budget-positive">✓ Budget respecté : il restera {MONEY(roundEuros(budget - alternative.proposedTotal))}.</p>
           : <p className="budget-still-over">⚠ Cette option coûte moins cher, mais dépasse encore le budget de {MONEY(roundEuros(alternative.proposedTotal - budget))}. Aucun menu ne sera supprimé.</p>}
-        <p>Les menus remplacés devront être personnalisés à nouveau.</p>
+        <p className="budget-suggestion-note">Les menus remplacés devront être personnalisés à nouveau.</p>
         <button className="primary" onClick={applySuggestion}>{alternative.fits ? 'Accepter la proposition' : 'Choisir quand même cette économie'}</button>
         <button className="secondary" onClick={() => setShowSuggestion(false)}>Garder ma commande</button>
       </div>
