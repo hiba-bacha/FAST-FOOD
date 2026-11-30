@@ -345,3 +345,15 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Outfit,'DM Sans',sans-serif}
   .budget-banner-top{align-items:flex-start}
   .budget-balance{font-size:13px}
 }
+
+/* Curseur tactile du budget (sans boutons + / −) */
+.budget-slide-picker{width:min(100%,390px);background:#fff3f1;border:1px solid #f0d7d4;border-radius:20px;padding:23px 20px;display:flex;flex-direction:column;gap:14px}
+.budget-slide-picker label{font-weight:700;color:#57464c;display:flex;flex-direction:column;gap:8px;font-size:15px}
+.budget-slide-picker label strong{font:800 38px Outfit,sans-serif;color:#bd1026}
+.budget-slide-picker input[type=range]{width:100%;height:13px;border:0;accent-color:#c31225;cursor:pointer;touch-action:pan-x}
+.budget-range-labels{display:flex;justify-content:space-between;color:#84777b;font-size:12px}
+.budget-payment-alert{display:flex;flex-direction:column;gap:13px;padding:17px;border-radius:15px;border:1px solid #e6bdc2;background:#fff0f1;margin:18px 0}
+.budget-payment-alert p{font-weight:800;color:#ac1828}
+.budget-payment-alert small{color:#796c70}
+.budget-still-over{background:#fff0df;color:#87440f!important;padding:12px;border-radius:12px;font-weight:700}
+.budget-warning .primary{margin-top:5px}
