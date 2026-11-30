@@ -3,6 +3,7 @@ export const FAMILLE = {
   fr: {
     withCard: '⭐ Scanner ma carte fidélité',
     withoutCard: 'Commander sans carte',
+    scanEyebrow: 'CARTE FIDÉLITÉ',
     scanTitle: 'Scannez votre carte',
     scanSub: 'Présentez le QR code de votre carte devant la caméra.',
     scanDemo: 'Simuler le scan (démo)',
@@ -46,6 +47,7 @@ export const FAMILLE = {
   },
   en: {
     withCard: '⭐ Scan loyalty card', withoutCard: 'Order without card',
+    scanEyebrow: 'LOYALTY CARD',
     scanTitle: 'Scan your card', scanSub: 'Show the QR code on your loyalty card to the camera.',
     scanDemo: 'Simulate scan (demo)', scanBack: '← Continue without card',
     scanError: 'Card not recognized. Try again or continue without a card.',
@@ -77,6 +79,7 @@ export const FAMILLE = {
   },
   es: {
     withCard: '⭐ Escanear mi tarjeta', withoutCard: 'Pedir sin tarjeta',
+    scanEyebrow: 'TARJETA DE FIDELIDAD',
     scanTitle: 'Escanea tu tarjeta', scanSub: 'Muestra el código QR de tu tarjeta a la cámara.',
     scanDemo: 'Simular escaneo (demo)', scanBack: '← Continuar sin tarjeta',
     scanError: 'Tarjeta no reconocida. Reintenta o continúa sin tarjeta.',
