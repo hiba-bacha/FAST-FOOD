@@ -546,7 +546,7 @@ export default function App() {
       <p>Merci, bon appétit !</p><div className="confirmation">Commande n° F128<br/><strong>En préparation</strong></div>
       <button className="primary" onClick={reset}>Nouvelle commande</button></main>}
 
-    {!['welcome','done','custom','fix'].includes(page) && <footer className="footer">
+    {!['welcome','done','custom','fix'].includes(page) && <footer className={'footer' + (['cart','payment'].includes(page) ? ' footer-action-only' : '')}>
       {!['cart','payment'].includes(page) && <div><span>Total de la commande</span><strong>{MONEY(total)}</strong></div>
       {page==='catalogue' && <button className="primary" disabled={!items.length} onClick={()=>setPage('cart')}>Mon panier →</button>}
       {page==='cart' && <button className="primary" disabled={!items.length} onClick={()=>setPage(family?'check':'payment')}>{family?'Rien oublier ! →':'Passer au paiement →'}</button>}
