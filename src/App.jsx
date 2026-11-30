@@ -70,8 +70,9 @@ const LABEL = {
 const alertLabel = field => field === 'finish' ? 'Boisson ou dessert manquant' : LABEL[field] + (field === 'protein' ? ' non choisie' : field === 'side' ? ' manquant' : field === 'meat' ? ' non choisie' : field === 'dish' ? ' non choisi' : ' manquante');
 const roundEuros = value => Math.round(value * 100) / 100;
 // Une alternative conserve le nombre de repas et les menus enfant.
+// Réduction possible : on remplace les Burgers par les Salades à prix plus doux,
+// sans retirer de repas. Aucun budget n'est nécessaire pour proposer une économie.
 function findBudgetAlternative(items, budget, familyActive) {
-  // On conserve les repas : seuls les Burgers peuvent devenir des Salades.
   const burgers = items.filter(item => item.menuId === 'burger').length;
   if (!burgers) return null;
   const factor = familyActive ? 0.85 : 1;
@@ -79,11 +80,16 @@ function findBudgetAlternative(items, budget, familyActive) {
   let candidate = null;
   for (let count = 1; count <= burgers; count++) {
     const proposedTotal = roundEuros((subtotal - count * (menuOf('burger').price - menuOf('salade').price)) * factor);
-    const option = { count, proposedTotal, savings: roundEuros(subtotal * factor - proposedTotal), fits: proposedTotal <= budget };
+    const option = {
+      count,
+      proposedTotal,
+      savings: roundEuros(roundEuros(subtotal * factor) - proposedTotal),
+      fits: budget !== null && proposedTotal <= budget
+    };
     candidate = option;
-    if (option.fits) return option;
+    if (budget !== null && option.fits) return option;
   }
-  // Même si le budget est impossible à respecter, présenter la meilleure économie possible.
+  // Sans budget, proposer la meilleure économie réalisable avec les menus existants.
   return candidate;
 }
 function menuCounts(items, replacements = 0) {
@@ -186,6 +192,7 @@ export default function App() {
   const [fixingId, setFixingId] = useState(null);
   const [budget, setBudget] = useState(null);
   const [budgetInput, setBudgetInput] = useState(30);
+  const [showBudgetEditor, setShowBudgetEditor] = useState(false);
   const [showSuggestion, setShowSuggestion] = useState(false);
   const [proposalQty, setProposalQty] = useState(null);
 
@@ -202,7 +209,7 @@ export default function App() {
   const completed = allCount - issues.length;
   const progress = allCount ? Math.round(completed / allCount * 100) : 100;
   const overBudget = budget !== null && total > budget;
-  const alternative = overBudget ? findBudgetAlternative(items, budget, family && eligible) : null;
+  const alternative = items.length ? findBudgetAlternative(items, budget, family && eligible) : null;
   const proposalRows = proposalQty ? MENUS.map(menu => ({
     ...menu, quantity: proposalQty[menu.id] ?? 0, lineTotal: roundEuros((proposalQty[menu.id] ?? 0) * menu.price)
   })) : [];
@@ -299,16 +306,16 @@ export default function App() {
     setShowSuggestion(false);
     setPage('payment');
   }
-  function startWithBudget() {
+  function saveOptionalBudget() {
     const amount = Number(budgetInput);
     if (!Number.isFinite(amount) || amount <= 0) return;
     setBudget(roundEuros(amount));
-    setPage('catalogue');
+    setShowBudgetEditor(false);
   }
   function reset() {
     setPage('welcome'); setItems([]); setNextId(1); setEditingId(null);
     setReturnTo('catalogue'); setFamily(false); setOfferSeen(false); setOfferOpen(false);
-    setFixingId(null); setFilter('all'); setBudget(null); setBudgetInput(30); setShowSuggestion(false); setProposalQty(null);
+    setFixingId(null); setFilter('all'); setBudget(null); setBudgetInput(30); setShowBudgetEditor(false); setShowSuggestion(false); setProposalQty(null);
   }
   function fieldsView(item, onlyMissing = false) {
     return fieldSet(item).filter(field => !onlyMissing || !item[field]).map(field => {
@@ -355,21 +362,7 @@ export default function App() {
     {page === 'welcome' && <main className="welcome">
       <div className="hero-icon">🍔</div><p className="eyebrow">BIENVENUE CHEZ FASTFOOD</p>
       <h1>Une petite faim ?</h1><p>Composez votre repas à votre goût.</p>
-      <button className="primary big" onClick={() => setPage('budget')}>Commencer ma commande →</button>
-    </main>}
-
-    {page === 'budget' && <main className="content budget-setup">
-      <div className="budget-setup-icon">💳</div>
-      <h1>Mon budget</h1>
-      <p>Quel est votre budget maximum pour cette commande ?</p>
-      <div className="budget-slide-picker">
-        <label htmlFor="budget-slider">Montant choisi <strong>{MONEY(budgetInput)}</strong></label>
-        <input id="budget-slider" type="range" min="5" max="150" step="1" value={budgetInput}
-          onChange={event => setBudgetInput(Number(event.target.value))} aria-label="Faire glisser pour définir le budget" />
-        <div className="budget-range-labels"><span>5 €</span><span>150 €</span></div>
-      </div>
-      <button className="primary" onClick={startWithBudget} disabled={!Number.isFinite(Number(budgetInput)) || budgetInput <= 0}>Définir mon budget →</button>
-      <button className="secondary" onClick={() => {setBudget(null);setPage('catalogue');}}>Continuer sans budget</button>
+      <button className="primary big" onClick={() => setPage('catalogue')}>Commencer ma commande →</button>
     </main>}
 
     {page === 'catalogue' && <main className="content">
@@ -415,6 +408,25 @@ export default function App() {
       <div className="page-title"><p className="eyebrow">RÉCAPITULATIF</p><h1>Mon panier</h1>
         <p>Chaque menu conserve ses propres choix.</p></div>
       <BudgetBanner budget={budget} total={total} family={family && eligible} />
+      <div className="budget-option">
+        <button className="budget-option-link" onClick={() => {
+          setBudgetInput(budget ?? 30);
+          setShowBudgetEditor(value => !value);
+        }}>{budget === null ? '💳 Définir un budget (facultatif)' : '✏️ Modifier mon budget'}</button>
+        {showBudgetEditor && <div className="budget-inline-editor">
+          <label htmlFor="budget-slider">Budget maximum : <strong>{MONEY(budgetInput)}</strong></label>
+          <input id="budget-slider" type="range" min="5" max="150" step="1" value={budgetInput}
+            onChange={event => setBudgetInput(Number(event.target.value))} />
+          <div className="budget-range-labels"><span>5 €</span><span>150 €</span></div>
+          <div className="budget-inline-actions">
+            <button className="primary" onClick={saveOptionalBudget}>Enregistrer</button>
+            {budget !== null && <button className="secondary" onClick={() => {
+              setBudget(null); setShowBudgetEditor(false);
+            }}>Sans budget</button>}
+            <button className="secondary" onClick={() => setShowBudgetEditor(false)}>Annuler</button>
+          </div>
+        </div>}
+      </div>
       {!items.length && <div className="empty"><span>🛒</span><h2>Panier vide</h2>
         <button className="secondary" onClick={() => setPage('catalogue')}>Choisir des menus</button></div>}
       {MENUS.map(menu => {
@@ -447,21 +459,21 @@ export default function App() {
         {family && eligible && <div className="saved"><span>Réduction Famille (15 %)</span><b>−{MONEY(discount)}</b></div>}
         <div className="total"><strong>Total</strong><strong>{MONEY(total)}</strong></div>
       </div>}
-      {overBudget && <section className="budget-warning" role="status">
-        <h2>💡 Comment réduire le total ?</h2>
-        <p>{family && eligible ? 'La remise Famille est déjà appliquée.' : 'Voici les économies possibles avec vos menus.'}</p>
-        <p>La proposition conserve {items.length} repas : {adults} adulte{adults>1?'s':''} et {children} enfant{children>1?'s':''}.</p>
-        {alternative && <button className="primary" onClick={openSuggestion}>💡 Voir une proposition moins chère →</button>}
-        {!alternative && <p>Les menus sélectionnés sont déjà les moins chers disponibles pour ces catégories.</p>}
-        {alternative && !alternative.fits && <p>La meilleure proposition coûte {MONEY(alternative.proposedTotal)} : elle économise {MONEY(alternative.savings)}, mais dépasse encore votre budget de {MONEY(roundEuros(alternative.proposedTotal - budget))}.</p>}
-        <small>Vous pouvez modifier vos menus avec « Ajouter un autre menu » ci-dessous, ou continuer au paiement.</small>
+      {!!items.length && <section className={'budget-warning' + (overBudget ? ' budget-warning-over' : ' budget-saving-card')}>
+        <h2>💡 {overBudget ? 'Votre budget est dépassé' : 'Une commande moins chère ?'}</h2>
+        {alternative ? <>
+          <p>Pour les mêmes {items.length} repas, notre proposition peut vous faire économiser <strong>{MONEY(alternative.savings)}</strong>{family && eligible ? ' (remise Famille comprise)' : ''}.</p>
+          {overBudget && !alternative.fits && <p>Le nouveau total serait de {MONEY(alternative.proposedTotal)}, encore au-dessus du budget prévu.</p>}
+          <button className="primary" onClick={openSuggestion}>Voir la proposition moins chère →</button>
+        </> : <p>Aucune alternative moins chère disponible pour ces menus.</p>}
+        <small>Vous êtes libre de garder votre commande et de continuer au paiement.</small>
       </section>}
       <button className="back-link" onClick={() => setPage('catalogue')}>← Ajouter un autre menu</button>
     </main>}
 
     {showSuggestion && proposalQty && page === 'cart' && <div className="modal-backdrop">
       <div className="modal budget-suggestion" role="dialog" aria-modal="true" aria-labelledby="suggestion-title">
-        <p className="eyebrow">💡 SUGGESTION BUDGET</p>
+        <p className="eyebrow">💡 SUGGESTION ÉCONOMIE</p>
         <h2 id="suggestion-title">Choisissez votre nouvelle commande</h2>
         <div className="budget-cart-comparison">
           <MiniCart title="Commande actuelle" rows={menuCounts(items)} familyDiscount={discount} finalTotal={total}/>
@@ -470,9 +482,11 @@ export default function App() {
         </div>
         <p className="budget-proposal-help">Utilisez + / − pour choisir la quantité de chaque menu.</p>
         {proposalCount === 0 ? <p className="budget-still-over">Choisissez au moins un menu.</p>
-          : budget !== null && proposalTotal <= budget
-            ? <p className="budget-positive">✓ Budget respecté : il reste {MONEY(roundEuros(budget - proposalTotal))}.</p>
-            : <p className="budget-still-over">⚠ Dépassement restant : {MONEY(roundEuros(proposalTotal - budget))}.</p>}
+          : budget === null
+            ? <p className="budget-positive">Aucun budget fixé : choisissez les menus qui vous conviennent.</p>
+            : proposalTotal <= budget
+              ? <p className="budget-positive">✓ Budget respecté : il reste {MONEY(roundEuros(budget - proposalTotal))}.</p>
+              : <p className="budget-still-over">⚠ Dépassement restant : {MONEY(roundEuros(proposalTotal - budget))}.</p>}
         {proposalCount > 0 && proposalTotal < total && <p className="budget-positive">Économie : {MONEY(roundEuros(total - proposalTotal))}.</p>}
         <p className="budget-suggestion-note">Les nouveaux menus seront à personnaliser dans le panier.</p>
         <button className="primary" disabled={proposalCount === 0} onClick={applySuggestion}>Choisir cette commande</button>
@@ -536,8 +550,8 @@ export default function App() {
     {page === 'payment' && <main className="content payment"><p className="eyebrow">PAIEMENT</p>
       <h1>Règlement</h1><div className="payment-choice">💳 <span>Carte bancaire ou sans contact</span><span className="check">✓</span></div>
       <BudgetBanner budget={budget} total={total} family={family && eligible} />
-      {overBudget && <div className="budget-payment-alert">
-        <button className="secondary" onClick={() => setPage('cart')}>💡 Revoir les économies possibles</button>
+      {alternative && <div className="budget-payment-alert">
+        <button className="secondary" onClick={() => setPage('cart')}>💡 Voir une commande moins chère</button>
       </div>}
       <div className="summary"><div className="total"><strong>À régler</strong><strong>{MONEY(total)}</strong></div></div>
       <p className="fineprint">Prototype étudiant : aucun paiement réel n'est effectué.</p>
