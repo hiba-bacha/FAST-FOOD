@@ -392,13 +392,24 @@ export default function App() {
         {[['all','Tous'],['burger','Burger'],['salad','Salade'],['child','Menu Enfant']].map(([value,label]) =>
           <button key={value} className={filter === value ? 'active' : ''} onClick={() => setFilter(value)}>{label}</button>)}
       </div>
-      <section className="menu-grid photo-menu-grid">{MENUS.filter(menu => filter === 'all' || menu.category === filter).map(menu =>
-        <article className="product-card photo-product" key={menu.id}>
+      <section className="menu-grid photo-menu-grid">{MENUS.filter(menu => filter === 'all' || menu.category === filter).map(menu => {
+        const units = items.filter(item => item.menuId === menu.id);
+        return <article className="product-card photo-product" key={menu.id}>
           <FoodPicture value={menu.image} className="menu-cover"/>
           <div className="product-text"><span className="type-tag">{menu.kind === 'child' ? 'Menu enfant' : 'Menu adulte'}</span>
             <h2>{menu.name}</h2><p>{menu.subtitle}</p><strong>{MONEY(menu.price)}</strong></div>
-          <button className="primary mini" onClick={() => newMenu(menu.id)}>Choisir +</button>
-        </article>)}</section>
+          <div className="catalogue-quantity">
+            <button type="button" aria-label={'Retirer un ' + menu.name} disabled={!units.length}
+              onClick={() => changeCartQty(menu.id, -1, units[units.length - 1]?.id)}>−</button>
+            <span aria-live="polite">{units.length}</span>
+            <button type="button" aria-label={'Ajouter un ' + menu.name} onClick={() => changeCartQty(menu.id, 1)}>+</button>
+          </div>
+          {units.length > 0 && <button className="secondary catalogue-personalize" onClick={() => {
+            const toEdit = units.find(unit => missingFields(unit).length > 0) || units[0];
+            setEditingId(toEdit.id); setReturnTo('catalogue'); setPage('custom');
+          }}>Personnaliser →</button>}
+        </article>;
+      })}</section>
     </main>}
 
     {page === 'custom' && active && <main className="content customization">
