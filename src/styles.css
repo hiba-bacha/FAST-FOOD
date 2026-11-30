@@ -395,3 +395,17 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Outfit,'DM Sans',sans-serif}
   .budget-mini-photo{width:48px;height:48px}
   .cart-quantity button{width:30px;height:30px;min-width:30px}
 }
+
+.cart-group{align-items:flex-start}
+.cart-unit-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.cart-unit{display:flex;align-items:center;gap:9px;justify-content:space-between;font-size:12px;color:#686068;background:#fff8f6;padding:8px;border-radius:9px}
+.cart-unit button{border:0;border-radius:8px;background:#ffe8e8;color:#ab1728;padding:7px 9px;font-weight:800;font-size:12px}
+.cart-group .cart-info{min-width:0}
+.cart-group .cart-manage{flex-shrink:0}
+@media(max-width:560px){
+  .cart-group{gap:9px;padding:10px}
+  .cart-group .cart-photo{width:53px;height:53px}
+  .cart-group .cart-info strong{font-size:13px}
+  .cart-group .cart-manage b{font-size:13px}
+  .cart-unit{flex-wrap:wrap}
+}
