@@ -432,22 +432,30 @@ export default function App() {
       <BudgetBanner budget={budget} total={total} family={family && eligible} />
       {!items.length && <div className="empty"><span>🛒</span><h2>Panier vide</h2>
         <button className="secondary" onClick={() => setPage('catalogue')}>Choisir des menus</button></div>}
-      {items.map((item,index) => {const menu=menuOf(item.menuId);
-        return <article className="cart-row" key={item.id}>
+      {MENUS.map(menu => {
+        const units = items.filter(item => item.menuId === menu.id);
+        if (!units.length) return null;
+        return <article className="cart-row cart-group" key={menu.id}>
           <FoodPicture value={menu.image} className="cart-photo"/>
-          <div className="cart-info"><strong>{menu.name} n°{index+1}</strong>
-            <small>{item.meat || item.protein || item.dish || 'À personnaliser'} · {item.side || (item.menuId==='salade' ? 'Salade' : 'Accompagnement à choisir')}</small>
-            <small>{item.finish || 'Boisson ou dessert à choisir'}</small>
-            {missingFields(item).length>0 && <span className="cart-missing">{missingFields(item).length} choix à compléter</span>}
-          </div><div className="cart-manage"><b>{MONEY(menu.price)}</b>
-            <div className="cart-quantity">
-              <button onClick={() => changeCartQty(menu.id, -1, item.id)} aria-label={'Retirer un ' + menu.name}>−</button>
-              <span>1</span>
-              <button onClick={() => changeCartQty(menu.id, 1)} aria-label={'Ajouter un ' + menu.name}>+</button>
-            </div>
-            <button onClick={() => editMenu(item.id)}>Modifier</button>
+          <div className="cart-info">
+            <strong>{menu.name}</strong>
+            <small>{MONEY(menu.price)} / menu</small>
+            <div className="cart-unit-list">{units.map((item,index) =>
+              <div className="cart-unit" key={item.id}>
+                <span>Menu n°{index+1} {missingFields(item).length ? '· ' + missingFields(item).length + ' choix à compléter' : '· complet'}</span>
+                <button onClick={() => editMenu(item.id)}>Personnaliser</button>
+              </div>)}</div>
           </div>
-        </article>;})}
+          <div className="cart-manage">
+            <b>{MONEY(roundEuros(menu.price * units.length))}</b>
+            <div className="cart-quantity">
+              <button onClick={() => changeCartQty(menu.id,-1,units[units.length-1].id)} aria-label={'Retirer un ' + menu.name}>−</button>
+              <span>{units.length}</span>
+              <button onClick={() => changeCartQty(menu.id,1)} aria-label={'Ajouter un ' + menu.name}>+</button>
+            </div>
+          </div>
+        </article>;
+      })}
       {family && !eligible && <div className="notice warning">La remise Famille exige au moins un menu adulte et un menu enfant.</div>}
       {family && eligible && <div className="notice success">✓ Mode Famille actif · −15 % appliqués.</div>}
       {!!items.length && <div className="summary">
