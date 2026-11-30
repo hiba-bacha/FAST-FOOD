@@ -60,17 +60,18 @@ Les menus et les prix sont fictifs, aucun paiement réel n'est exécuté.
 
 Les associations d'images et de choix ont été revues dans `src/App.jsx` : tous les noms de photos référencés existent, le ketchup est rouge, la mayonnaise claire, le barbecue brun foncé. Les ingrédients en option ne réutilisent plus des photos d'autres aliments. Les photos externes restent dépendantes de la connexion et de leur hébergeur : leur affichage exact doit être contrôlé sur l'iPhone.
 
-## Budget intelligent (facultatif)
+## Suggestions d'économies sans budget obligatoire
 
-- Juste après l'accueil, choisir un budget (montant libre, suggestions 20/30/40 €) ou « Continuer sans budget ».
-- Le budget restant et la jauge se mettent à jour dans le catalogue et le panier.
-- La borne **ne demande pas le nombre de personnes** : elle estime les repas à partir des menus réellement ajoutés.
-- En cas de dépassement, elle avertit sans bloquer la commande et recherche une alternative conservant le même nombre de repas et de menus enfant (remplacement éventuel de Burger par Salade, si le gain suffit).
-- La proposition est facultative. En cas d'acceptation, les menus remplacés restent à personnaliser ; « Rien oublier ! » vérifie leurs choix.
-- Dès l'activation du mode Famille, la remise de 15 % recalcule automatiquement le total, le budget restant et l'alerte éventuelle.
-- S'il n'existe pas d'alternative compatible avec le budget, la borne le précise sans en inventer.
+- **Accueil → Catalogue** : aucun écran de budget au démarrage.
+- La borne examine les menus réellement ajoutés au panier et peut suggérer une **commande moins chère même sans budget**.
+- Avec les tarifs fictifs actuels, elle peut remplacer un ou plusieurs Menus Burger (9,90 €) par des Menus Salade (9,50 €), tout en conservant le nombre de repas et de Menus Enfant.
+- Le panier affiche la comparaison illustrée entre commande actuelle et proposition, avec les quantités, les économies et la remise Famille si elle est active.
+- **« Choisir cette commande »** remplace le panier et ouvre directement le paiement ; « Garder ma commande » ne change rien.
+- Si aucune solution moins chère n'existe dans les trois menus, aucune économie fictive n'est annoncée.
+- Optionnellement, le client peut **définir ou modifier un budget dans le panier** à l'aide d'un curseur. L'alerte de dépassement et le montant restant se recalculent, sans bloquer le paiement.
+- La borne ne demande jamais combien de personnes vont manger : elle estime le nombre de repas à partir des menus.
 
-Exemple de test : fixer 15 €, ajouter un Burger et un Menu Enfant. Le panier dépasse 15 € (15,80 €) avant l'activation Famille ; après acceptation de la réduction, le total devient 13,43 € et l'alerte disparaît.
+Exemple : 1 Burger + 1 Menu Enfant, sans budget renseigné. La borne peut proposer 1 Salade + 1 Menu Enfant. Si le Mode Famille a été activé, elle affiche les prix après remise de 15 %.
 
 ## Parcours sans doublons
 
