@@ -547,7 +547,7 @@ export default function App() {
       <button className="primary" onClick={reset}>Nouvelle commande</button></main>}
 
     {!['welcome','done','custom','fix'].includes(page) && <footer className={'footer' + (['cart','payment'].includes(page) ? ' footer-action-only' : '')}>
-      {!['cart','payment'].includes(page) && <div><span>Total de la commande</span><strong>{MONEY(total)}</strong></div>
+      {!['cart','payment'].includes(page) && <div><span>Total de la commande</span><strong>{MONEY(total)}</strong></div>}
       {page==='catalogue' && <button className="primary" disabled={!items.length} onClick={()=>setPage('cart')}>Mon panier →</button>}
       {page==='cart' && <button className="primary" disabled={!items.length} onClick={()=>setPage(family?'check':'payment')}>{family?'Rien oublier ! →':'Passer au paiement →'}</button>}
       {page==='check' && <button className="primary" onClick={()=>setPage('payment')}>Payer ma commande →</button>}
