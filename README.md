@@ -1,19 +1,19 @@
 # FAST-FOOD — IHM Standard
 
-Prototype React de l'interface standard d'une borne tactile de commande pour le projet d'adaptation des IHM.
+Prototype React/Vite de l'interface standard d'une borne tactile de commande pour le projet d'IHM adaptative (branche `ihm-standard`).
 
-## Parcours
+## Fonctionnalités
 
-1. **Accueil** : démarrage de la commande et changement de langue en direct (`FR` / `EN` / `ES`).
-2. **Mode de service** : choix entre **Sur place** et **À emporter**.
-3. **Catalogue des produits** : filtres (Tous, Adultes, Enfants, Burgers, Boissons, Desserts) avec 4 menus adultes, 2 menus enfants, burgers, boissons et desserts.
-4. **Panier** : récapitulatif des articles, suggestion de dessert (`Sundae caramel` / `Cookie géant`) et calcul du total.
-5. **Paiement** : choix du moyen de paiement (carte sans contact, carte avec code, espèces au comptoir).
-6. **Confirmation** : validation de la commande (`F147`), estimation du temps de préparation et réinitialisation de la borne.
+- **Multilingue en direct (`FR` / `EN` / `ES`)** : changement complet de la langue depuis le bandeau supérieur à tout moment.
+- **Mode de service** : choix **Sur place** ou **À emporter** après avoir cliqué sur *Commencer ma commande*, modifiable dans le panier.
+- **Catalogue et personnalisation par menu** :
+  - **Menu Burger** (9,90 €) : choix de viande, ingrédients à retirer (`Salade`, `Cornichons`, `Fromage`), accompagnement, sauce et boisson ou dessert.
+  - **Menu Salade** (9,50 €) : choix de protéine, ingrédients à retirer (`Salade`, `Tomates`, `Concombre`, `Maïs`), vinaigrette/César et boisson ou dessert.
+  - **Menu Enfant** (5,90 €) : `Mini-burger` (avec ingrédients retirables) ou `Nuggets`, accompagnement, sauce adaptée et boisson ou dessert.
+- **Panier & proposition de dessert** : récapitulatif individuel par exemplaire avec boutons *Modifier* / *Retirer*, et proposition de dessert supplémentaire (`Glace vanille` ou `Cookie aux pépites`).
+- **Paiement** : choix entre *Carte bancaire sans contact*, *Carte bancaire avec code* et *Espèces au comptoir*, puis écran de confirmation (`Commande n° F147`).
 
 ## Lancement
-
-Installer Node.js, puis dans le dossier du projet :
 
 ```bash
 npm install
@@ -22,17 +22,10 @@ npm run dev
 
 Ouvrir ensuite `http://localhost:5173`.
 
-## Tester sur iPhone
-
-- Connecter l'iPhone et l'ordinateur au **même Wi-Fi**.
-- Lancer `npm run dev` sur l'ordinateur.
-- Sur l'iPhone, ouvrir Safari à l'adresse **Network** indiquée par Vite (ex. `http://192.168.1.20:5173`).
-- Si l'accès échoue, vérifier le pare-feu et que le serveur est accessible depuis le réseau local.
-
 ## Développement
 
 ```bash
 npm run build
 ```
 
-Le paiement et le numéro de commande sont simulés : aucun achat réel. Interface responsive pour borne et smartphone.
+Les menus, prix et paiements sont simulés : aucun achat réel. Interface responsive pour borne tactile et smartphone.
