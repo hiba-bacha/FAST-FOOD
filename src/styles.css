@@ -422,3 +422,7 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Outfit,'DM Sans',sans-serif}
   .catalogue-quantity button{width:45px;height:45px}
   .catalogue-personalize{width:100%}
 }
+
+/* Un seul bouton dans le pied de page du panier et du paiement */
+.footer.footer-action-only{justify-content:flex-end}
+@media(max-width:560px){.footer.footer-action-only>.primary{width:100%}}
