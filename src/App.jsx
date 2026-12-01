@@ -1381,6 +1381,13 @@ export default function App() {
           </div>
         </header>
 
+        {account && !['welcome', 'scan', 'done'].includes(page) && (
+          <div className="family-account-banner" role="status">
+            <span className="family-account-identity">👤 {ft.accountHello} <strong>{account.prenom}</strong></span>
+            <span className="family-account-points">⭐ <strong>{account.points.toLocaleString(lang === 'fr' ? 'fr-FR' : lang === 'es' ? 'es-ES' : 'en-IE')}</strong> {ft.accountPoints}</span>
+          </div>
+        )}
+
         {page === 'welcome' && (
           <main className="welcome">
             <div className="hero-icon">🍔</div>
@@ -1415,7 +1422,6 @@ export default function App() {
               <h1>{t.diningTitle}</h1>
               <p>{t.diningSub}</p>
             </div>
-            {account && <div className="family-account-banner">👤 {ft.accountHello} <strong>{account.prenom}</strong> · {ft.accountVerified}</div>}
             <div className="dining-grid">
               <button type="button" className="dining-card" onClick={() => chooseDining('dine-in')}>
                 <div className="pack-emoji">🍽️</div>
@@ -1439,7 +1445,6 @@ export default function App() {
               <h1>{t.step1Title}</h1>
               <p>{t.step1Sub}</p>
             </div>
-            {account && <div className="family-account-banner">👤 {ft.accountHello} <strong>{account.prenom}</strong> · {ft.accountVerified}</div>}
             <div className="tabs" role="group" aria-label={t.step1Title}>
               {t.tabs.map(([value, label]) => (
                 <button
