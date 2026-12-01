@@ -11,6 +11,7 @@ export const FAMILLE = {
     scanError: 'Carte non reconnue. Vous pouvez réessayer ou continuer sans carte.',
     accountHello: 'Bonjour',
     accountVerified: 'Compte fidélité reconnu',
+    accountPoints: 'points de fidélité',
     badge: '👨‍👩‍👧 Mode Famille',
     familyTitle: 'Vous commandez en famille ?',
     familyOffer: 'Un menu adulte et un menu enfant ont été choisis. Activez le Mode Famille pour profiter de 15 % de remise sur les menus.',
@@ -52,6 +53,7 @@ export const FAMILLE = {
     scanDemo: 'Simulate scan (demo)', scanBack: '← Continue without card',
     scanError: 'Card not recognized. Try again or continue without a card.',
     accountHello: 'Hello', accountVerified: 'Loyalty account recognized',
+    accountPoints: 'loyalty points',
     badge: '👨‍👩‍👧 Family Mode',
     familyTitle: 'Ordering as a family?',
     familyOffer: 'You chose an adult meal and a kids meal. Activate Family Mode for 15% off meals.',
@@ -84,6 +86,7 @@ export const FAMILLE = {
     scanDemo: 'Simular escaneo (demo)', scanBack: '← Continuar sin tarjeta',
     scanError: 'Tarjeta no reconocida. Reintenta o continúa sin tarjeta.',
     accountHello: 'Hola', accountVerified: 'Cuenta de fidelidad reconocida',
+    accountPoints: 'puntos de fidelidad',
     badge: '👨‍👩‍👧 Modo Familia',
     familyTitle: '¿Pedís en familia?',
     familyOffer: 'Has elegido un menú de adulto y uno infantil. Activa el Modo Familia para ahorrar un 15 % en los menús.',
@@ -121,8 +124,8 @@ export function eligibleFamily(items, menus) {
 // Une carte identifie uniquement le client ; les menus décident ensuite du Mode Famille.
 // Format QR compatible avec la branche main : SNACKUP1:{"c":"SNK-0042"}
 const ACCOUNTS = {
-  'FAM-0001': { id: 'FAM-0001', prenom: 'Camille' },
-  'SNK-0042': { id: 'SNK-0042', prenom: 'Mathis' },
+  'FAM-0001': { id: 'FAM-0001', prenom: 'Camille', points: 320 }, // compte fictif de démonstration
+  'SNK-0042': { id: 'SNK-0042', prenom: 'Mathis', points: 1250 }, // même solde de démonstration que dans main
 };
 export const DEMO_ACCOUNT = ACCOUNTS['FAM-0001'];
 export function accountFromQR(value) {
