@@ -15,6 +15,7 @@ const MENUS = [
 test('scanner une carte ne décide pas si la commande est familiale', () => {
   const account = accountFromQR('SNACKUP1:{"c":"FAM-0001"}');
   assert.equal(account.prenom, 'Camille');
+  assert.equal(account.points, 320);
   assert.equal(eligibleFamily([], MENUS), false);
   assert.equal(eligibleFamily([{ menuId: 'enfant-nuggets', qty: 2 }], MENUS), false);
   assert.equal(eligibleFamily([{ menuId: 'classic-beef', qty: 1 }], MENUS), false);
@@ -25,6 +26,7 @@ test('scanner une carte ne décide pas si la commande est familiale', () => {
 
 test('la carte QR reste compatible avec le format du main', () => {
   assert.equal(accountFromQR('SNACKUP1:{"c":"SNK-0042"}').prenom, 'Mathis');
+  assert.equal(accountFromQR('SNACKUP1:{"c":"SNK-0042"}').points, 1250);
   assert.equal(accountFromQR('QR quelconque'), null);
   assert.equal(accountFromQR('SNACKUP1:{"c":"UNKNOWN"}'), null);
 });
