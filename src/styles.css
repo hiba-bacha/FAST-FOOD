@@ -434,7 +434,7 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Outfit,'DM Sans',sans-serif}
 .scanner-viseur{position:absolute;inset:13% 17%;border:3px solid #fff;border-radius:18px;pointer-events:none;box-shadow:0 0 0 100vmax #15101433}
 .scanner-info{color:#fff;padding:22px;line-height:1.55}
 .family-scan-error{color:#b81725;font-weight:700;background:#fff0f2;border-radius:11px;padding:12px}
-.family-account-banner{background:#edf7ef;border:1px solid #b6dfbc;color:#276b3c;padding:11px 15px;border-radius:13px;font-size:13px;margin:12px 0}
+.family-account-banner{background:#edf7ef;border:1px solid #b6dfbc;color:#276b3c;padding:12px 17px;border-radius:13px;font-size:14px;margin:12px 16px;display:flex;flex-direction:column;gap:7px;line-height:1.35}.family-account-identity{font-size:16px}.family-account-points{display:inline-flex;align-items:center;gap:5px;font-weight:600}.family-account-points strong{font-size:18px;color:#245b37}
 .family-discount-big{font:800 44px Outfit,sans-serif;color:#bf1728;background:#fff0e8;border-radius:15px;margin:16px 0;padding:14px}
 .family-offer-modal{max-width:450px}
 .family-offer-modal .family-modal-note{font-size:12px;color:#786d72;margin:5px 0 16px}
