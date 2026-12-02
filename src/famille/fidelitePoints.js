@@ -1,6 +1,21 @@
 // Paiement fidélité simulé : 100 points = 1 € (1 point = 1 centime).
 // Les soldes sont stockés uniquement dans ce navigateur pour la démo.
-export const POINTS_PAR_EURO = 100;
+export const POINTS_PAR_EURO = 100; // valeur de 1 euro dépensé en points
+export const POINTS_GAGNES_PAR_EURO = 10; // repris du programme d'Amir (main)
+
+// Comme chez Amir, on gagne 10 points pour chaque euro réellement payé,
+// donc APRÈS la remise Famille et APRÈS la partie réglée en points.
+export function pointsGagnes(montantPaye) {
+  return Number.isFinite(montantPaye)
+    ? Math.max(0, Math.round(Math.max(0, montantPaye) * POINTS_GAGNES_PAR_EURO))
+    : 0;
+}
+export function nouveauSoldePoints(balance, pointsUtilises, montantPaye) {
+  const dispon = validPoints(balance) ? balance : 0;
+  const debites = Math.min(dispon, validPoints(pointsUtilises) ? pointsUtilises : 0);
+  const gagnes = pointsGagnes(montantPaye);
+  return { debites, gagnes, solde: dispon - debites + gagnes };
+}
 const PREFIX = 'fastfood-demo-fidelity-points-v1:';
 
 const validPoints = value => Number.isSafeInteger(value) && value >= 0;
@@ -27,9 +42,17 @@ export function loadPoints(account, storage) {
   if (!account?.id || !storage) return initial;
   try {
     const saved = storage.getItem(PREFIX + account.id);
-    if (saved === null) return initial;
-    const value = Number(saved);
-    return validPoints(value) ? value : initial;
+    if (saved !== null) {
+      const value = Number(saved);
+      return validPoints(value) ? value : initial;
+    }
+    // Migrer sans effacer le compte d'Amir : sa sauvegarde reste en lecture seule.
+    const amir = storage.getItem('snackup-compte-' + account.id);
+    if (amir !== null) {
+      const compte = JSON.parse(amir);
+      if (validPoints(compte?.points)) return compte.points;
+    }
+    return initial;
   } catch {
     return initial;
   }
