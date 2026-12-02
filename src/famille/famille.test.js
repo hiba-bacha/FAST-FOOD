@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { accountFromQR, cheaperMenuCounts, eligibleFamily, rounded, requiredMenuFields, missingMenuFields, incompleteMenus } from './famille.js';
+import { FAMILLE, accountFromQR, cheaperMenuCounts, eligibleFamily, rounded, requiredMenuFields, missingMenuFields, incompleteMenus } from './famille.js';
 
 const MENUS = [
   { id: 'classic-beef', kind: 'adult', category: 'beef', price: 9.90 },
@@ -80,4 +80,19 @@ test('une commande habituelle incomplète bloque le paiement jusqu’à correcti
   assert.equal(incompleteMenus(rows)[0].menuId, 'enfant-nuggets');
   assert.deepEqual(incompleteMenus(rows.map(item => ({ ...item, sauce: item.sauce || 'Sans sauce' }))), []);
   assert.deepEqual(incompleteMenus([{ ...rows[1], qty: 0 }]), []);
+});
+
+test('le pense-bête Famille reste facultatif et indépendant des champs du menu', () => {
+  const item = { menuId: 'enfant-nuggets', side: 'Petites frites', sauce: 'Ketchup', finish: 'Eau' };
+  const reminders = { napkins: false, straws: false, sauces: false };
+  assert.deepEqual(missingMenuFields(item), []);
+  assert.deepEqual(incompleteMenus([item]), []);
+  assert.equal(Object.values(reminders).some(Boolean), false);
+  for (const language of ['fr', 'en', 'es']) {
+    assert.ok(FAMILLE[language].checkNapkins);
+    assert.ok(FAMILLE[language].checkStraws);
+    assert.ok(FAMILLE[language].checkSauces);
+    assert.ok(FAMILLE[language].familyActive);
+    assert.ok(FAMILLE[language].familySuggestions);
+  }
 });
