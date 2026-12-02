@@ -1,6 +1,8 @@
-// Historique local de démonstration, isolé par compte fidélité.
-// Aucune requête réseau ni stockage des informations de la carte QR.
-const PREFIX = 'fastfood-loyalty-history-v1:';
+// Historique local par compte. Version 2 : migration de l'historique du main d'Amir
+// et conservation des anciennes commandes créées dans la branche Famille.
+import { lireHistoriqueAmir } from './amirBridge.js';
+const PREFIX = 'fastfood-loyalty-history-v2:';
+const ANCIEN_PREFIX = 'fastfood-loyalty-history-v1:';
 const FIELDS = ['protein', 'side', 'sauce', 'finish', 'finishType'];
 
 const DEMO_ORDERS = {
@@ -49,45 +51,50 @@ export function cleanOrder(items, availableMenuIds) {
 
 const knownDemoId = accountId => Object.hasOwn(DEMO_ORDERS, accountId);
 const keyFor = accountId => PREFIX + accountId;
+const oldKeyFor = accountId => ANCIEN_PREFIX + accountId;
+const cleanedHistory = (data, availableMenuIds) => Array.isArray(data)
+  ? data.slice(0, 40)
+    .map(order => ({
+      date: typeof order?.date === 'string' ? order.date : '',
+      items: cleanOrder(order?.items, availableMenuIds)
+    }))
+    .filter(order => order.items.length)
+  : [];
 
-// Retourne uniquement les commandes sauvegardées. Une commande de démo sert
-// de modèle initial si le compte ne possède encore aucun historique local.
+// Au premier scan : reprend l'historique déjà utilisé par Amir sur main.
+// Si notre ancienne branche Famille a enregistré des commandes, elles sont conservées.
+// Ensuite tout passe par une clé locale version 2 : plus de doublons au scan suivant.
 export function readLoyaltyHistory(accountId, availableMenuIds, storage) {
   if (!knownDemoId(accountId)) return [];
-  let saved = [];
   if (storage) {
     try {
-      const data = JSON.parse(storage.getItem(keyFor(accountId)) || '[]');
-      if (Array.isArray(data)) {
-        saved = data.slice(0, 10)
-          .map(order => ({ items: cleanOrder(order?.items, availableMenuIds) }))
-          .filter(order => order.items.length);
+      const raw = storage.getItem(keyFor(accountId));
+      if (raw !== null) {
+        const saved = cleanedHistory(JSON.parse(raw), availableMenuIds);
+        if (saved.length) return saved;
       }
-    } catch { /* Stockage inaccessible ou données invalides : démo sans historique. */ }
+    } catch { /* Une sauvegarde corrompue ne bloque jamais le scan. */ }
   }
-  return saved.length ? saved : DEMO_ORDERS[accountId]
-    .map(order => ({ items: cleanOrder(order.items, availableMenuIds) }));
+  let previous = [];
+  if (storage) {
+    try { previous = cleanedHistory(JSON.parse(storage.getItem(oldKeyFor(accountId)) || '[]'), availableMenuIds); }
+    catch { /* Les anciens choix restent facultatifs. */ }
+  }
+  const amir = lireHistoriqueAmir(accountId, availableMenuIds, storage);
+  const initial = amir.length ? [...previous, ...amir] : previous.length ? previous : DEMO_ORDERS[accountId];
+  return cleanedHistory(initial, availableMenuIds).slice(0, 30);
 }
 
-// Ajouter les menus confirmés au compte identifié, pas à un client anonyme.
-// Le navigateur de la borne conserve au maximum 10 commandes pour cette démo.
+// Conserve les préférences et la composition exacte (dont les choix personnalisés).
 export function rememberLoyaltyOrder(accountId, items, availableMenuIds, storage) {
   if (!knownDemoId(accountId)) return [];
   const clean = cleanOrder(items, availableMenuIds);
   if (!clean.length) return readLoyaltyHistory(accountId, availableMenuIds, storage);
-  let previous = [];
-  if (storage) {
-    try {
-      const data = JSON.parse(storage.getItem(keyFor(accountId)) || '[]');
-      if (Array.isArray(data)) previous = data.slice(0, 9)
-        .map(row => ({ items: cleanOrder(row?.items, availableMenuIds) }))
-        .filter(row => row.items.length);
-    } catch { /* On redémarre avec la commande actuelle. */ }
-  }
-  const history = [{ items: clean }, ...previous].slice(0, 10);
+  const previous = readLoyaltyHistory(accountId, availableMenuIds, storage);
+  const history = [{ date: new Date().toISOString().slice(0, 10), items: clean }, ...previous].slice(0, 30);
   if (storage) {
     try { storage.setItem(keyFor(accountId), JSON.stringify(history)); }
-    catch { /* Stockage indisponible : la commande reste accessible en session. */ }
+    catch { /* Mode navigation privée : mémorisation en session uniquement. */ }
   }
   return history;
 }
