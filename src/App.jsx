@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FAMILLE, DEMO_ACCOUNT, accountFromQR, eligibleFamily, cheaperMenuCounts, rounded } from './famille/famille.js';
 import ScannerQr from './famille/ScannerQr.jsx';
+import { cleanOrder, favoriteOptions, habitualOrder, readLoyaltyHistory, rememberLoyaltyOrder } from './famille/fideliteHistorique.js';
 import './styles.css';
 
 // Menus triés par rayons comme dans un vrai fastfood :
@@ -944,6 +945,7 @@ export default function App() {
   const [filter, setFilter] = useState('all');
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [account, setAccount] = useState(null);
+  const [accountHistory, setAccountHistory] = useState([]);
   const [scanError, setScanError] = useState('');
   const [family, setFamily] = useState(false);
   const [offerSeen, setOfferSeen] = useState(false);
@@ -953,6 +955,9 @@ export default function App() {
 
   const t = COPY[lang];
   const ft = FAMILLE[lang];
+  const habitual = account ? habitualOrder(accountHistory) : [];
+  const favoritePreferences = account ? favoriteOptions(accountHistory) : [];
+  const menuIds = MENUS.map(menu => menu.id);
   const active = items.find(item => item.id === editingId);
   const activeMissing = active ? missingFields(active) : [];
   const extraCount = Object.values(extras).reduce((sum, q) => sum + q, 0);
@@ -997,17 +1002,46 @@ export default function App() {
     }
   }, [eligible, family, offerSeen, page]);
 
+  function loginWithAccount(found) {
+    // Même borne / même navigateur : commandes mémorisées localement pour la démo.
+    let storage = null;
+    try { storage = window.localStorage; } catch { /* Navigation privée ou stockage bloqué. */ }
+    setAccountHistory(readLoyaltyHistory(found.id, MENUS.map(menu => menu.id), storage));
+    setAccount(found);
+    setScanError('');
+    setPage('dining');
+  }
+
   const onScan = useCallback(value => {
     const found = accountFromQR(value);
     if (!found) {
       setScanError(FAMILLE[lang].scanError);
       return false;
     }
-    setAccount(found);
-    setScanError('');
-    setPage('dining');
+    loginWithAccount(found);
     return true;
   }, [lang]);
+
+  function addHabitualOrder() {
+    if (!account || !habitual.length) return;
+    const copies = cleanOrder(habitual, menuIds).map((menu, index) => ({
+      ...menu, id: nextId + index, removedIngredients: [...menu.removedIngredients]
+    }));
+    if (!copies.length) return;
+    setItems(old => [...old, ...copies]);
+    setNextId(id => id + copies.length);
+    // L'offre Famille ne dépend que des menus ajoutés, pas de l'identification.
+    setPage('cart');
+  }
+
+  function confirmOrder() {
+    if (account && items.length) {
+      let storage = null;
+      try { storage = window.localStorage; } catch { /* Stockage bloqué. */ }
+      setAccountHistory(rememberLoyaltyOrder(account.id, items, menuIds, storage));
+    }
+    setPage('done');
+  }
 
   function openCheaperProposal() {
     if (!cheaperCounts) return;
@@ -1160,6 +1194,7 @@ export default function App() {
     setReturnTo('catalogue');
     setFilter('all');
     setAccount(null);
+    setAccountHistory([]);
     setScanError('');
     setFamily(false);
     setOfferSeen(false);
@@ -1410,8 +1445,8 @@ export default function App() {
             <p>{ft.scanSub}</p>
             <ScannerQr onLecture={onScan} />
             {scanError && <p className="family-scan-error" role="alert">{scanError}</p>}
-            <button className="secondary" onClick={() => {setAccount(DEMO_ACCOUNT);setScanError('');setPage('dining');}}>{ft.scanDemo}</button>
-            <button className="back-link" onClick={() => {setAccount(null);setPage('dining');}}>{ft.scanBack}</button>
+            <button className="secondary" onClick={() => loginWithAccount(DEMO_ACCOUNT)}>{ft.scanDemo}</button>
+            <button className="back-link" onClick={() => {setAccount(null);setAccountHistory([]);setPage('dining');}}>{ft.scanBack}</button>
           </main>
         )}
 
@@ -1772,7 +1807,7 @@ export default function App() {
               <button className="primary" onClick={() => setPage('payment')}>{ft.checkPay}</button>
             )}
             {page === 'payment' && (
-              <button className="primary" onClick={() => setPage('done')}>
+              <button className="primary" onClick={confirmOrder}>
                 {t.footerConfirm}
               </button>
             )}
