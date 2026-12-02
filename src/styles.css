@@ -621,3 +621,25 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Outfit,'DM Sans',sans-serif}
 .family-sauce-icon .family-sauce-selected-photo{display:grid;place-items:center;width:45px;height:45px;border-radius:9px}
 .family-sauce-icon .family-sauce-selected-photo .sauce-bowl{transform:scale(.53);flex-shrink:0}
 @media(max-width:420px){.family-sauce-option{min-height:118px;padding:7px}.family-sauce-option .family-sauce-photo{height:74px}.family-sauce-option-label{font-size:12px}}
+
+/* Paiement fidélité simulé : 100 points = 1 €, sans imposer le Mode Famille */
+.points-pay{display:flex;flex-direction:column;gap:12px;padding:17px;margin:17px 0;background:#f8fbf2;border:1px solid #d2e7c7;border-radius:17px}
+.points-pay-title{display:flex;align-items:center;gap:11px}
+.points-pay-icon{display:grid;place-items:center;flex-shrink:0;width:48px;height:48px;border-radius:13px;font-size:26px;background:#e6f4d6}
+.points-pay-title>div{flex:1;min-width:0}
+.points-pay-title h2{margin:0 0 4px;font-size:19px;color:#25583b;line-height:1.2}
+.points-pay-title p{margin:0;color:#55725d;font-size:12px;font-weight:650}
+.points-pay-balance{display:flex;align-items:center;justify-content:space-between;gap:9px;font-size:13px;color:#405b42;padding:10px 0;border-top:1px solid #dce8d7}
+.points-pay-balance strong{font-size:20px;white-space:nowrap;color:#237247}
+.points-pay-toggle{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:53px;padding:12px 14px;border:2px solid #a9ccae;border-radius:12px;background:white;color:#246242;text-align:left;font-size:14px;font-weight:800;cursor:pointer}
+.points-pay-toggle strong{font-size:16px;white-space:nowrap}
+.points-pay-toggle.active{background:#e5f5e8;border-color:#228451;color:#1c603a}
+.points-pay-toggle:disabled{opacity:.55;cursor:not-allowed;background:#f1f1ef}
+.points-pay-toggle:focus-visible{outline:3px solid #4f9867;outline-offset:3px}
+.points-pay-details{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:#2e6e45}
+.points-pay-details strong{font-size:14px}
+.points-pay-method-note{font-size:13px;line-height:1.45;color:#56735b;font-weight:750;margin:11px 0}
+.points-fully-paid{background:#e6f7ed;color:#20663d;border:1px solid #a7d6b2;border-radius:13px;padding:15px;margin:12px 0;font-weight:800;font-size:15px;text-align:center}
+.points-summary-line{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:8px 0;color:#267544}
+.points-summary-line b{white-space:nowrap}
+@media(max-width:420px){.points-pay{padding:13px;gap:10px}.points-pay-title h2{font-size:17px}.points-pay-toggle{font-size:12px;padding:11px}.points-pay-toggle strong{font-size:14px}.points-pay-balance strong{font-size:18px}}
