@@ -6,7 +6,8 @@ export const FAMILLE = {
     scanEyebrow: 'CARTE FIDÉLITÉ',
     scanTitle: 'Scannez votre carte',
     scanSub: 'Présentez le QR code de votre carte devant la caméra.',
-    scanDemo: 'Simuler le scan (démo)',
+    scanDemo: 'Simuler le scan (Camille)',
+    scanAmirDemo: 'Tester le compte Mathis (Top 3)',
     scanBack: '← Continuer sans carte',
     scanError: 'Carte non reconnue. Vous pouvez réessayer ou continuer sans carte.',
     accountHello: 'Bonjour',
@@ -99,7 +100,8 @@ export const FAMILLE = {
     withCard: '⭐ Scan loyalty card', withoutCard: 'Order without card',
     scanEyebrow: 'LOYALTY CARD',
     scanTitle: 'Scan your card', scanSub: 'Show the QR code on your loyalty card to the camera.',
-    scanDemo: 'Simulate scan (demo)', scanBack: '← Continue without card',
+    scanDemo: 'Simulate scan (Camille)',
+    scanAmirDemo: 'Try Mathis account (top 3)', scanBack: '← Continue without card',
     scanError: 'Card not recognized. Try again or continue without a card.',
     accountHello: 'Hello', accountVerified: 'Loyalty account recognized',
     accountPoints: 'loyalty points',
@@ -181,7 +183,8 @@ export const FAMILLE = {
     withCard: '⭐ Escanear mi tarjeta', withoutCard: 'Pedir sin tarjeta',
     scanEyebrow: 'TARJETA DE FIDELIDAD',
     scanTitle: 'Escanea tu tarjeta', scanSub: 'Muestra el código QR de tu tarjeta a la cámara.',
-    scanDemo: 'Simular escaneo (demo)', scanBack: '← Continuar sin tarjeta',
+    scanDemo: 'Simular escaneo (Camille)',
+    scanAmirDemo: 'Probar la cuenta de Mathis (Top 3)', scanBack: '← Continuar sin tarjeta',
     scanError: 'Tarjeta no reconocida. Reintenta o continúa sin tarjeta.',
     accountHello: 'Hola', accountVerified: 'Cuenta de fidelidad reconocida',
     accountPoints: 'puntos de fidelidad',
@@ -285,6 +288,7 @@ const ACCOUNTS = {
   'SNK-0042': { id: 'SNK-0042', prenom: 'Mathis', points: 1250 }, // même solde de démonstration que dans main
 };
 export const DEMO_ACCOUNT = ACCOUNTS['FAM-0001'];
+export const DEMO_ACCOUNT_AMIR = ACCOUNTS['SNK-0042'];
 export function accountFromQR(value) {
   if (typeof value !== 'string' || !value.startsWith('SNACKUP1:')) return null;
   try {
