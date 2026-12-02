@@ -8,7 +8,7 @@ Prototype React/Vite d'une borne tactile réunissant l'IHM standard et le Mode F
 - **Accueil & mode de service** : bouton *Commencer ma commande* (ou *Reprendre ma commande*), suivi du choix **Sur place** ou **À emporter** modifiable dans le panier.
 - **Catalogue structuré comme un vrai fast-food** :
   - **Rayons par ordre naturel du repas** : *Menus Bœuf* (*Classic Beef*, *Double Cheese*, *Bacon BBQ*), *Menus Poulet* (*Crispy Chicken*, *Chicken Classic*, *Box Nuggets*), *Salades & Veggie* (*Menu Veggie*, *Salade Fraîcheur*), *Menus Enfants* (*Enfant Burger*, *Enfant Nuggets*) et *À la carte* (*Classic Beef*, *Double Cheese*, *Crispy Chicken*, *Burger Veggie*, *Boîte de 6 Nuggets*, *Petite Salade Fraîcheur*, *Frites*, *Potatoes*, boissons et desserts).
-  - **Personnalisation guidée** : badges `* Obligatoire` / `✓ Choisi`, ingrédients retirables et bouton *← Annuler ce menu*.
+  - **Personnalisation guidée** : badges `* Obligatoire` / `✓ Choisi`, ingrédients retirables et bouton *← Annuler ce menu*. Le bouton *Terminer* est désactivé tant que des champs obligatoires manquent.
 - **Panier & upselling** : récapitulatif par menu avec boutons `−` / `+` pour dupliquer un menu déjà personnalisé, *Modifier* / *Retirer*, modale de confirmation sur **Annuler**, et suggestion de dessert supplémentaire (*Glace vanille* / *Cookie aux pépites*).
 - **Paiement & ticket dynamique** : choix entre *Carte bancaire sans contact*, *Carte bancaire avec code* et *Espèces au comptoir*, puis ticket avec préfixe selon le mode (`CB100` par carte, `ESP100` en espèces).
 
@@ -41,8 +41,8 @@ La branche `integration-ihm-famille` part de l'interface `ihm-standard` et y ajo
 3. On conserve les menus bœuf, poulet, veggie, enfants, les produits à la carte, le choix sur place/à emporter et les langues FR/EN/ES de l'IHM standard.
 4. Si le panier contient **un menu adulte et un menu enfant**, la borne propose une seule fois le Mode Famille facultatif.
 5. Le client qui l'accepte bénéficie de **−15 % sur les menus** (les produits à la carte ne sont pas remisés). La remise s'adapte lorsque les quantités changent.
-6. Le bouton **« Rien oublier ! »** affiche les choix manquants de chaque menu et permet de les compléter. Le paiement reste possible si des choix manquent.
-7. Le panier suggère des **menus moins chers sans demander de budget** lorsqu'un remplacement existe ; on peut comparer les deux commandes, ajuster les quantités et choisir la nouvelle commande.
+6. Le bouton **« Rien oublier ! »** vérifie les choix de chaque menu. **Tous les champs obligatoires doivent être renseignés** avant de terminer un menu ou de passer au paiement.
+7. Le panier suggère des **menus moins chers sans demander de budget** lorsqu'un remplacement existe ; on peut comparer les deux commandes, ajuster les quantités et choisir la nouvelle commande. Après le remplacement, les nouveaux menus doivent être personnalisés avant paiement.
 8. Le paiement est une simulation. L'interface reste compacte, au format d'une borne verticale.
 
 ### Fonctions fidélité : avec carte / sans carte
