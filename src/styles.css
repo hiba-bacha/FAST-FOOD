@@ -609,3 +609,15 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Outfit,'DM Sans',sans-serif}
 .family-sauce-recap{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:13px;padding:9px 0}
 .family-sauce-recap b{color:#267b4a;text-align:right}
 @media(max-width:420px){.family-sauce-title strong{font-size:13px}.family-sauce-options{padding:9px;gap:7px}.family-sauce-option,.family-sauce-clear{font-size:12px}}
+
+/* Sauces supplémentaires : mêmes coupelles illustrées que dans la personnalisation */
+.family-sauce-option{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:125px;padding:8px;text-align:center}
+.family-sauce-option .family-sauce-photo{display:grid;place-items:center;flex:none;width:min(100%,125px);height:78px;border-radius:10px}
+.family-sauce-option .family-sauce-photo .sauce-bowl{width:63px;height:63px;border-width:4px}
+.family-sauce-option .family-sauce-photo .sauce-surface{width:51px;height:51px}
+.family-sauce-option-label{font-size:13px;font-weight:800;line-height:1.3}
+.family-sauce-selected-mark{position:absolute;right:9px;top:8px;display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#237844;color:white;font-size:16px;font-weight:800}
+.family-sauce-icon{display:grid;place-items:center;width:45px;height:45px;flex-shrink:0}
+.family-sauce-icon .family-sauce-selected-photo{display:grid;place-items:center;width:45px;height:45px;border-radius:9px}
+.family-sauce-icon .family-sauce-selected-photo .sauce-bowl{transform:scale(.53);flex-shrink:0}
+@media(max-width:420px){.family-sauce-option{min-height:118px;padding:7px}.family-sauce-option .family-sauce-photo{height:74px}.family-sauce-option-label{font-size:12px}}
