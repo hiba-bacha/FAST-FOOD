@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FAMILLE, DEMO_ACCOUNT, accountFromQR, eligibleFamily, cheaperMenuCounts, rounded, requiredMenuFields, missingMenuFields, incompleteMenus } from './famille/famille.js';
 import ScannerQr from './famille/ScannerQr.jsx';
 import { cleanOrder, favoriteOptions, habitualOrder, readLoyaltyHistory, rememberLoyaltyOrder } from './famille/fideliteHistorique.js';
-import { calculatePointsPayment, eligiblePoints, loadPoints, savePoints, nouveauSoldePoints } from './famille/fidelitePoints.js';
+import { calculatePointsPayment, eligiblePoints, loadPoints, savePoints, nouveauSoldePoints, pointsGagnes } from './famille/fidelitePoints.js';
 import { recommandationsAmir, preferencesAmir } from './famille/amirBridge.js';
 import './styles.css';
 
@@ -1596,32 +1596,58 @@ export default function App() {
               <h1>{t.step1Title}</h1>
               <p>{t.step1Sub}</p>
             </div>
-            {account && habitual.length > 0 && (
-              <section className="loyalty-history-card" aria-label={ft.habitTitle}>
+            {account && (habitual.length > 0 || top3Fidelite.length > 0) && (
+              <section className="loyalty-history-card" aria-label={ft.top3Title}>
                 <span className="loyalty-history-eyebrow">⭐ {ft.accountVerified}</span>
-                <h2>{ft.habitTitle}</h2>
-                <p>{ft.habitSubtitle}</p>
-                <div className="loyalty-history-list">
-                  {habitual.map((choice, index) => {
-                    const menu = menuOf(choice.menuId);
-                    if (!menu) return null;
-                    return <div key={index} className="loyalty-history-row">
-                      <FoodPicture value={menu.image} className="loyalty-history-photo" />
-                      <div className="loyalty-history-item">
-                        <strong>{menu.names[lang]} ×{choice.qty || 1}</strong>
-                        <small>{[choice.side, choice.sauce, choice.finish].filter(Boolean).map(value => optText(value, lang)).join(' · ')}</small>
-                      </div>
-                    </div>;
-                  })}
-                </div>
+                {habitual.length > 0 && (
+                  <div className="loyalty-last-order">
+                    <h2>{ft.habitTitle}</h2>
+                    <div className="loyalty-history-list">
+                      {habitual.map((choice, index) => {
+                        const menu = menuOf(choice.menuId);
+                        if (!menu) return null;
+                        return <div key={index} className="loyalty-history-row">
+                          <FoodPicture value={menu.image} className="loyalty-history-photo" />
+                          <div className="loyalty-history-item">
+                            <strong>{menu.names[lang]} ×{choice.qty || 1}</strong>
+                            <small>{[choice.side, choice.sauce, choice.finish].filter(Boolean).map(value => optText(value, lang)).join(' · ')}</small>
+                          </div>
+                        </div>;
+                      })}
+                    </div>
+                    <button type="button" className="primary loyalty-history-button" onClick={addHabitualOrder}>
+                      {items.length > 0 ? ft.habitAdd : ft.habitResume}
+                    </button>
+                  </div>
+                )}
+                {top3Fidelite.length > 0 && (
+                  <div className="loyalty-top-three">
+                    <h3>🏆 {ft.top3Title}</h3>
+                    {top3Fidelite.map((row, index) => {
+                      const menu = menuOf(row.menu.menuId);
+                      if (!menu) return null;
+                      return <article className="loyalty-top-row" key={index}>
+                        <span className="loyalty-rank">{index + 1}</span>
+                        <FoodPicture value={menu.image} className="loyalty-top-photo" />
+                        <div className="loyalty-top-info">
+                          <strong>{menu.names[lang]}</strong>
+                          <small>{[row.menu.side, row.menu.sauce, row.menu.finish].filter(Boolean).map(value => optText(value, lang)).join(' · ')}</small>
+                          <span>{row.fois} {ft.top3Times} {row.total} {ft.top3Orders}</span>
+                        </div>
+                        <button
+                          type="button"
+                          className="loyalty-top-add"
+                          aria-label={ft.top3Add + ' : ' + menu.names[lang]}
+                          onClick={() => addLoyaltyMenus([row.menu])}
+                        >+</button>
+                      </article>;
+                    })}
+                  </div>
+                )}
                 {favoritePreferences.length > 0 && <p className="loyalty-history-preferences">
                   <strong>♡ {ft.habitPreferences} :</strong>
                   <span>{favoritePreferences.map(value => optText(value, lang)).join(' · ')}</span>
                 </p>}
-                <button type="button" className="primary loyalty-history-button" onClick={addHabitualOrder}>
-                  {items.length > 0 ? ft.habitAdd : ft.habitResume}
-                </button>
-                <small className="loyalty-history-hint">{ft.habitNotice}</small>
               </section>
             )}
             {renderFamilyRecommendations()}
@@ -2019,6 +2045,7 @@ export default function App() {
               </div>}
               {familyModeActive && familySauce && <div className="family-sauce-recap"><span>🥣 {ft.checkSauces}</span><b>{optText(familySauce, lang)}</b></div>}
               <div className="total"><strong>{pointsPayment.pointsUsed > 0 ? ft.pointsPayDue : t.amountDue}</strong><strong>{MONEY(pointsPayment.remainingEuros, lang)}</strong></div>
+              {account && <div className="loyalty-earn-preview">⭐ +{pointsGagnes(pointsPayment.remainingEuros)} {ft.pointsEarned}</div>}
             </div>
             <button className="back-link" onClick={() => setPage('cart')}>{t.backCart}</button>
           </main>
@@ -2034,8 +2061,9 @@ export default function App() {
               <span>{diningLabel} · {lastPointsPayment?.coveredByPoints ? '⭐ ' + ft.pointsPayTitle : selectedPayment.icon + ' ' + selectedPayment.label}</span><br />
               {lastPointsPayment?.pointsUsed > 0 && <>
                 <span>⭐ {ft.pointsPayUsed} : {lastPointsPayment.pointsUsed} (−{MONEY(lastPointsPayment.redeemedEuros, lang)})</span><br />
-                <span>{ft.pointsPayAfter} : {lastPointsPayment.remainingPoints}</span><br />
               </>}
+              {lastPointsPayment?.earnedPoints > 0 && <><span>⭐ {ft.pointsEarned} : +{lastPointsPayment.earnedPoints}</span><br /></>}
+              {lastPointsPayment && <><span>{ft.pointsPayAfter} : {lastPointsPayment.remainingPoints}</span><br /></>}
               {familyModeActive && familySauce && <><span>🥣 {ft.checkSauces} : {optText(familySauce, lang)}</span><br /></>}
               <strong>{t.preparing}</strong>
             </div>
