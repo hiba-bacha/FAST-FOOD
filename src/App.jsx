@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FAMILLE, DEMO_ACCOUNT, accountFromQR, eligibleFamily, cheaperMenuCounts, rounded, requiredMenuFields, missingMenuFields, incompleteMenus } from './famille/famille.js';
 import ScannerQr from './famille/ScannerQr.jsx';
 import { cleanOrder, favoriteOptions, habitualOrder, readLoyaltyHistory, rememberLoyaltyOrder } from './famille/fideliteHistorique.js';
+import { calculatePointsPayment, eligiblePoints, loadPoints, savePoints } from './famille/fidelitePoints.js';
 import './styles.css';
 
 // Menus triés par rayons comme dans un vrai fastfood :
@@ -929,6 +930,8 @@ export default function App() {
   const [page, setPage] = useState('welcome');
   const [orderType, setOrderType] = useState('dine-in');
   const [paymentMethod, setPaymentMethod] = useState('contactless');
+  const [payWithPoints, setPayWithPoints] = useState(false);
+  const [lastPointsPayment, setLastPointsPayment] = useState(null);
   const [items, setItems] = useState([]);
   const [extras, setExtras] = useState({});
   const [nextId, setNextId] = useState(1);
@@ -973,6 +976,8 @@ export default function App() {
   ];
   const discount = familyModeActive ? rounded(menusSubtotal * 0.15) : 0;
   const total = rounded(menusSubtotal + extrasSubtotal - discount);
+  const pointsPayment = calculatePointsPayment(account?.points ?? 0, total, Boolean(account && payWithPoints));
+  const usablePoints = account ? eligiblePoints(account.points, total) : 0;
 
   const unfinishedMenus = incompleteMenus(items);
   const hasMissingRequired = unfinishedMenus.length > 0;
@@ -1011,7 +1016,9 @@ export default function App() {
     let storage = null;
     try { storage = window.localStorage; } catch { /* Navigation privée ou stockage bloqué. */ }
     setAccountHistory(readLoyaltyHistory(found.id, MENUS.map(menu => menu.id), storage));
-    setAccount(found);
+    setAccount({ ...found, points: loadPoints(found, storage) });
+    setPayWithPoints(false);
+    setLastPointsPayment(null);
     setScanError('');
     setPage('dining');
   }
@@ -1039,14 +1046,24 @@ export default function App() {
   }
 
   function confirmOrder() {
-    if (hasMissingRequired) {
+    if (hasMissingRequired || cartCount === 0) {
       // Défense supplémentaire : aucune commande incomplète ne peut être confirmée.
       setPage(family && eligible ? 'check' : 'cart');
       return;
     }
+    let storage = null;
+    try { storage = window.localStorage; } catch { /* Stockage bloqué. */ }
+
+    // Débit uniquement lorsque le client confirme la commande, jamais à l'activation du bouton.
+    if (account && pointsPayment.pointsUsed > 0) {
+      const remainingPoints = account.points - pointsPayment.pointsUsed;
+      savePoints(account.id, remainingPoints, storage);
+      setAccount(previous => previous ? { ...previous, points: remainingPoints } : null);
+      setLastPointsPayment({ ...pointsPayment, remainingPoints });
+    } else {
+      setLastPointsPayment(null);
+    }
     if (account && items.length) {
-      let storage = null;
-      try { storage = window.localStorage; } catch { /* Stockage bloqué. */ }
       setAccountHistory(rememberLoyaltyOrder(account.id, items, menuIds, storage));
     }
     setPage('done');
@@ -1196,6 +1213,8 @@ export default function App() {
     setPage('welcome');
     setOrderType('dine-in');
     setPaymentMethod('contactless');
+    setPayWithPoints(false);
+    setLastPointsPayment(null);
     setItems([]);
     setExtras({});
     setNextId(1);
