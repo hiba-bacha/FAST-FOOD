@@ -29,7 +29,10 @@ test('la commande confirmée remplace le modèle démo au prochain scan', () => 
   ], MENUS, store);
   const history = readLoyaltyHistory('FAM-0001', MENUS, store);
   assert.equal(habitualOrder(history)[0].menuId, 'salade');
-  assert.deepEqual(favoriteOptions(history), ['César', 'Eau']);
+  // La nouvelle commande s'ajoute à l'historique au lieu d'écraser les anciens favoris.
+  const prefs = favoriteOptions(history);
+  assert.ok(prefs.includes('César'));
+  assert.ok(prefs.includes('Eau'));
 });
 
 test('historique isolé par compte : Mathis ne voit pas les commandes de Camille', () => {
