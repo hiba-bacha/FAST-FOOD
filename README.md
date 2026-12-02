@@ -41,7 +41,7 @@ La branche `integration-ihm-famille` part de l'interface `ihm-standard` et y ajo
 3. On conserve les menus bœuf, poulet, veggie, enfants, les produits à la carte, le choix sur place/à emporter et les langues FR/EN/ES de l'IHM standard.
 4. Si le panier contient **un menu adulte et un menu enfant**, la borne propose une seule fois le Mode Famille facultatif.
 5. Le client qui l'accepte bénéficie de **−15 % sur les menus** (les produits à la carte ne sont pas remisés). La remise s'adapte lorsque les quantités changent.
-6. **Tous les champs obligatoires sont vérifiés dès la personnalisation.** Après l'activation du Mode Famille, **« Rien oublier ! »** devient un **pense-bête facultatif** pour les serviettes, les pailles et les sauces supplémentaires. Ces cases ne sont pas des articles commandés en cuisine, ne modifient pas le prix et peuvent rester décochées.
+6. **Tous les champs obligatoires sont vérifiés dès la personnalisation.** Après l'activation du Mode Famille, **« Rien oublier ! »** reste très simple : serviettes et pailles à cocher, et **sauce supplémentaire à choisir** (Ketchup, Mayonnaise ou Barbecue). Le choix de sauce est repris sur le récapitulatif et le ticket fictif. Cette option ne modifie pas le prix.
 7. Le **Mode Famille** présente un **bandeau mauve et vert** qui affiche le nombre de menus adultes/enfants et la réduction. Le panier sépare clairement les **menus adultes** des **menus enfants**. Des recommandations adaptées sont proposées à partir des produits réels du catalogue : **potatoes à partager (3,50 €)**, **glace vanille (2,90 €)** et **alternative moins chère** lorsqu'un remplacement existe. On peut comparer les deux commandes, ajuster les quantités et choisir la nouvelle commande. Après le remplacement, les nouveaux menus doivent être personnalisés avant paiement.
 8. Le paiement est une simulation. L'interface reste compacte, au format d'une borne verticale.
 
@@ -85,3 +85,7 @@ Pour la démo, les comptes et les tarifs sont fictifs. L'identification n'est pa
 ```bash
 npm run build
 ```
+
+### Écran de paiement simplifié
+
+La borne propose uniquement **carte sans contact** ou **espèces au comptoir**. La comparaison de commandes moins chères se fait dans le panier, jamais sur l'écran de paiement. La longue mention « prototype étudiant » n'est plus affichée sur l'écran, mais les paiements restent simulés.
