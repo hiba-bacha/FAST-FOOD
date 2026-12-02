@@ -32,7 +32,7 @@ export const FAMILLE = {
     completed: 'Choix enregistrés',
     complete: 'Ce menu est complet ✓',
     edit: 'Compléter ce menu →',
-    checkHint: 'Vous pouvez aussi continuer au paiement avec des choix manquants.',
+    checkHint: 'Complétez les champs obligatoires pour passer au paiement.',
     checkBack: '← Retour au panier',
     checkPay: 'Payer ma commande →',
     savingsTitle: '💡 Une commande moins chère ?',
@@ -50,7 +50,11 @@ export const FAMILLE = {
     noSavings: 'Cette proposition ne réduit plus le total.',
     newChoices: 'Les menus remplacés restent à personnaliser.',
     paymentSavings: '💡 Voir une commande moins chère',
-    customOptional: 'Vous pouvez terminer avec des choix manquants. « Rien oublier ! » vous les rappellera si vous activez le Mode Famille.',
+    customOptional: 'Complétez tous les champs obligatoires (*) pour valider ce menu.',
+    missingRequiredCart: 'Certains menus ont encore des choix obligatoires à compléter avant le paiement.',
+    missingRequiredMenu: 'Choix obligatoires manquants',
+    missingRequiredAction: 'Compléter ce menu →',
+    missingRequiredCheck: 'Complétez les champs obligatoires ci-dessus pour pouvoir payer.',
   },
   en: {
     withCard: '⭐ Scan loyalty card', withoutCard: 'Order without card',
@@ -76,7 +80,7 @@ export const FAMILLE = {
     checkTitle: 'Anything missing?', checkIntro: 'Review every meal before paying.',
     missing: 'To complete', completed: 'Saved choices', complete: 'This meal is complete ✓',
     edit: 'Complete this meal →',
-    checkHint: 'You can also pay with some meal choices missing.',
+    checkHint: 'Complete the required choices before paying.',
     checkBack: '← Back to cart', checkPay: 'Pay for my order →',
     savingsTitle: '💡 A cheaper order?',
     savingsIntro: 'Here is a lower-priced proposal keeping the same number of meals and kids meals.',
@@ -89,7 +93,11 @@ export const FAMILLE = {
     noSavings: 'This proposal no longer saves money.',
     newChoices: 'Replacement meals still need to be customized.',
     paymentSavings: '💡 View a cheaper order',
-    customOptional: 'You can finish with missing choices. Family Mode will remind you later.',
+    customOptional: 'Complete all required fields (*) to validate this meal.',
+    missingRequiredCart: 'Some meals still have required choices to complete before payment.',
+    missingRequiredMenu: 'Missing required choices',
+    missingRequiredAction: 'Complete this meal →',
+    missingRequiredCheck: 'Complete the required fields above before paying.',
   },
   es: {
     withCard: '⭐ Escanear mi tarjeta', withoutCard: 'Pedir sin tarjeta',
@@ -115,7 +123,7 @@ export const FAMILLE = {
     checkTitle: '¿Falta algo?', checkIntro: 'Revisa las opciones de cada menú antes de pagar.',
     missing: 'Por completar', completed: 'Opciones guardadas', complete: 'Menú completo ✓',
     edit: 'Completar este menú →',
-    checkHint: 'También puedes pagar aunque falten opciones.',
+    checkHint: 'Completa las opciones obligatorias antes de pagar.',
     checkBack: '← Volver al carrito', checkPay: 'Pagar mi pedido →',
     savingsTitle: '💡 ¿Un pedido más barato?',
     savingsIntro: 'Propuesta más económica con el mismo número de menús y menús infantiles.',
@@ -128,9 +136,23 @@ export const FAMILLE = {
     noSavings: 'Esta propuesta ya no ahorra dinero.',
     newChoices: 'Hay que personalizar los menús reemplazados.',
     paymentSavings: '💡 Ver un pedido más barato',
-    customOptional: 'Puedes terminar aunque falten opciones. El Modo Familia te las recordará.',
+    customOptional: 'Completa todos los campos obligatorios (*) para validar este menú.',
+    missingRequiredCart: 'Faltan opciones obligatorias en algunos menús antes de pagar.',
+    missingRequiredMenu: 'Faltan opciones obligatorias',
+    missingRequiredAction: 'Completar este menú →',
+    missingRequiredCheck: 'Completa los campos obligatorios anteriores antes de pagar.',
   },
 };
+
+// Les options marquées obligatoires doivent être renseignées avant toute validation.
+export const requiredMenuFields = item =>
+  item.menuId === 'salade' ? ['protein', 'sauce', 'finish'] : ['side', 'sauce', 'finish'];
+
+export const missingMenuFields = item =>
+  requiredMenuFields(item).filter(field => typeof item[field] !== 'string' || !item[field].trim());
+
+export const incompleteMenus = items =>
+  items.filter(item => (item.qty ?? 1) > 0 && missingMenuFields(item).length > 0);
 
 export const rounded = value => Math.round((value + Number.EPSILON) * 100) / 100;
 
