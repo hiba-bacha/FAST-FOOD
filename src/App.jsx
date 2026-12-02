@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FAMILLE, DEMO_ACCOUNT, accountFromQR, eligibleFamily, cheaperMenuCounts, rounded, requiredMenuFields, missingMenuFields, incompleteMenus } from './famille/famille.js';
 import ScannerQr from './famille/ScannerQr.jsx';
 import { cleanOrder, favoriteOptions, habitualOrder, readLoyaltyHistory, rememberLoyaltyOrder } from './famille/fideliteHistorique.js';
-import { calculatePointsPayment, eligiblePoints, loadPoints, savePoints } from './famille/fidelitePoints.js';
+import { calculatePointsPayment, eligiblePoints, loadPoints, savePoints, nouveauSoldePoints } from './famille/fidelitePoints.js';
+import { recommandationsAmir, preferencesAmir } from './famille/amirBridge.js';
 import './styles.css';
 
 // Menus triés par rayons comme dans un vrai fastfood :
@@ -958,6 +959,9 @@ export default function App() {
   const ft = FAMILLE[lang];
   const habitual = account ? habitualOrder(accountHistory) : [];
   const favoritePreferences = account ? favoriteOptions(accountHistory) : [];
+  const recosFidelite = account ? recommandationsAmir(accountHistory) : null;
+  const top3Fidelite = recosFidelite?.top3 || [];
+  const populariteFidelite = recosFidelite?.popularite || {};
   const menuIds = MENUS.map(menu => menu.id);
   const active = items.find(item => item.id === editingId);
   const activeMissing = active ? missingFields(active) : [];
@@ -996,12 +1000,14 @@ export default function App() {
   const proposalCount = proposalRows.reduce((sum, row) => sum + row.qty, 0);
 
   const allCatalogEntries = useMemo(() => {
-    const wrappedMenus = MENUS.map(m => ({ ...m, entryType: 'menu' }));
+    // Comme chez Amir, les menus les plus pris remontent dans chaque catégorie.
+    const wrappedMenus = MENUS.map(m => ({ ...m, entryType: 'menu' }))
+      .sort((a, b) => (populariteFidelite[b.id] || 0) - (populariteFidelite[a.id] || 0));
     const wrappedSolo = ALACARTE.map(s => ({ ...s, entryType: 'solo' }));
     return [...wrappedMenus, ...wrappedSolo].filter(
       entry => filter === 'all' || entry.category === filter
     );
-  }, [filter]);
+  }, [filter, accountHistory, account?.id]);
 
   useEffect(() => {
     // Carte reconnue ou non, le Mode Famille est proposé UNIQUEMENT après les menus.
@@ -1033,16 +1039,42 @@ export default function App() {
     return true;
   }, [lang]);
 
-  function addHabitualOrder() {
-    if (!account || !habitual.length) return;
-    const copies = cleanOrder(habitual, menuIds).map((menu, index) => ({
-      ...menu, id: nextId + index, removedIngredients: [...menu.removedIngredients]
-    }));
+  function cleanPreferredItem(item) {
+    if (!item || !menuOf(item.menuId)) return null;
+    const base = {
+      menuId: item.menuId, qty: Number.isInteger(item.qty) ? Math.min(20, Math.max(1, item.qty)) : 1,
+      protein: '', side: '', sauce: '', finish: '', finishType: '',
+      removedIngredients: (item.removedIngredients || []).filter(choice =>
+        (MENU_DEFAULTS[item.menuId] || []).includes(choice)),
+    };
+    for (const field of fieldSet(base)) {
+      if (field !== 'finish' && choices(base, field).includes(item[field])) {
+        base[field] = item[field];
+      }
+    }
+    const drinks = drinkChoices(base);
+    const desserts = dessertChoices(base);
+    if (drinks.includes(item.finish)) {
+      base.finish = item.finish; base.finishType = 'drink';
+    } else if (desserts.includes(item.finish)) {
+      base.finish = item.finish; base.finishType = 'dessert';
+    }
+    return base;
+  }
+
+  function addLoyaltyMenus(menus) {
+    if (!account || !menus?.length) return;
+    const copies = cleanOrder(menus, menuIds).map(cleanPreferredItem)
+      .filter(Boolean).map((menu, index) => ({ ...menu, id: nextId + index }));
     if (!copies.length) return;
     setItems(old => [...old, ...copies]);
     setNextId(id => id + copies.length);
-    // L'offre Famille ne dépend que des menus ajoutés, pas de l'identification.
+    // Le scan ne déclenche jamais le Mode Famille : ce sont les menus du panier.
     setPage('cart');
+  }
+
+  function addHabitualOrder() {
+    addLoyaltyMenus(habitual);
   }
 
   function confirmOrder() {
@@ -1054,17 +1086,15 @@ export default function App() {
     let storage = null;
     try { storage = window.localStorage; } catch { /* Stockage bloqué. */ }
 
-    // Débit uniquement lorsque le client confirme la commande, jamais à l'activation du bouton.
-    if (account && pointsPayment.pointsUsed > 0) {
-      const remainingPoints = account.points - pointsPayment.pointsUsed;
-      savePoints(account.id, remainingPoints, storage);
-      setAccount(previous => previous ? { ...previous, points: remainingPoints } : null);
-      setLastPointsPayment({ ...pointsPayment, remainingPoints });
+    // Règle d'Amir : 10 points / euro vraiment payé, après les −15 % et les points utilisés.
+    if (account) {
+      const bilan = nouveauSoldePoints(account.points, pointsPayment.pointsUsed, pointsPayment.remainingEuros);
+      savePoints(account.id, bilan.solde, storage);
+      setAccount(previous => previous ? { ...previous, points: bilan.solde } : null);
+      setLastPointsPayment({ ...pointsPayment, remainingPoints: bilan.solde, earnedPoints: bilan.gagnes });
+      if (items.length) setAccountHistory(rememberLoyaltyOrder(account.id, items, menuIds, storage));
     } else {
       setLastPointsPayment(null);
-    }
-    if (account && items.length) {
-      setAccountHistory(rememberLoyaltyOrder(account.id, items, menuIds, storage));
     }
     setPage('done');
   }
@@ -1117,20 +1147,10 @@ export default function App() {
   function newMenu(menuId) {
     const id = nextId;
     setNextId(n => n + 1);
-    setItems(old => [
-      ...old,
-      {
-        id,
-        menuId,
-        protein: '',
-        side: '',
-        sauce: '',
-        finish: '',
-        finishType: '',
-        removedIngredients: [],
-        qty: 1,
-      },
-    ]);
+    // Les choix les plus fréquents sont préremplis uniquement pour un compte reconnu.
+    const preferred = account ? preferencesAmir(accountHistory, menuId) : null;
+    const item = cleanPreferredItem({ menuId, qty: 1, ...(preferred || {}) });
+    setItems(old => [...old, { ...item, id }]);
     setEditingId(id);
     setIsNewItem(true);
     setEditBackup(null);
