@@ -1633,7 +1633,6 @@ export default function App() {
                         <div className="loyalty-top-info">
                           <strong>{menu.names[lang]}</strong>
                           <small>{[row.menu.side, row.menu.sauce, row.menu.finish].filter(Boolean).map(value => optText(value, lang)).join(' · ')}</small>
-                          <span>{row.fois} {ft.top3Times} {row.total} {ft.top3Orders}</span>
                         </div>
                         <button
                           type="button"
