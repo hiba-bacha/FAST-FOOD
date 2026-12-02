@@ -534,3 +534,63 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Outfit,'DM Sans',sans-serif}
 .required-menu-row small{color:#ae3341;font-size:12px;line-height:1.45}
 .required-menu-row .secondary{font-size:12px;padding:10px 12px;white-space:normal}
 .check-optional-note[role="alert"]{background:#fff3ed;border:1px solid #e9baa7;border-radius:12px;padding:12px;color:#a12b3b;font-weight:750}
+
+/* Mode Famille : une interface visuellement distincte de l'IHM standard. */
+.family-active-hero{margin:11px 15px 16px;padding:15px;background:linear-gradient(120deg,#f1e7ff 0%,#fbf8ff 62%,#e9f7ed 100%);border:2px solid #d5bee9;border-radius:20px;box-shadow:0 6px 15px #523b7410}
+.family-active-head{display:flex;align-items:center;gap:11px}
+.family-active-emoji{font-size:30px;flex-shrink:0;line-height:1}
+.family-active-head>div{flex:1;min-width:0}
+.family-active-kicker{display:block;color:#705099;font-size:10px;font-weight:800;letter-spacing:.3px;line-height:1.3}
+.family-active-head h2{margin:3px 0 0;color:#422361;font-size:19px;line-height:1.24;font-weight:800}
+.family-active-discount{display:grid;place-items:center;min-width:68px;border-radius:12px;background:#1f7c4c;color:white;font-size:21px;padding:11px 7px;line-height:1}
+.family-active-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+.family-active-stats>div{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:8px;padding:10px 12px;border:1px solid #e6d9f0;background:#ffffffc9;border-radius:12px;min-width:0}
+.family-active-stats span{font-size:19px}
+.family-active-stats strong{font-size:22px;color:#522a73}
+.family-active-stats small{font-size:12px;line-height:1.2;color:#684e7b;font-weight:700}
+.family-cart-group{padding:10px 10px 2px;background:#fdfaff;border:1px solid #e4d7f0;border-radius:16px;margin:12px 0 17px}
+.family-cart-group-head{display:flex;align-items:center;gap:9px;margin:0 0 12px;padding:10px 12px;border-radius:11px;background:#efe5fb;color:#51306e}
+.family-cart-group-head>span{font-size:21px}
+.family-cart-group-head h2{flex:1;margin:0;font-size:17px;color:#4f2d69;line-height:1.3}
+.family-cart-group-head>strong{display:grid;place-items:center;min-width:33px;height:33px;padding:0 8px;border-radius:20px;background:#fff;color:#5e347f;font-size:17px}
+.family-cart-group>.cart-row{margin-bottom:10px;background:#fff}
+.family-cart-extra-head{margin:12px 0 9px;background:#e6f4eb;color:#276b43}
+.family-cart-extra-head h2{color:#276b43}
+.family-cart-extra-head>strong{color:#276b43}
+.family-advice{display:flex;flex-direction:column;gap:10px;margin:15px 0 20px;background:#fff9e9;border:1px solid #efd6a1;border-radius:18px;padding:15px}
+.family-advice-heading{display:flex;align-items:center;gap:10px;margin-bottom:3px}
+.family-advice-heading .eyebrow{font-size:10px;color:#946d30;font-weight:800}
+.family-advice-heading h2{margin:4px 0 0;color:#63461d;font-size:19px;line-height:1.2}
+.family-advice-symbol{font-size:25px;border-radius:13px;background:#fff0c7;padding:8px}
+.family-advice-item{display:flex;align-items:center;gap:10px;border:1px solid #f0dfc1;border-radius:12px;background:white;padding:9px;min-width:0}
+.family-advice-photo{width:63px;height:63px;flex-shrink:0;overflow:hidden;border-radius:11px}
+.family-advice-info{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.family-advice-info small{color:#846c4d;font-size:11px;line-height:1.3}
+.family-advice-info strong{font-size:13px;line-height:1.3}
+.family-advice-info span{font-size:14px;color:#a42e31;font-weight:800}
+.family-advice-add{min-height:44px;min-width:78px;border:0;border-radius:10px;background:#226c42;color:white;font-size:12px;font-weight:800;padding:9px;line-height:1.3;cursor:pointer}
+.family-advice-add:disabled{background:#e2f1e9;color:#26794c;cursor:default}
+.family-advice-budget{width:100%;min-height:44px;border:1px solid #cfe0c8;border-radius:11px;background:#f0f8e9;color:#276a3c;font-size:13px;font-weight:800;text-align:left;padding:11px 13px;cursor:pointer}
+.family-optional-check{padding-bottom:26px}
+.family-check-header{display:flex;gap:12px;align-items:center;margin-bottom:20px}
+.family-check-header-icon{font-size:37px;background:#eee3fa;border-radius:14px;padding:11px}
+.family-check-header h1{font-size:29px;line-height:1.2;margin:3px 0 7px;color:#4d2b6b}
+.family-check-header p:not(.eyebrow){color:#695a6c;font-size:13px;line-height:1.4;margin:0}
+.family-check-counter{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 14px;border:1px solid #e7d8f4;border-radius:12px;background:#f8f2fe;color:#5c387b;margin-bottom:13px}
+.family-check-counter strong{font-size:22px}
+.family-check-counter span{font-size:12px;font-weight:700;text-align:right}
+.family-checklist{display:flex;flex-direction:column;gap:10px}
+.family-checklist-item{display:flex;align-items:center;gap:11px;min-height:75px;border:2px solid #e2d9e8;border-radius:14px;padding:11px 13px;background:white;cursor:pointer;transition:background .15s,border-color .15s}
+.family-checklist-item:focus-within{outline:2px solid #6f4a91;outline-offset:2px}
+.family-checklist-item input{width:24px;height:24px;flex-shrink:0;accent-color:#287c50;cursor:pointer}
+.family-checklist-icon{font-size:25px;flex-shrink:0}
+.family-checklist-item strong{flex:1;font-size:15px;line-height:1.3}
+.family-checklist-tick{color:#a48caa;font-size:24px;font-weight:900}
+.family-checklist-done{background:#f1faf3;border-color:#94d0a6}
+.family-checklist-done .family-checklist-tick{color:#237a46}
+.family-check-explanation{display:flex;gap:9px;background:#f8f6f9;padding:12px 14px;border-radius:12px;margin:17px 0 10px}
+.family-check-explanation>span{font-size:19px}
+.family-check-explanation p{font-size:12px;line-height:1.5;color:#6b616c;margin:0}
+.family-check-skip{font-size:13px;line-height:1.5;font-weight:700;color:#277a45;margin:10px 0 18px}
+@media(min-width:561px){.family-active-hero{margin-left:19px;margin-right:19px}.family-cart-group{padding:10px}.family-check-header h1{font-size:27px}}
+@media(max-width:420px){.family-active-head h2{font-size:16px}.family-active-discount{font-size:17px;min-width:58px}.family-active-stats>div{padding:8px;gap:5px}.family-active-stats small{font-size:10px}.family-advice-photo{width:51px;height:51px}.family-advice-add{min-width:63px;font-size:11px;padding:8px}.family-checklist-item{padding:10px;gap:8px}.family-checklist-item strong{font-size:13px}}
