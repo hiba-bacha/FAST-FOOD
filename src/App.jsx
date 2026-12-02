@@ -489,7 +489,6 @@ const COPY = {
     paySub: 'Choisissez votre moyen de paiement.',
     paymentMethods: [
       { id: 'contactless', icon: '💳', label: 'Carte bancaire sans contact' },
-      { id: 'card', icon: '🔢', label: 'Carte bancaire avec code' },
       { id: 'cash', icon: '💶', label: 'Espèces au comptoir' },
     ],
     amountDue: 'À régler',
@@ -615,7 +614,6 @@ const COPY = {
     paySub: 'Select your payment method.',
     paymentMethods: [
       { id: 'contactless', icon: '💳', label: 'Contactless card' },
-      { id: 'card', icon: '🔢', label: 'Card with PIN' },
       { id: 'cash', icon: '💶', label: 'Cash at counter' },
     ],
     amountDue: 'Amount due',
@@ -741,7 +739,6 @@ const COPY = {
     paySub: 'Elige tu método de pago.',
     paymentMethods: [
       { id: 'contactless', icon: '💳', label: 'Tarjeta sin contacto' },
-      { id: 'card', icon: '🔢', label: 'Tarjeta con PIN' },
       { id: 'cash', icon: '💶', label: 'Efectivo en mostrador' },
     ],
     amountDue: 'A pagar',
@@ -946,7 +943,9 @@ export default function App() {
   const [accountHistory, setAccountHistory] = useState([]);
   const [scanError, setScanError] = useState('');
   const [family, setFamily] = useState(false);
-  const [familyChecklist, setFamilyChecklist] = useState({ napkins: false, straws: false, sauces: false });
+  const [familyChecklist, setFamilyChecklist] = useState({ napkins: false, straws: false });
+  const [familySauce, setFamilySauce] = useState('');
+  const [saucePickerOpen, setSaucePickerOpen] = useState(false);
   const [offerSeen, setOfferSeen] = useState(false);
   const [offerOpen, setOfferOpen] = useState(false);
   const [proposalQty, setProposalQty] = useState(null);
@@ -971,9 +970,7 @@ export default function App() {
   const familyChecklistItems = [
     { id: 'napkins', icon: '🧻', label: ft.checkNapkins },
     { id: 'straws', icon: '🥤', label: ft.checkStraws },
-    { id: 'sauces', icon: '🥣', label: ft.checkSauces },
   ];
-  const checkedFamilyCount = familyChecklistItems.filter(entry => familyChecklist[entry.id]).length;
   const discount = familyModeActive ? rounded(menusSubtotal * 0.15) : 0;
   const total = rounded(menusSubtotal + extrasSubtotal - discount);
 
@@ -1211,7 +1208,9 @@ export default function App() {
     setAccountHistory([]);
     setScanError('');
     setFamily(false);
-    setFamilyChecklist({ napkins: false, straws: false, sauces: false });
+    setFamilyChecklist({ napkins: false, straws: false });
+    setFamilySauce('');
+    setSaucePickerOpen(false);
     setOfferSeen(false);
     setOfferOpen(false);
     setProposalQty(null);
@@ -1854,12 +1853,7 @@ export default function App() {
               <div>
                 <p className="eyebrow">{ft.badge}</p>
                 <h1>{ft.optionalCheckTitle}</h1>
-                <p>{ft.optionalCheckSub}</p>
               </div>
-            </div>
-            <div className="family-check-counter">
-              <strong>{checkedFamilyCount} / {familyChecklistItems.length}</strong>
-              <span>{ft.optionalCheckProgress}</span>
             </div>
             <div className="family-checklist" role="group" aria-label={ft.optionalCheckTitle}>
               {familyChecklistItems.map(entry => (
@@ -1874,12 +1868,42 @@ export default function App() {
                   <span className="family-checklist-tick" aria-hidden="true">{familyChecklist[entry.id] ? '✓' : '○'}</span>
                 </label>
               ))}
+              <div className="family-sauce-choice">
+                <button
+                  type="button"
+                  className={'family-checklist-item family-sauce-toggle' + (familySauce ? ' family-checklist-done' : '')}
+                  aria-expanded={saucePickerOpen}
+                  aria-controls="family-sauce-options"
+                  onClick={() => setSaucePickerOpen(open => !open)}
+                >
+                  <span className="family-checklist-icon" aria-hidden="true">🥣</span>
+                  <span className="family-sauce-title"><strong>{ft.checkSauces}</strong>
+                    {familySauce && <small>{optText(familySauce, lang)}</small>}
+                  </span>
+                  <span className="family-checklist-tick" aria-hidden="true">{familySauce ? '✓' : '⌄'}</span>
+                </button>
+                {saucePickerOpen && (
+                  <div className="family-sauce-options" id="family-sauce-options" role="group" aria-label={ft.sauceChoose}>
+                    {['Ketchup', 'Mayonnaise', 'Barbecue'].map(choice => (
+                      <button
+                        type="button"
+                        key={choice}
+                        className={'family-sauce-option' + (familySauce === choice ? ' selected' : '')}
+                        aria-pressed={familySauce === choice}
+                        onClick={() => { setFamilySauce(choice); setSaucePickerOpen(false); }}
+                      >
+                        {familySauce === choice ? '✓ ' : ''}{optText(choice, lang)}
+                      </button>
+                    ))}
+                    {familySauce && (
+                      <button type="button" className="family-sauce-clear" onClick={() => { setFamilySauce(''); setSaucePickerOpen(false); }}>
+                        {ft.sauceNone}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
-            <div className="family-check-explanation">
-              <span aria-hidden="true">💡</span>
-              <p>{ft.optionalCheckInfo}</p>
-            </div>
-            <p className="family-check-skip">{ft.optionalCheckSkip}</p>
             {hasMissingRequired && <div className="required-menus-warning" role="alert">
               <strong>⚠️ {ft.missingRequiredCheck}</strong>
               <button type="button" className="secondary" onClick={() => setPage('cart')}>{ft.checkBack}</button>
@@ -1911,11 +1935,10 @@ export default function App() {
             </div>
             <div className="summary">
               {discount > 0 && <div className="saved"><span>{ft.familyDiscount}</span><b>−{MONEY(discount, lang)}</b></div>}
+              {familyModeActive && familySauce && <div className="family-sauce-recap"><span>🥣 {ft.checkSauces}</span><b>{optText(familySauce, lang)}</b></div>}
               <div className="total"><strong>{t.amountDue}</strong><strong>{MONEY(total, lang)}</strong></div>
             </div>
-            {cheaperCounts && <button type="button" className="family-payment-savings" onClick={() => setPage('cart')}>{ft.paymentSavings}</button>}
             <button className="back-link" onClick={() => setPage('cart')}>{t.backCart}</button>
-            <p className="fineprint">{t.simNote}</p>
           </main>
         )}
 
@@ -1927,6 +1950,7 @@ export default function App() {
             <div className="confirmation">
               {t.orderNoPrefix}{paymentMethod === 'cash' ? 'ESP' : 'CB'}{orderNumber}<br />
               <span>{diningLabel} · {selectedPayment.icon} {selectedPayment.label}</span><br />
+              {familyModeActive && familySauce && <><span>🥣 {ft.checkSauces} : {optText(familySauce, lang)}</span><br /></>}
               <strong>{t.preparing}</strong>
             </div>
             <button className="primary" onClick={() => resetOrder(true)}>{t.newOrder}</button>
