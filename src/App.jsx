@@ -1876,7 +1876,9 @@ export default function App() {
                   aria-controls="family-sauce-options"
                   onClick={() => setSaucePickerOpen(open => !open)}
                 >
-                  <span className="family-checklist-icon" aria-hidden="true">🥣</span>
+                  <span className="family-checklist-icon family-sauce-icon" aria-hidden="true">
+                    {familySauce ? <FoodPicture value={familySauce} className="family-sauce-selected-photo" /> : '🥣'}
+                  </span>
                   <span className="family-sauce-title"><strong>{ft.checkSauces}</strong>
                     {familySauce && <small>{optText(familySauce, lang)}</small>}
                   </span>
@@ -1892,7 +1894,9 @@ export default function App() {
                         aria-pressed={familySauce === choice}
                         onClick={() => { setFamilySauce(choice); setSaucePickerOpen(false); }}
                       >
-                        {familySauce === choice ? '✓ ' : ''}{optText(choice, lang)}
+                        <FoodPicture value={choice} className="family-sauce-photo" />
+                        <span className="family-sauce-option-label">{optText(choice, lang)}</span>
+                        {familySauce === choice && <span className="family-sauce-selected-mark" aria-hidden="true">✓</span>}
                       </button>
                     ))}
                     {familySauce && (
