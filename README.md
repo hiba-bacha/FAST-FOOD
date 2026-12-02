@@ -56,10 +56,11 @@ La branche `integration-ihm-famille` part de l'interface `ihm-standard` et y ajo
 | Préférences mémorisées | ❌ | ✅ |
 | Commande habituelle proposée | ❌ | ✅ |
 | Affichage des points de fidélité | ❌ | ✅ |
+| Paiement total ou partiel avec des points | ❌ | ✅ |
 
 Après avoir scanné la carte de Camille, le catalogue propose une **commande habituelle d'exemple (Classic Beef + Enfant Nuggets)** avec les choix déjà personnalisés. Le client peut la reprendre en un clic et modifier le panier ; l'offre de −15 % ne se déclenche qu'une fois les menus ajoutés, pas au scan. Avec une carte, les choix sont **enregistrés au moment de la confirmation de commande**, puis réutilisés lors d'un prochain scan du même compte.
 
-Pour la démonstration, l'historique est conservé dans **localStorage sur le navigateur de la borne**. Il est séparé par compte, ne se synchronise **pas entre les appareils**, et les historiques de Camille et Mathis sont fictifs. Sans carte, rien n'est mémorisé. Les points de fidélité affichés restent ceux des comptes de démonstration ; ils ne changent pas après un achat.
+Pour la démonstration, l'historique est conservé dans **localStorage sur le navigateur de la borne**. Il est séparé par compte, ne se synchronise **pas entre les appareils**, et les historiques de Camille et Mathis sont fictifs. Sans carte, rien n'est mémorisé. **Les points peuvent désormais servir au paiement** : 100 points = 1 € (taux fictif pour le cours), après la réduction Famille éventuelle. Le client active « Utiliser mes points » pour déduire le maximum disponible, puis règle le reste par carte sans contact ou en espèces. Si les points couvrent tout, aucun autre moyen de paiement n'est demandé. **Le débit des points a lieu à la confirmation seulement**. Le nouveau solde est conservé par compte dans le localStorage de la borne, y compris au prochain scan sur le même navigateur. Aucun point supplémentaire n'est gagné à l'achat dans cette version. Le QR de démonstration sur téléphone affiche son solde initial fictif et ne se synchronise pas avec la borne.
 
 ### Démonstration du vrai scan sur deux appareils
 
@@ -88,4 +89,4 @@ npm run build
 
 ### Écran de paiement simplifié
 
-La borne propose uniquement **carte sans contact** ou **espèces au comptoir**. La comparaison de commandes moins chères se fait dans le panier, jamais sur l'écran de paiement. La longue mention « prototype étudiant » n'est plus affichée sur l'écran, mais les paiements restent simulés.
+La borne propose **l'utilisation facultative des points fidélité** pour les clients ayant scanné une carte, puis **carte sans contact** ou **espèces au comptoir** pour régler le reste. La comparaison de commandes moins chères se fait dans le panier, jamais sur l'écran de paiement. La longue mention « prototype étudiant » n'est plus affichée sur l'écran, mais les paiements restent simulés.
