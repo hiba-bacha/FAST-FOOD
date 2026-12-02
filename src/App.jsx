@@ -1687,7 +1687,20 @@ export default function App() {
                 <button className="secondary" onClick={() => setPage('catalogue')}>{t.emptyCta}</button>
               </div>
             )}
-            {items.map((item, index) => {
+            {(familyModeActive ? ['adult', 'child'] : ['all']).map(group => {
+              const groupItems = group === 'all' ? items : items.filter(item => menuOf(item.menuId)?.kind === group);
+              if (!groupItems.length) return null;
+              const groupCount = groupItems.reduce((sum, item) => sum + (item.qty || 1), 0);
+              return (
+                <section key={group} className={familyModeActive ? 'family-cart-group' : 'regular-cart-group'}>
+                  {familyModeActive && (
+                    <div className="family-cart-group-head">
+                      <span aria-hidden="true">{group === 'adult' ? '🍔' : '🧒'}</span>
+                      <h2>{group === 'adult' ? ft.familyAdults : ft.familyChildren}</h2>
+                      <strong>{groupCount}</strong>
+                    </div>
+                  )}
+                  {groupItems.map((item, index) => {
               const menu = menuOf(item.menuId);
               const qty = item.qty || 1;
               const sideOrProtein =
@@ -1736,8 +1749,17 @@ export default function App() {
                   </div>
                 </article>
               );
+                  })}
+                </section>
+              );
             })}
 
+            {familyModeActive && extraEntries.length > 0 && (
+              <div className="family-cart-group-head family-cart-extra-head">
+                <span aria-hidden="true">🍟</span><h2>{ft.familyExtras}</h2>
+                <strong>{extraCount}</strong>
+              </div>
+            )}
             {extraEntries.map(ex => (
               <article className="cart-row" key={ex.id}>
                 <FoodPicture value={ex.image} className="cart-photo" />
@@ -1766,7 +1788,9 @@ export default function App() {
               </article>
             ))}
 
-            {cartCount > 0 && suggestedExtra && (
+            {familyModeActive && renderFamilyRecommendations()}
+
+            {cartCount > 0 && suggestedExtra && !familyModeActive && (
               <div className="upsell-row">
                 <FoodPicture value={suggestedExtra.image} className="cart-photo" />
                 <div className="cart-info">
@@ -1814,7 +1838,7 @@ export default function App() {
               })}
             </section>}
             {family && !eligible && <div className="notice warning">{ft.familyWarning}</div>}
-            {cheaperCounts && <section className="family-savings-card">
+            {cheaperCounts && !familyModeActive && <section className="family-savings-card">
               <h2>{ft.savingsTitle}</h2>
               <p>{ft.savingsIntro}</p>
               <button type="button" className="primary" onClick={openCheaperProposal}>{ft.savingsBtn}</button>
@@ -1824,42 +1848,43 @@ export default function App() {
         )}
 
         {page === 'check' && (
-          <main className="content smart-check review-page">
-            <div className="review-heading">
-              <span className="review-heading-icon">📋</span>
-              <div><h1>{ft.checkTitle}</h1><p>{ft.checkIntro}</p></div>
+          <main className="content family-optional-check">
+            <div className="family-check-header">
+              <span className="family-check-header-icon" aria-hidden="true">📋</span>
+              <div>
+                <p className="eyebrow">{ft.badge}</p>
+                <h1>{ft.optionalCheckTitle}</h1>
+                <p>{ft.optionalCheckSub}</p>
+              </div>
             </div>
-            <div className="review-progress-label">
-              <strong>{familyMissingCount > 0 ? ft.missing + ' : ' + familyMissingCount : ft.complete}</strong>
-              <span>{familyProgress} %</span>
+            <div className="family-check-counter">
+              <strong>{checkedFamilyCount} / {familyChecklistItems.length}</strong>
+              <span>{ft.optionalCheckProgress}</span>
             </div>
-            <div className="progress-track" role="progressbar" aria-valuenow={familyProgress} aria-valuemin={0} aria-valuemax={100} aria-label={ft.checkTitle}>
-              <div className="progress-fill" style={{width:familyProgress+'%'}} />
+            <div className="family-checklist" role="group" aria-label={ft.optionalCheckTitle}>
+              {familyChecklistItems.map(entry => (
+                <label key={entry.id} className={'family-checklist-item' + (familyChecklist[entry.id] ? ' family-checklist-done' : '')}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(familyChecklist[entry.id])}
+                    onChange={event => setFamilyChecklist(previous => ({ ...previous, [entry.id]: event.target.checked }))}
+                  />
+                  <span className="family-checklist-icon" aria-hidden="true">{entry.icon}</span>
+                  <strong>{entry.label}</strong>
+                  <span className="family-checklist-tick" aria-hidden="true">{familyChecklist[entry.id] ? '✓' : '○'}</span>
+                </label>
+              ))}
             </div>
-            <div className="review-menus">{items.map((item, index) => {
-              const menu = menuOf(item.menuId);
-              const unfinished = missingFields(item);
-              const done = fieldSet(item).filter(field => Boolean(item[field]));
-              return <article key={item.id} className={'review-menu-card'+(unfinished.length ? ' needs-attention' : '')}>
-                <div className="review-menu-title">
-                  <FoodPicture value={menu.image} className="review-menu-image" />
-                  <div><h2>{menu.names[lang]}{(item.qty || 1)>1 ? ' × '+item.qty : ''}</h2><p>{t.customEyebrow}{index+1}</p></div>
-                </div>
-                {unfinished.map(field => <button key={field} type="button" className="review-alert" onClick={() => editMenu(item.id, 'check')}>
-                  <span className="review-alert-icon">!</span>
-                  <span>{t.fieldNames[field] || field} · {ft.missing}</span>
-                  <span className="review-chevron">›</span>
-                </button>)}
-                {done.map(field => <div key={field} className="review-complete">
-                  <span className="review-complete-icon">✓</span>
-                  <span>{t.fieldNames[field] || field} : {optText(item[field], lang)}</span>
-                </div>)}
-                {!unfinished.length && <div className="review-menu-good">{ft.complete}</div>}
-                {unfinished.length > 0 && <button type="button" className="family-fix-button" onClick={() => editMenu(item.id, 'check')}>{ft.edit}</button>}
-              </article>;
-            })}</div>
-            {familyMissingCount > 0 && <p className="check-optional-note" role="alert">⚠️ {ft.checkHint}</p>}
-            <button className="back-link" onClick={() => setPage('cart')}>{ft.checkBack}</button>
+            <div className="family-check-explanation">
+              <span aria-hidden="true">💡</span>
+              <p>{ft.optionalCheckInfo}</p>
+            </div>
+            <p className="family-check-skip">{ft.optionalCheckSkip}</p>
+            {hasMissingRequired && <div className="required-menus-warning" role="alert">
+              <strong>⚠️ {ft.missingRequiredCheck}</strong>
+              <button type="button" className="secondary" onClick={() => setPage('cart')}>{ft.checkBack}</button>
+            </div>}
+            <button type="button" className="back-link" onClick={() => setPage('cart')}>{ft.checkBack}</button>
           </main>
         )}
 
