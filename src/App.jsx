@@ -1741,7 +1741,7 @@ export default function App() {
                 </div>;
               })}
             </section>}
-            {family && !eligible && <div className="notice warning">{ft.familyWarning}</div>
+            {family && !eligible && <div className="notice warning">{ft.familyWarning}</div>}
             {cheaperCounts && <section className="family-savings-card">
               <h2>{ft.savingsTitle}</h2>
               <p>{ft.savingsIntro}</p>
