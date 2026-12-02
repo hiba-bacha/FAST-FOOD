@@ -41,8 +41,8 @@ La branche `integration-ihm-famille` part de l'interface `ihm-standard` et y ajo
 3. On conserve les menus bœuf, poulet, veggie, enfants, les produits à la carte, le choix sur place/à emporter et les langues FR/EN/ES de l'IHM standard.
 4. Si le panier contient **un menu adulte et un menu enfant**, la borne propose une seule fois le Mode Famille facultatif.
 5. Le client qui l'accepte bénéficie de **−15 % sur les menus** (les produits à la carte ne sont pas remisés). La remise s'adapte lorsque les quantités changent.
-6. Le bouton **« Rien oublier ! »** vérifie les choix de chaque menu. **Tous les champs obligatoires doivent être renseignés** avant de terminer un menu ou de passer au paiement.
-7. Le panier suggère des **menus moins chers sans demander de budget** lorsqu'un remplacement existe ; on peut comparer les deux commandes, ajuster les quantités et choisir la nouvelle commande. Après le remplacement, les nouveaux menus doivent être personnalisés avant paiement.
+6. **Tous les champs obligatoires sont vérifiés dès la personnalisation.** Après l'activation du Mode Famille, **« Rien oublier ! »** devient un **pense-bête facultatif** pour les serviettes, les pailles et les sauces supplémentaires. Ces cases ne sont pas des articles commandés en cuisine, ne modifient pas le prix et peuvent rester décochées.
+7. Le **Mode Famille** présente un **bandeau mauve et vert** qui affiche le nombre de menus adultes/enfants et la réduction. Le panier sépare clairement les **menus adultes** des **menus enfants**. Des recommandations adaptées sont proposées à partir des produits réels du catalogue : **potatoes à partager (3,50 €)**, **glace vanille (2,90 €)** et **alternative moins chère** lorsqu'un remplacement existe. On peut comparer les deux commandes, ajuster les quantités et choisir la nouvelle commande. Après le remplacement, les nouveaux menus doivent être personnalisés avant paiement.
 8. Le paiement est une simulation. L'interface reste compacte, au format d'une borne verticale.
 
 ### Fonctions fidélité : avec carte / sans carte
@@ -51,7 +51,7 @@ La branche `integration-ihm-famille` part de l'interface `ihm-standard` et y ajo
 | --- | :---: | :---: |
 | Mode Famille détecté selon les menus | ✅ | ✅ |
 | Réduction de 15 % sur les menus si l'offre est acceptée | ✅ | ✅ |
-| « Rien oublier ! » après activation du Mode Famille | ✅ | ✅ |
+| « Rien oublier ! » (pense-bête facultatif) après activation du Mode Famille | ✅ | ✅ |
 | Reconnaissance du client | ❌ | ✅ |
 | Préférences mémorisées | ❌ | ✅ |
 | Commande habituelle proposée | ❌ | ✅ |
