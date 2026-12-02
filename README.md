@@ -10,7 +10,7 @@ Prototype React/Vite d'une borne tactile réunissant l'IHM standard et le Mode F
   - **Rayons par ordre naturel du repas** : *Menus Bœuf* (*Classic Beef*, *Double Cheese*, *Bacon BBQ*), *Menus Poulet* (*Crispy Chicken*, *Chicken Classic*, *Box Nuggets*), *Salades & Veggie* (*Menu Veggie*, *Salade Fraîcheur*), *Menus Enfants* (*Enfant Burger*, *Enfant Nuggets*) et *À la carte* (*Classic Beef*, *Double Cheese*, *Crispy Chicken*, *Burger Veggie*, *Boîte de 6 Nuggets*, *Petite Salade Fraîcheur*, *Frites*, *Potatoes*, boissons et desserts).
   - **Personnalisation guidée** : badges `* Obligatoire` / `✓ Choisi`, ingrédients retirables et bouton *← Annuler ce menu*. Le bouton *Terminer* est désactivé tant que des champs obligatoires manquent.
 - **Panier & upselling** : récapitulatif par menu avec boutons `−` / `+` pour dupliquer un menu déjà personnalisé, *Modifier* / *Retirer*, modale de confirmation sur **Annuler**, et suggestion de dessert supplémentaire (*Glace vanille* / *Cookie aux pépites*).
-- **Paiement & ticket dynamique** : choix entre *Carte bancaire sans contact*, *Carte bancaire avec code* et *Espèces au comptoir*, puis ticket avec préfixe selon le mode (`CB100` par carte, `ESP100` en espèces).
+- **Paiement & ticket dynamique** : choix entre *Carte bancaire sans contact* et *Espèces au comptoir*, puis ticket avec préfixe selon le mode (`CB100` par carte, `ESP100` en espèces).
 
 ## Lancement
 
