@@ -14,3 +14,8 @@ body{margin:0;background:#f7eeee;color:#292227;font-family:'DM Sans',sans-serif}
 
 .card-demo-points{background:#edf8ef;border:1px solid #c9e6d0;color:#23663e;border-radius:13px;padding:12px 16px;font-size:15px;font-weight:700;width:100%}
 .card-demo-points strong{font-size:20px}
+
+.card-demo-switch{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;width:min(100%,390px)}
+.card-demo-switch a{flex:1;min-width:145px;border:1px solid #e6cdc7;background:white;color:#7a434a;text-decoration:none;text-align:center;border-radius:12px;padding:13px 10px;font-size:13px;font-weight:800}
+.card-demo-switch a.active{background:#b71932;border-color:#b71932;color:white}
+.card-demo-switch a:focus-visible{outline:3px solid #8e4653;outline-offset:3px}
