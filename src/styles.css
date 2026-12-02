@@ -594,3 +594,18 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Outfit,'DM Sans',sans-serif}
 .family-check-skip{font-size:13px;line-height:1.5;font-weight:700;color:#277a45;margin:10px 0 18px}
 @media(min-width:561px){.family-active-hero{margin-left:19px;margin-right:19px}.family-cart-group{padding:10px}.family-check-header h1{font-size:27px}}
 @media(max-width:420px){.family-active-head h2{font-size:16px}.family-active-discount{font-size:17px;min-width:58px}.family-active-stats>div{padding:8px;gap:5px}.family-active-stats small{font-size:10px}.family-advice-photo{width:51px;height:51px}.family-advice-add{min-width:63px;font-size:11px;padding:8px}.family-checklist-item{padding:10px;gap:8px}.family-checklist-item strong{font-size:13px}}
+
+/* Sélection tactile d'une sauce supplémentaire — écran Famille épuré */
+.family-sauce-choice{display:flex;flex-direction:column;gap:8px}
+.family-sauce-toggle{width:100%;font:inherit;text-align:left;cursor:pointer}
+.family-sauce-title{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.family-sauce-title strong{font-size:15px;line-height:1.35}
+.family-sauce-title small{font-size:12px;color:#267b4a;font-weight:700}
+.family-sauce-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:12px;border:1px solid #ded0e9;border-radius:13px;background:#faf6ff}
+.family-sauce-option,.family-sauce-clear{min-height:44px;padding:10px 8px;border:1px solid #dac9e5;background:white;border-radius:11px;color:#512f67;font-weight:750;font-size:13px;cursor:pointer}
+.family-sauce-option.selected{background:#e8f7ed;color:#206740;border-color:#86c9a1}
+.family-sauce-clear{grid-column:1/-1;color:#755e7c;background:#f9f6fc}
+.family-sauce-toggle:focus-visible,.family-sauce-option:focus-visible,.family-sauce-clear:focus-visible{outline:3px solid #9669bb;outline-offset:3px}
+.family-sauce-recap{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:13px;padding:9px 0}
+.family-sauce-recap b{color:#267b4a;text-align:right}
+@media(max-width:420px){.family-sauce-title strong{font-size:13px}.family-sauce-options{padding:9px;gap:7px}.family-sauce-option,.family-sauce-clear{font-size:12px}}
