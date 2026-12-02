@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FAMILLE, DEMO_ACCOUNT, accountFromQR, eligibleFamily, cheaperMenuCounts, rounded, requiredMenuFields, missingMenuFields, incompleteMenus } from './famille/famille.js';
+import { FAMILLE, DEMO_ACCOUNT, DEMO_ACCOUNT_AMIR, accountFromQR, eligibleFamily, cheaperMenuCounts, rounded, requiredMenuFields, missingMenuFields, incompleteMenus } from './famille/famille.js';
 import ScannerQr from './famille/ScannerQr.jsx';
 import { cleanOrder, favoriteOptions, habitualOrder, readLoyaltyHistory, rememberLoyaltyOrder } from './famille/fideliteHistorique.js';
 import { calculatePointsPayment, eligiblePoints, loadPoints, savePoints, nouveauSoldePoints, pointsGagnes } from './famille/fidelitePoints.js';
@@ -1562,6 +1562,7 @@ export default function App() {
             <ScannerQr onLecture={onScan} />
             {scanError && <p className="family-scan-error" role="alert">{scanError}</p>}
             <button className="secondary" onClick={() => loginWithAccount(DEMO_ACCOUNT)}>{ft.scanDemo}</button>
+            <button className="secondary" onClick={() => loginWithAccount(DEMO_ACCOUNT_AMIR)}>{ft.scanAmirDemo}</button>
             <button className="back-link" onClick={() => {setAccount(null);setAccountHistory([]);setPage('dining');}}>{ft.scanBack}</button>
           </main>
         )}
