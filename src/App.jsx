@@ -1940,7 +1940,40 @@ export default function App() {
             <p className="eyebrow">{t.payEyebrow}</p>
             <h1>{t.payTitle}</h1>
             <p>{t.paySub}</p>
-            <div className="payment-list" role="radiogroup" aria-label={t.payTitle}>
+            {account && (
+              <section className="points-pay" aria-label={ft.pointsPayTitle}>
+                <div className="points-pay-title">
+                  <span className="points-pay-icon" aria-hidden="true">⭐</span>
+                  <div><h2>{ft.pointsPayTitle}</h2><p>{ft.pointsPayRate}</p></div>
+                </div>
+                <div className="points-pay-balance">
+                  <span>{ft.pointsPayAvailable}</span>
+                  <strong>{account.points.toLocaleString(lang === 'fr' ? 'fr-FR' : lang === 'es' ? 'es-ES' : 'en-IE')} ⭐</strong>
+                </div>
+                <button
+                  type="button"
+                  className={'points-pay-toggle' + (pointsPayment.pointsUsed > 0 ? ' active' : '')}
+                  aria-pressed={pointsPayment.pointsUsed > 0}
+                  disabled={usablePoints === 0}
+                  onClick={() => setPayWithPoints(current => !current)}
+                >
+                  <span>{pointsPayment.pointsUsed > 0 ? '✓ ' + ft.pointsPayDeactivate : ft.pointsPayActivate}</span>
+                  <strong>−{MONEY(usablePoints / 100, lang)}</strong>
+                </button>
+                {pointsPayment.pointsUsed > 0 && (
+                  <div className="points-pay-details">
+                    <span>{ft.pointsPayUsed} : <strong>{pointsPayment.pointsUsed.toLocaleString(lang === 'fr' ? 'fr-FR' : lang === 'es' ? 'es-ES' : 'en-IE')}</strong></span>
+                    <span>{ft.pointsPayAfter} : <strong>{account.points - pointsPayment.pointsUsed}</strong></span>
+                  </div>
+                )}
+              </section>
+            )}
+            {pointsPayment.coveredByPoints ? (
+              <div className="points-fully-paid" role="status">✅ {ft.pointsPayFully}</div>
+            ) : (
+              <>
+                {pointsPayment.pointsUsed > 0 && <p className="points-pay-method-note">{ft.pointsPayMethod}</p>}
+                <div className="payment-list" role="radiogroup" aria-label={t.payTitle}>
               {t.paymentMethods.map(method => (
                 <button
                   key={method.id}
@@ -1955,11 +1988,17 @@ export default function App() {
                   {paymentMethod === method.id && <span className="check">✓</span>}
                 </button>
               ))}
-            </div>
+                </div>
+              </>
+            )}
             <div className="summary">
               {discount > 0 && <div className="saved"><span>{ft.familyDiscount}</span><b>−{MONEY(discount, lang)}</b></div>}
+              {pointsPayment.pointsUsed > 0 && <div className="points-summary-line">
+                <span>⭐ {ft.pointsPayDiscount} ({pointsPayment.pointsUsed} pts)</span>
+                <b>−{MONEY(pointsPayment.redeemedEuros, lang)}</b>
+              </div>}
               {familyModeActive && familySauce && <div className="family-sauce-recap"><span>🥣 {ft.checkSauces}</span><b>{optText(familySauce, lang)}</b></div>}
-              <div className="total"><strong>{t.amountDue}</strong><strong>{MONEY(total, lang)}</strong></div>
+              <div className="total"><strong>{pointsPayment.pointsUsed > 0 ? ft.pointsPayDue : t.amountDue}</strong><strong>{MONEY(pointsPayment.remainingEuros, lang)}</strong></div>
             </div>
             <button className="back-link" onClick={() => setPage('cart')}>{t.backCart}</button>
           </main>
@@ -1969,10 +2008,14 @@ export default function App() {
           <main className="done">
             <div className="done-icon">✓</div>
             <h1>{t.doneTitle}</h1>
-            <p>{paymentMethod === 'cash' ? t.doneSubCash : t.doneSubCard}</p>
+            <p>{lastPointsPayment?.coveredByPoints ? ft.pointsPayDone : paymentMethod === 'cash' ? t.doneSubCash : t.doneSubCard}</p>
             <div className="confirmation">
-              {t.orderNoPrefix}{paymentMethod === 'cash' ? 'ESP' : 'CB'}{orderNumber}<br />
-              <span>{diningLabel} · {selectedPayment.icon} {selectedPayment.label}</span><br />
+              {t.orderNoPrefix}{lastPointsPayment?.coveredByPoints ? 'PTS' : paymentMethod === 'cash' ? 'ESP' : 'CB'}{orderNumber}<br />
+              <span>{diningLabel} · {lastPointsPayment?.coveredByPoints ? '⭐ ' + ft.pointsPayTitle : selectedPayment.icon + ' ' + selectedPayment.label}</span><br />
+              {lastPointsPayment?.pointsUsed > 0 && <>
+                <span>⭐ {ft.pointsPayUsed} : {lastPointsPayment.pointsUsed} (−{MONEY(lastPointsPayment.redeemedEuros, lang)})</span><br />
+                <span>{ft.pointsPayAfter} : {lastPointsPayment.remainingPoints}</span><br />
+              </>}
               {familyModeActive && familySauce && <><span>🥣 {ft.checkSauces} : {optText(familySauce, lang)}</span><br /></>}
               <strong>{t.preparing}</strong>
             </div>
@@ -2001,7 +2044,7 @@ export default function App() {
             )}
             {page === 'payment' && (
               <button className="primary" disabled={hasMissingRequired} onClick={confirmOrder}>
-                {t.footerConfirm}
+                {pointsPayment.coveredByPoints ? ft.pointsPayDone : t.footerConfirm}
               </button>
             )}
           </footer>
