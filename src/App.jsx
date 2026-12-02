@@ -946,6 +946,7 @@ export default function App() {
   const [accountHistory, setAccountHistory] = useState([]);
   const [scanError, setScanError] = useState('');
   const [family, setFamily] = useState(false);
+  const [familyChecklist, setFamilyChecklist] = useState({ napkins: false, straws: false, sauces: false });
   const [offerSeen, setOfferSeen] = useState(false);
   const [offerOpen, setOfferOpen] = useState(false);
   const [proposalQty, setProposalQty] = useState(null);
@@ -964,14 +965,20 @@ export default function App() {
   const menusSubtotal = items.reduce((sum, item) => sum + menuOf(item.menuId).price * (item.qty || 1), 0);
   const extrasSubtotal = ALACARTE.reduce((sum, ex) => sum + ex.price * (extras[ex.id] || 0), 0);
   const eligible = eligibleFamily(items, MENUS);
-  const discount = family && eligible ? rounded(menusSubtotal * 0.15) : 0;
+  const familyModeActive = family && eligible;
+  const adultQty = items.filter(item => menuOf(item.menuId)?.kind === 'adult').reduce((sum, item) => sum + (item.qty || 1), 0);
+  const childQty = items.filter(item => menuOf(item.menuId)?.kind === 'child').reduce((sum, item) => sum + (item.qty || 1), 0);
+  const familyChecklistItems = [
+    { id: 'napkins', icon: '🧻', label: ft.checkNapkins },
+    { id: 'straws', icon: '🥤', label: ft.checkStraws },
+    { id: 'sauces', icon: '🥣', label: ft.checkSauces },
+  ];
+  const checkedFamilyCount = familyChecklistItems.filter(entry => familyChecklist[entry.id]).length;
+  const discount = familyModeActive ? rounded(menusSubtotal * 0.15) : 0;
   const total = rounded(menusSubtotal + extrasSubtotal - discount);
 
-  const familyFieldCount = items.reduce((sum, item) => sum + fieldSet(item).length * (item.qty || 1), 0);
-  const familyMissingCount = items.reduce((sum, item) => sum + missingFields(item).length * (item.qty || 1), 0);
   const unfinishedMenus = incompleteMenus(items);
   const hasMissingRequired = unfinishedMenus.length > 0;
-  const familyProgress = familyFieldCount ? Math.round((familyFieldCount - familyMissingCount) / familyFieldCount * 100) : 100;
 
   const cheaperCounts = items.length ? cheaperMenuCounts(items, MENUS) : null;
   const currentRows = MENUS.map(menu => ({
@@ -1204,6 +1211,7 @@ export default function App() {
     setAccountHistory([]);
     setScanError('');
     setFamily(false);
+    setFamilyChecklist({ napkins: false, straws: false, sauces: false });
     setOfferSeen(false);
     setOfferOpen(false);
     setProposalQty(null);
@@ -1276,6 +1284,52 @@ export default function App() {
           </button>
         </div>
       </article>
+    );
+  }
+
+  function renderFamilyRecommendations() {
+    if (!familyModeActive) return null;
+    return (
+      <section className="family-advice" aria-label={ft.familySuggestions}>
+        <div className="family-advice-heading">
+          <span className="family-advice-symbol" aria-hidden="true">💡</span>
+          <div>
+            <span className="eyebrow">{ft.badge}</span>
+            <h2>{ft.familySuggestions}</h2>
+          </div>
+        </div>
+        {[
+          { id: 'solo-potatoes', purpose: ft.suggestionShare },
+          { id: 'solo-icecream', purpose: ft.suggestionKids },
+        ].map(suggestion => {
+          const product = ALACARTE.find(entry => entry.id === suggestion.id);
+          if (!product) return null;
+          const added = (extras[product.id] || 0) > 0;
+          return (
+            <article key={product.id} className="family-advice-item">
+              <FoodPicture value={product.image} className="family-advice-photo" />
+              <div className="family-advice-info">
+                <small>{suggestion.purpose}</small>
+                <strong>{product.names[lang]}</strong>
+                <span>{MONEY(product.price, lang)}</span>
+              </div>
+              <button
+                type="button"
+                className="family-advice-add"
+                disabled={added}
+                onClick={() => changeExtra(product.id, 1)}
+              >
+                {added ? '✓ ' + ft.suggestionAdded : '+ ' + ft.suggestionAdd}
+              </button>
+            </article>
+          );
+        })}
+        {cheaperCounts && (
+          <button type="button" className="family-advice-budget" onClick={() => { setPage('cart'); openCheaperProposal(); }}>
+            💰 {ft.suggestionCheaper} →
+          </button>
+        )}
+      </section>
     );
   }
 
@@ -1430,6 +1484,23 @@ export default function App() {
           </div>
         )}
 
+        {familyModeActive && ['catalogue', 'custom', 'cart', 'check', 'payment'].includes(page) && (
+          <section className="family-active-hero" aria-label={ft.familyActive}>
+            <div className="family-active-head">
+              <span className="family-active-emoji" aria-hidden="true">👨‍👩‍👧‍👦</span>
+              <div>
+                <span className="family-active-kicker">{ft.badge}</span>
+                <h2>{ft.familyActive}</h2>
+              </div>
+              <strong className="family-active-discount">−15 %</strong>
+            </div>
+            <div className="family-active-stats">
+              <div><span aria-hidden="true">🍔</span><strong>{adultQty}</strong><small>{ft.familyAdults}</small></div>
+              <div><span aria-hidden="true">🧒</span><strong>{childQty}</strong><small>{ft.familyChildren}</small></div>
+            </div>
+          </section>
+        )}
+
         {page === 'welcome' && (
           <main className="welcome">
             <div className="hero-icon">🍔</div>
@@ -1515,6 +1586,7 @@ export default function App() {
                 <small className="loyalty-history-hint">{ft.habitNotice}</small>
               </section>
             )}
+            {renderFamilyRecommendations()}
             <div className="tabs" role="group" aria-label={t.step1Title}>
               {t.tabs.map(([value, label]) => (
                 <button
