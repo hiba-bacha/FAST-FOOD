@@ -1480,6 +1480,34 @@ export default function App() {
               <h1>{t.step1Title}</h1>
               <p>{t.step1Sub}</p>
             </div>
+            {account && habitual.length > 0 && (
+              <section className="loyalty-history-card" aria-label={ft.habitTitle}>
+                <span className="loyalty-history-eyebrow">⭐ {ft.accountVerified}</span>
+                <h2>{ft.habitTitle}</h2>
+                <p>{ft.habitSubtitle}</p>
+                <div className="loyalty-history-list">
+                  {habitual.map((choice, index) => {
+                    const menu = menuOf(choice.menuId);
+                    if (!menu) return null;
+                    return <div key={index} className="loyalty-history-row">
+                      <FoodPicture value={menu.image} className="loyalty-history-photo" />
+                      <div className="loyalty-history-item">
+                        <strong>{menu.names[lang]} ×{choice.qty || 1}</strong>
+                        <small>{[choice.side, choice.sauce, choice.finish].filter(Boolean).map(value => optText(value, lang)).join(' · ')}</small>
+                      </div>
+                    </div>;
+                  })}
+                </div>
+                {favoritePreferences.length > 0 && <p className="loyalty-history-preferences">
+                  <strong>♡ {ft.habitPreferences} :</strong>
+                  <span>{favoritePreferences.map(value => optText(value, lang)).join(' · ')}</span>
+                </p>}
+                <button type="button" className="primary loyalty-history-button" onClick={addHabitualOrder}>
+                  {items.length > 0 ? ft.habitAdd : ft.habitResume}
+                </button>
+                <small className="loyalty-history-hint">{ft.habitNotice}</small>
+              </section>
+            )}
             <div className="tabs" role="group" aria-label={t.step1Title}>
               {t.tabs.map(([value, label]) => (
                 <button
