@@ -522,3 +522,15 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Outfit,'DM Sans',sans-serif}
 .loyalty-history-card .loyalty-history-button{width:100%;min-height:48px;font-size:15px}
 .loyalty-history-hint{font-size:11px;line-height:1.45;color:#7a6a5a;text-align:center}
 @media(min-width:561px){.loyalty-history-card{padding:16px}.loyalty-history-card h2{font-size:20px}}
+
+/* Champs obligatoires : impossible de payer sans compléter les menus */
+.custom-actions .primary:disabled,.footer .primary:disabled{opacity:.5;cursor:not-allowed;filter:grayscale(.25)}
+.custom-missing-hint{border:1px solid #e8a9a9;border-left:5px solid #c91c33;background:#fff3f3;color:#9e1b31;padding:11px 13px;border-radius:10px;font-weight:700;line-height:1.55}
+.required-menus-warning{margin:16px 0;background:#fff5ee;border:1px solid #f0c1ae;border-left:5px solid #c82b36;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.required-menus-warning>strong{font-size:14px;line-height:1.5;color:#a52a35}
+.required-menu-row{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:10px 0;border-top:1px solid #f1d9cb}
+.required-menu-row>div{display:flex;flex:1;min-width:170px;flex-direction:column;gap:5px}
+.required-menu-row b{font-size:14px}
+.required-menu-row small{color:#ae3341;font-size:12px;line-height:1.45}
+.required-menu-row .secondary{font-size:12px;padding:10px 12px;white-space:normal}
+.check-optional-note[role="alert"]{background:#fff3ed;border:1px solid #e9baa7;border-radius:12px;padding:12px;color:#a12b3b;font-weight:750}
