@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { accountFromQR, cheaperMenuCounts, eligibleFamily, rounded } from './famille.js';
+import { accountFromQR, cheaperMenuCounts, eligibleFamily, rounded, requiredMenuFields, missingMenuFields, incompleteMenus } from './famille.js';
 
 const MENUS = [
   { id: 'classic-beef', kind: 'adult', category: 'beef', price: 9.90 },
@@ -53,4 +53,31 @@ test('la remise de 15% porte sur les menus, pas sur les suppléments', () => {
   const menus = 9.90 + 5.90;
   const supplement = 2.50;
   assert.equal(rounded(menus + supplement - rounded(menus * 0.15)), 15.93);
+});
+
+test('un menu Burger, Poulet ou Enfant exige accompagnement, sauce et boisson/dessert', () => {
+  for (const id of ['classic-beef', 'crispy-chicken', 'enfant-nuggets']) {
+    const item = { menuId: id, side: 'Frites classiques', sauce: '', finish: '' };
+    assert.deepEqual(requiredMenuFields(item), ['side', 'sauce', 'finish']);
+    assert.deepEqual(missingMenuFields(item), ['sauce', 'finish']);
+    assert.deepEqual(missingMenuFields({ ...item, sauce: 'Sans sauce', finish: 'Eau' }), []);
+  }
+});
+
+test('la salade oblige le choix de protéine, sauce et boisson/dessert', () => {
+  const item = { menuId: 'salade', protein: '', sauce: 'César', finish: 'Eau' };
+  assert.deepEqual(requiredMenuFields(item), ['protein', 'sauce', 'finish']);
+  assert.deepEqual(missingMenuFields(item), ['protein']);
+  assert.deepEqual(missingMenuFields({ ...item, protein: 'Sans viande' }), []);
+});
+
+test('une commande habituelle incomplète bloque le paiement jusqu’à correction', () => {
+  const rows = [
+    { menuId: 'classic-beef', qty: 1, side: 'Frites classiques', sauce: 'Ketchup', finish: 'Eau' },
+    { menuId: 'enfant-nuggets', qty: 1, side: 'Petites frites', sauce: '', finish: 'Jus de pomme' },
+  ];
+  assert.equal(incompleteMenus(rows).length, 1);
+  assert.equal(incompleteMenus(rows)[0].menuId, 'enfant-nuggets');
+  assert.deepEqual(incompleteMenus(rows.map(item => ({ ...item, sauce: item.sauce || 'Sans sauce' }))), []);
+  assert.deepEqual(incompleteMenus([{ ...rows[1], qty: 0 }]), []);
 });
