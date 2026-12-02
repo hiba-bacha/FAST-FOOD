@@ -2044,7 +2044,7 @@ export default function App() {
             )}
             {page === 'payment' && (
               <button className="primary" disabled={hasMissingRequired} onClick={confirmOrder}>
-                {pointsPayment.coveredByPoints ? ft.pointsPayDone : t.footerConfirm}
+                {pointsPayment.coveredByPoints ? ft.pointsPayConfirm : t.footerConfirm}
               </button>
             )}
           </footer>
