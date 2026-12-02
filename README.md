@@ -45,6 +45,22 @@ La branche `integration-ihm-famille` part de l'interface `ihm-standard` et y ajo
 7. Le panier suggère des **menus moins chers sans demander de budget** lorsqu'un remplacement existe ; on peut comparer les deux commandes, ajuster les quantités et choisir la nouvelle commande.
 8. Le paiement est une simulation. L'interface reste compacte, au format d'une borne verticale.
 
+### Fonctions fidélité : avec carte / sans carte
+
+| Fonctionnalité | Sans carte | Avec carte |
+| --- | :---: | :---: |
+| Mode Famille détecté selon les menus | ✅ | ✅ |
+| Réduction de 15 % sur les menus si l'offre est acceptée | ✅ | ✅ |
+| « Rien oublier ! » après activation du Mode Famille | ✅ | ✅ |
+| Reconnaissance du client | ❌ | ✅ |
+| Préférences mémorisées | ❌ | ✅ |
+| Commande habituelle proposée | ❌ | ✅ |
+| Affichage des points de fidélité | ❌ | ✅ |
+
+Après avoir scanné la carte de Camille, le catalogue propose une **commande habituelle d'exemple (Classic Beef + Enfant Nuggets)** avec les choix déjà personnalisés. Le client peut la reprendre en un clic et modifier le panier ; l'offre de −15 % ne se déclenche qu'une fois les menus ajoutés, pas au scan. Avec une carte, les choix sont **enregistrés au moment de la confirmation de commande**, puis réutilisés lors d'un prochain scan du même compte.
+
+Pour la démonstration, l'historique est conservé dans **localStorage sur le navigateur de la borne**. Il est séparé par compte, ne se synchronise **pas entre les appareils**, et les historiques de Camille et Mathis sont fictifs. Sans carte, rien n'est mémorisé. Les points de fidélité affichés restent ceux des comptes de démonstration ; ils ne changent pas après un achat.
+
 ### Démonstration du vrai scan sur deux appareils
 
 Dans VS Code :
