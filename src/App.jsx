@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FAMILLE, DEMO_ACCOUNT, accountFromQR, eligibleFamily, cheaperMenuCounts, rounded } from './famille/famille.js';
+import { FAMILLE, DEMO_ACCOUNT, accountFromQR, eligibleFamily, cheaperMenuCounts, rounded, requiredMenuFields, missingMenuFields, incompleteMenus } from './famille/famille.js';
 import ScannerQr from './famille/ScannerQr.jsx';
 import { cleanOrder, favoriteOptions, habitualOrder, readLoyaltyHistory, rememberLoyaltyOrder } from './famille/fideliteHistorique.js';
 import './styles.css';
@@ -803,10 +803,8 @@ const drinkChoices = item =>
 const dessertChoices = item =>
   item.menuId.startsWith('enfant-') ? ['Mini glace', 'Compote', 'Yaourt'] : ['Cookie', 'Glace vanille', 'Fruit'];
 
-const fieldSet = item =>
-  item.menuId === 'salade' ? ['protein', 'sauce', 'finish'] : ['side', 'sauce', 'finish'];
-
-const missingFields = item => fieldSet(item).filter(field => !item[field]);
+const fieldSet = requiredMenuFields;
+const missingFields = missingMenuFields;
 
 function FoodPicture({ value, className = '' }) {
   const visual = BITS[value] || { image: value };
@@ -971,6 +969,8 @@ export default function App() {
 
   const familyFieldCount = items.reduce((sum, item) => sum + fieldSet(item).length * (item.qty || 1), 0);
   const familyMissingCount = items.reduce((sum, item) => sum + missingFields(item).length * (item.qty || 1), 0);
+  const unfinishedMenus = incompleteMenus(items);
+  const hasMissingRequired = unfinishedMenus.length > 0;
   const familyProgress = familyFieldCount ? Math.round((familyFieldCount - familyMissingCount) / familyFieldCount * 100) : 100;
 
   const cheaperCounts = items.length ? cheaperMenuCounts(items, MENUS) : null;
@@ -1035,6 +1035,11 @@ export default function App() {
   }
 
   function confirmOrder() {
+    if (hasMissingRequired) {
+      // Défense supplémentaire : aucune commande incomplète ne peut être confirmée.
+      setPage(family && eligible ? 'check' : 'cart');
+      return;
+    }
     if (account && items.length) {
       let storage = null;
       try { storage = window.localStorage; } catch { /* Stockage bloqué. */ }
@@ -1075,7 +1080,8 @@ export default function App() {
     setNextId(newId);
     setProposalQty(null);
     setShowCheaper(false);
-    setPage('payment');
+    // Les menus substitués doivent d'abord être personnalisés.
+    setPage('cart');
   }
 
   function chooseDining(type) {
@@ -1133,6 +1139,7 @@ export default function App() {
   }
 
   function finishEditing() {
+    if (!active || missingFields(active).length > 0) return;
     setEditingId(null);
     setIsNewItem(false);
     setEditBackup(null);
@@ -1585,6 +1592,7 @@ export default function App() {
               <button
                 type="button"
                 className="primary"
+                disabled={activeMissing.length > 0}
                 onClick={finishEditing}
               >
                 {t.finishCustom}
@@ -1720,7 +1728,20 @@ export default function App() {
                 <div className="total"><strong>{t.total}</strong><strong>{MONEY(total, lang)}</strong></div>
               </div>
             )}
-            {family && !eligible && <div className="notice warning">{ft.familyWarning}</div>}
+            {hasMissingRequired && <section className="required-menus-warning" role="status">
+              <strong>⚠️ {ft.missingRequiredCart}</strong>
+              {unfinishedMenus.map((item, index) => {
+                const menu = menuOf(item.menuId);
+                return <div key={item.id} className="required-menu-row">
+                  <div>
+                    <b>{menu.names[lang]}{(item.qty || 1) > 1 ? ' ×' + item.qty : ''}</b>
+                    <small>{missingFields(item).map(field => t.fieldNames[field] || field).join(' · ')}</small>
+                  </div>
+                  <button type="button" className="secondary" onClick={() => editMenu(item.id)}>{ft.missingRequiredAction}</button>
+                </div>;
+              })}
+            </section>}
+            {family && !eligible && <div className="notice warning">{ft.familyWarning}</div>
             {cheaperCounts && <section className="family-savings-card">
               <h2>{ft.savingsTitle}</h2>
               <p>{ft.savingsIntro}</p>
@@ -1765,7 +1786,7 @@ export default function App() {
                 {unfinished.length > 0 && <button type="button" className="family-fix-button" onClick={() => editMenu(item.id, 'check')}>{ft.edit}</button>}
               </article>;
             })}</div>
-            {familyMissingCount > 0 && <p className="check-optional-note">{ft.checkHint}</p>}
+            {familyMissingCount > 0 && <p className="check-optional-note" role="alert">⚠️ {ft.checkHint}</p>}
             <button className="back-link" onClick={() => setPage('cart')}>{ft.checkBack}</button>
           </main>
         )}
@@ -1827,15 +1848,15 @@ export default function App() {
               </button>
             )}
             {page === 'cart' && (
-              <button className="primary" disabled={cartCount === 0} onClick={() => setPage(family && eligible ? 'check' : 'payment')}>
+              <button className="primary" disabled={cartCount === 0 || (hasMissingRequired && !(family && eligible))} onClick={() => setPage(family && eligible ? 'check' : 'payment')}>
                 {family && eligible ? ft.checkTitle + ' →' : t.footerPay}
               </button>
             )}
             {page === 'check' && (
-              <button className="primary" onClick={() => setPage('payment')}>{ft.checkPay}</button>
+              <button className="primary" disabled={hasMissingRequired} onClick={() => !hasMissingRequired && setPage('payment')}>{ft.checkPay}</button>
             )}
             {page === 'payment' && (
-              <button className="primary" onClick={confirmOrder}>
+              <button className="primary" disabled={hasMissingRequired} onClick={confirmOrder}>
                 {t.footerConfirm}
               </button>
             )}
