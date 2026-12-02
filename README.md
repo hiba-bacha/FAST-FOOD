@@ -53,14 +53,27 @@ La branche `integration-ihm-famille` part de l'interface `ihm-standard` et y ajo
 | Réduction de 15 % sur les menus si l'offre est acceptée | ✅ | ✅ |
 | « Rien oublier ! » (pense-bête facultatif) après activation du Mode Famille | ✅ | ✅ |
 | Reconnaissance du client | ❌ | ✅ |
-| Préférences mémorisées | ❌ | ✅ |
-| Commande habituelle proposée | ❌ | ✅ |
+| Préférences mémorisées et choix préremplis | ❌ | ✅ |
+| « Comme la dernière fois » | ❌ | ✅ |
+| Top 3 des menus commandés sur les 10 derniers achats | ❌ | ✅ |
+| Suggestions personnalisées cliquables | ❌ | ✅ |
 | Affichage des points de fidélité | ❌ | ✅ |
 | Paiement total ou partiel avec des points | ❌ | ✅ |
+| Gain de 10 points par euro payé | ❌ | ✅ |
 
-Après avoir scanné la carte de Camille, le catalogue propose une **commande habituelle d'exemple (Classic Beef + Enfant Nuggets)** avec les choix déjà personnalisés. Le client peut la reprendre en un clic et modifier le panier ; l'offre de −15 % ne se déclenche qu'une fois les menus ajoutés, pas au scan. Avec une carte, les choix sont **enregistrés au moment de la confirmation de commande**, puis réutilisés lors d'un prochain scan du même compte.
+### Programme fidélité d'Amir intégré à notre IHM
 
-Pour la démonstration, l'historique est conservé dans **localStorage sur le navigateur de la borne**. Il est séparé par compte, ne se synchronise **pas entre les appareils**, et les historiques de Camille et Mathis sont fictifs. Sans carte, rien n'est mémorisé. **Les points peuvent désormais servir au paiement** : 100 points = 1 € (taux fictif pour le cours), après la réduction Famille éventuelle. Le client active « Utiliser mes points » pour déduire le maximum disponible, puis règle le reste par carte sans contact ou en espèces. Si les points couvrent tout, aucun autre moyen de paiement n'est demandé. **Le débit des points a lieu à la confirmation seulement**. Le nouveau solde est conservé par compte dans le localStorage de la borne, y compris au prochain scan sur le même navigateur. Aucun point supplémentaire n'est gagné à l'achat dans cette version. Le QR de démonstration sur téléphone affiche son solde initial fictif et ne se synchronise pas avec la borne.
+Le module `src/famille/suggestionsAmir.js` est repris de `src/presse/suggestions.js` sur `main` ; `src/famille/comptesAmir.js` conserve les **10 commandes fictives de Mathis** fournies dans `src/data/comptes.js`. Le pont `src/famille/amirBridge.js` convertit les anciens menus `burger`, `salade`, `enfant` en identifiants compatibles avec le catalogue élargi (`classic-beef`, `chicken-classic`, `enfant-nuggets`, etc.). Aucun fichier de `main` n'est modifié.
+
+Après un scan : le catalogue affiche **« Comme la dernière fois »**, le **Top 3 de ses compositions préférées** comptées sur les **10 dernières commandes**, les suggestions cliquables avec leur fréquence (« 6 fois sur 10 commandes »), et les préférences enregistrées. Les menus connus sont préremplis, mais l'obligation de compléter les choix manquants reste active. Les favoris sont remontés dans les rayons sans supprimer les menus standard.
+
+Pour Mathis (`SNK-0042`), le Top 3 de départ est : **Classic Beef (6/10)**, **Chicken Classic (4/10)** et **Salade (1/10)**, d'après les 10 commandes fictives du `main`. Pour Camille (`FAM-0001`), la carte et la commande de démonstration restent disponibles. Les commandes faites ensuite dans cette branche sont mémorisées dans le navigateur, séparément par compte, sans effacer les anciens historiques de Mode Famille ni ceux d'Amir.
+
+Les points suivent désormais **les mêmes règles qu'Amir** : **100 points = 1 €** de remise et **10 points gagnés par euro réellement payé** (après remise Famille, puis déduction des points utilisés). On peut régler tout ou partie de la commande avec ses points. Le débit et le gain n'ont lieu **qu'à la confirmation**. Le nouveau solde est conservé dans le navigateur. Les soldes déjà enregistrés dans le navigateur de `main` peuvent être relus au premier scan, puis cette branche utilise son stockage propre pour éviter de perturber le parcours d'Amir. Sans compte reconnu, aucun point n'est proposé.
+
+Le Mode Famille demeure indépendant du compte : il est proposé **uniquement** après un menu adulte et un menu enfant, les −15 % sont facultatifs, et toutes les autres fonctionnalités (panier adultes/enfants, suggestions à partager, « Rien oublier ! », sauces, personnalisation obligatoire, alternatives économiques, trois langues et paiement simulé) sont conservées.
+
+Pour la démonstration, les comptes et les points sont **fictifs**, enregistrés localement, sans synchronisation entre plusieurs navigateurs ou appareils. Le QR de démonstration affiché sur téléphone montre son solde de départ et ne se synchronise pas automatiquement avec la borne.
 
 ### Démonstration du vrai scan sur deux appareils
 
@@ -89,4 +102,4 @@ npm run build
 
 ### Écran de paiement simplifié
 
-La borne propose **l'utilisation facultative des points fidélité** pour les clients ayant scanné une carte, puis **carte sans contact** ou **espèces au comptoir** pour régler le reste. La comparaison de commandes moins chères se fait dans le panier, jamais sur l'écran de paiement. La longue mention « prototype étudiant » n'est plus affichée sur l'écran, mais les paiements restent simulés.
+La borne propose **l'utilisation facultative des points fidélité** pour les clients ayant scanné une carte, puis **carte sans contact** ou **espèces au comptoir** pour régler le reste. Après confirmation, un récapitulatif indique les points gagnés et le nouveau solde. La comparaison de commandes moins chères se fait dans le panier, jamais sur l'écran de paiement. La longue mention « prototype étudiant » n'est plus affichée sur l'écran, mais les paiements restent simulés.
