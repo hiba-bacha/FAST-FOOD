@@ -4,11 +4,18 @@ import ScannerQr from './famille/ScannerQr.jsx';
 import { cleanOrder, favoriteOptions, habitualOrder, readLoyaltyHistory, rememberLoyaltyOrder } from './famille/fideliteHistorique.js';
 import { calculatePointsPayment, eligiblePoints, loadPoints, savePoints, nouveauSoldePoints, pointsGagnes } from './famille/fidelitePoints.js';
 import { recommandationsAmir, preferencesAmir } from './famille/amirBridge.js';
+import { TEXTES } from './fidelite/textes.js';
+import { PROFILS, detecterProfil, adaptations, pointsCochesDoffice, lireService, memoriserService } from './fidelite/profil.js';
+import { lireCarte } from './fidelite/qr.js';
+import { lireCommandeAppli, effacerCommandeAppli } from './fidelite/commandeAppli.js';
+import CommandePrete from './fidelite/borne/CommandePrete.jsx';
+import EcranExpress from './fidelite/borne/EcranExpress.jsx';
 import './styles.css';
+import './fidelite/fidelite.css';
 
 // Menus triés par rayons comme dans un vrai fastfood :
 // 1. Menus Bœuf -> 2. Menus Poulet -> 3. Salades & Veggie -> 4. Menus Enfants -> 5. À la carte
-const MENUS = [
+export const MENUS = [
   // --- 1. MENUS BŒUF ---
   {
     id: 'classic-beef',
@@ -152,7 +159,7 @@ const MENUS = [
 ];
 
 // --- 5. À LA CARTE (ordre du plateau : Burgers -> Accompagnements -> Boissons -> Desserts) ---
-const ALACARTE = [
+export const ALACARTE = [
   {
     id: 'solo-burger',
     category: 'alacarte',
@@ -348,7 +355,7 @@ const BITS = {
   'Vinaigrette': { sauce: '#987233' }, 'César': { sauce: '#e5d7a8' },
 };
 
-const OPT_LABEL = {
+export const OPT_LABEL = {
   'Bœuf': { fr: 'Bœuf', en: 'Beef', es: 'Carne' },
   'Poulet': { fr: 'Poulet', en: 'Chicken', es: 'Pollo' },
   'Sans viande': { fr: 'Sans viande', en: 'No meat', es: 'Sin carne' },
@@ -381,7 +388,7 @@ const OPT_LABEL = {
   'César': { fr: 'César', en: 'Caesar sauce', es: 'Salsa César' },
 };
 
-const COPY = {
+export const COPY = {
   fr: {
     cartAria: 'Voir mon panier',
     cancelOrder: 'Annuler',
@@ -759,7 +766,7 @@ const COPY = {
   },
 };
 
-const MENU_DEFAULTS = {
+export const MENU_DEFAULTS = {
   'classic-beef': ['Salade', 'Cornichons', 'Fromage'],
   'double-cheese': ['Salade', 'Cornichons', 'Fromage'],
   'bacon-beef': ['Salade', 'Cornichons', 'Fromage'],
@@ -770,16 +777,16 @@ const MENU_DEFAULTS = {
   'enfant-burger': ['Salade', 'Cornichons', 'Fromage'],
 };
 
-const MONEY = (n, lang = 'fr') =>
+export const MONEY = (n, lang = 'fr') =>
   n.toLocaleString(lang === 'fr' ? 'fr-FR' : lang === 'es' ? 'es-ES' : 'en-IE', {
     style: 'currency',
     currency: 'EUR',
   });
 
-const menuOf = id => MENUS.find(menu => menu.id === id);
-const optText = (value, lang) => OPT_LABEL[value]?.[lang] || value;
+export const menuOf = id => MENUS.find(menu => menu.id === id);
+export const optText = (value, lang) => OPT_LABEL[value]?.[lang] || value;
 
-const choices = (item, field) => {
+export const choices = (item, field) => {
   if (field === 'protein') return ['Poulet', 'Bœuf', 'Sans viande'];
   if (field === 'side') {
     return item.menuId.startsWith('enfant-')
@@ -796,16 +803,16 @@ const choices = (item, field) => {
   return [];
 };
 
-const drinkChoices = item =>
+export const drinkChoices = item =>
   item.menuId.startsWith('enfant-') ? ['Eau', 'Jus de pomme', "Jus d'orange"] : ['Eau', 'Coca-Cola', 'Ice Tea'];
 
-const dessertChoices = item =>
+export const dessertChoices = item =>
   item.menuId.startsWith('enfant-') ? ['Mini glace', 'Compote', 'Yaourt'] : ['Cookie', 'Glace vanille', 'Fruit'];
 
 const fieldSet = requiredMenuFields;
 const missingFields = missingMenuFields;
 
-function FoodPicture({ value, className = '' }) {
+export function FoodPicture({ value, className = '' }) {
   const visual = BITS[value] || { image: value };
   if (visual.sauce) {
     return (
@@ -870,7 +877,7 @@ function FoodPicture({ value, className = '' }) {
   );
 }
 
-function PhotoChoice({ options, selected, onSelect, compact = false, lang = 'fr' }) {
+export function PhotoChoice({ options, selected, onSelect, compact = false, lang = 'fr' }) {
   return (
     <div className={'photo-choice-grid' + (compact ? ' compact-choices' : '')}>
       {options.map(value => (
@@ -954,9 +961,14 @@ export default function App() {
   const [offerOpen, setOfferOpen] = useState(false);
   const [proposalQty, setProposalQty] = useState(null);
   const [showCheaper, setShowCheaper] = useState(false);
+  // Partie fidélité : profil reconnu au scan, code de la commande venue de l'appli, retour depuis le paiement.
+  const [profil, setProfil] = useState(PROFILS.STANDARD);
+  const [codeAnticipee, setCodeAnticipee] = useState('');
+  const [retourPaiement, setRetourPaiement] = useState('cart');
 
   const t = COPY[lang];
   const ft = FAMILLE[lang];
+  const fx = TEXTES[lang];
   const habitual = account ? habitualOrder(accountHistory) : [];
   const favoritePreferences = account ? favoriteOptions(accountHistory) : [];
   const recosFidelite = account ? recommandationsAmir(accountHistory) : null;
@@ -1011,22 +1023,36 @@ export default function App() {
 
   useEffect(() => {
     // Carte reconnue ou non, le Mode Famille est proposé UNIQUEMENT après les menus.
-    if (eligible && !family && !offerSeen && (page === 'catalogue' || page === 'cart')) {
+    if (eligible && !family && !offerSeen && (page === 'catalogue' || page === 'cart' || page === 'express')) {
       setOfferSeen(true);
       setOfferOpen(true);
     }
   }, [eligible, family, offerSeen, page]);
 
-  function loginWithAccount(found) {
+  function loginWithAccount(found, commande = null) {
     // Même borne / même navigateur : commandes mémorisées localement pour la démo.
     let storage = null;
     try { storage = window.localStorage; } catch { /* Navigation privée ou stockage bloqué. */ }
-    setAccountHistory(readLoyaltyHistory(found.id, MENUS.map(menu => menu.id), storage));
+    const history = readLoyaltyHistory(found.id, MENUS.map(menu => menu.id), storage);
+    setAccountHistory(history);
     setAccount({ ...found, points: loadPoints(found, storage) });
     setPayWithPoints(false);
     setLastPointsPayment(null);
     setScanError('');
-    setPage('dining');
+    // Reconnaissance du profil (src/fidelite/profil.js) : elle décide du premier écran.
+    const detected = detecterProfil({ compte: found, historique: history, commande });
+    const regles = adaptations(detected.profil);
+    setProfil(detected.profil);
+    if (regles.serviceMemorise) setOrderType(commande?.service || lireService(found.id, storage));
+    if (detected.profil === PROFILS.ANTICIPEE) {
+      const copies = commande.menus.map(cleanPreferredItem).filter(Boolean)
+        .map((menu, index) => ({ ...menu, id: nextId + index }));
+      setItems(copies);
+      setNextId(id => id + copies.length);
+      setExtras({ ...commande.extras });
+      setCodeAnticipee(commande.code || '');
+    }
+    setPage(regles.premierEcran);
   }
 
   const onScan = useCallback(value => {
@@ -1035,9 +1061,43 @@ export default function App() {
       setScanError(FAMILLE[lang].scanError);
       return false;
     }
-    loginWithAccount(found);
+    const carte = lireCarte(value, { menus: MENUS.map(menu => menu.id), extras: ALACARTE.map(ex => ex.id) });
+    loginWithAccount(found, carte?.commande || null);
     return true;
-  }, [lang]);
+  }, [lang, nextId]);
+
+  // Sans caméra (même ordinateur) : on reprend la commande que l'appli a laissée dans ce navigateur.
+  function simulerScanMathis() {
+    let storage = null;
+    try { storage = window.localStorage; } catch { /* stockage bloqué */ }
+    const enAttente = lireCommandeAppli(DEMO_ACCOUNT_AMIR.id, storage);
+    loginWithAccount(DEMO_ACCOUNT_AMIR, enAttente ? {
+      code: enAttente.code, service: enAttente.service, menus: enAttente.menus, extras: enAttente.extras || {},
+    } : null);
+  }
+
+  // Mode express : un menu ajouté en une touche avec les choix habituels du client.
+  // S'il manque un choix obligatoire (menu jamais pris), on ouvre la personnalisation.
+  function ajouterMenuExpress(menuId) {
+    const preferred = preferencesAmir(accountHistory, menuId);
+    const item = cleanPreferredItem({ menuId, qty: 1, ...(preferred || {}) });
+    if (!item) return;
+    if (missingFields(item).length > 0) { newMenu(menuId, 'express'); return; }
+    setItems(old => [...old, { ...item, id: nextId }]);
+    setNextId(n => n + 1);
+  }
+
+  function allerPaiement(depuis) {
+    if (account) setPayWithPoints(pointsCochesDoffice(profil, account.points, total));
+    setRetourPaiement(depuis);
+    setPage('payment');
+  }
+
+  const fidUi = {
+    FoodPicture, MONEY, menuOf, optText,
+    extraOf: id => ALACARTE.find(ex => ex.id === id),
+    serviceLabel: type => (type === 'dine-in' ? `🍽️ ${t.dineIn}` : `🛍️ ${t.takeAway}`),
+  };
 
   function cleanPreferredItem(item) {
     if (!item || !menuOf(item.menuId)) return null;
@@ -1062,7 +1122,7 @@ export default function App() {
     return base;
   }
 
-  function addLoyaltyMenus(menus) {
+  function addLoyaltyMenus(menus, destination = 'cart') {
     if (!account || !menus?.length) return;
     const copies = cleanOrder(menus, menuIds).map(cleanPreferredItem)
       .filter(Boolean).map((menu, index) => ({ ...menu, id: nextId + index }));
@@ -1070,7 +1130,7 @@ export default function App() {
     setItems(old => [...old, ...copies]);
     setNextId(id => id + copies.length);
     // Le scan ne déclenche jamais le Mode Famille : ce sont les menus du panier.
-    setPage('cart');
+    setPage(destination);
   }
 
   function addHabitualOrder() {
@@ -1093,6 +1153,9 @@ export default function App() {
       setAccount(previous => previous ? { ...previous, points: bilan.solde } : null);
       setLastPointsPayment({ ...pointsPayment, remainingPoints: bilan.solde, earnedPoints: bilan.gagnes });
       if (items.length) setAccountHistory(rememberLoyaltyOrder(account.id, items, menuIds, storage));
+      memoriserService(account.id, orderType, storage);
+      // La commande de l'appli est payée : elle ne doit plus revenir au prochain scan.
+      if (profil === PROFILS.ANTICIPEE) effacerCommandeAppli(account.id, storage);
     } else {
       setLastPointsPayment(null);
     }
@@ -1144,7 +1207,7 @@ export default function App() {
     setItems(old => old.map(item => (item.id === id ? { ...item, ...change } : item)));
   }
 
-  function newMenu(menuId) {
+  function newMenu(menuId, retour = 'catalogue') {
     const id = nextId;
     setNextId(n => n + 1);
     // Les choix les plus fréquents sont préremplis uniquement pour un compte reconnu.
@@ -1154,7 +1217,7 @@ export default function App() {
     setEditingId(id);
     setIsNewItem(true);
     setEditBackup(null);
-    setReturnTo('catalogue');
+    setReturnTo(retour);
     setPage('custom');
   }
 
@@ -1254,6 +1317,9 @@ export default function App() {
     setOfferOpen(false);
     setProposalQty(null);
     setShowCheaper(false);
+    setProfil(PROFILS.STANDARD);
+    setCodeAnticipee('');
+    setRetourPaiement('cart');
   }
 
   function handleBrandClick() {
@@ -1562,7 +1628,7 @@ export default function App() {
             <ScannerQr onLecture={onScan} />
             {scanError && <p className="family-scan-error" role="alert">{scanError}</p>}
             <button className="secondary" onClick={() => loginWithAccount(DEMO_ACCOUNT)}>{ft.scanDemo}</button>
-            <button className="secondary" onClick={() => loginWithAccount(DEMO_ACCOUNT_AMIR)}>{ft.scanAmirDemo}</button>
+            <button className="secondary" onClick={simulerScanMathis}>{ft.scanAmirDemo}</button>
             <button className="back-link" onClick={() => {setAccount(null);setAccountHistory([]);setPage('dining');}}>{ft.scanBack}</button>
           </main>
         )}
@@ -1588,6 +1654,21 @@ export default function App() {
             </div>
             <button className="back-link" onClick={() => setPage('welcome')}>{t.backHome}</button>
           </main>
+        )}
+
+        {page === 'ready' && (
+          <CommandePrete lang={lang} t={fx} ui={fidUi} code={codeAnticipee} items={items} extras={extras}
+            service={orderType} total={total} onPay={() => allerPaiement('ready')} onEdit={() => setPage('express')} />
+        )}
+
+        {page === 'express' && (
+          <EcranExpress lang={lang} t={fx} tabs={t.tabs} ui={fidUi} menus={MENUS} alacarte={ALACARTE}
+            top3={top3Fidelite} lastOrder={recosFidelite?.lastOrder || []} popularite={populariteFidelite}
+            items={items} extras={extras} total={total} service={orderType}
+            onAddMenus={menus => addLoyaltyMenus(menus, 'express')} onAddMenu={ajouterMenuExpress}
+            onExtra={changeExtra} onQty={changeMenuQty} onEdit={id => editMenu(id, 'express')}
+            onToggleService={() => setOrderType(type => (type === 'dine-in' ? 'take-away' : 'dine-in'))}
+            onPay={() => allerPaiement('express')} onClassic={() => setPage('catalogue')} />
         )}
 
         {page === 'catalogue' && (
@@ -2047,7 +2128,7 @@ export default function App() {
               <div className="total"><strong>{pointsPayment.pointsUsed > 0 ? ft.pointsPayDue : t.amountDue}</strong><strong>{MONEY(pointsPayment.remainingEuros, lang)}</strong></div>
               {account && <div className="loyalty-earn-preview">⭐ +{pointsGagnes(pointsPayment.remainingEuros)} {ft.pointsEarned}</div>}
             </div>
-            <button className="back-link" onClick={() => setPage('cart')}>{t.backCart}</button>
+            <button className="back-link" onClick={() => setPage(retourPaiement)}>{retourPaiement === 'cart' ? t.backCart : '← ' + fx.myOrder}</button>
           </main>
         )}
 
@@ -2071,7 +2152,7 @@ export default function App() {
           </main>
         )}
 
-        {!['welcome', 'dining', 'done', 'custom', 'scan'].includes(page) && (
+        {!['welcome', 'dining', 'done', 'custom', 'scan', 'ready', 'express'].includes(page) && (
           <footer className={'footer' + (['cart', 'payment'].includes(page) ? ' footer-action-only' : '')}>
             {!['cart', 'payment'].includes(page) && <div>
               <span>{t.footerTotal}</span>
@@ -2083,7 +2164,7 @@ export default function App() {
               </button>
             )}
             {page === 'cart' && (
-              <button className="primary" disabled={cartCount === 0 || (hasMissingRequired && !(family && eligible))} onClick={() => setPage(family && eligible ? 'check' : 'payment')}>
+              <button className="primary" disabled={cartCount === 0 || (hasMissingRequired && !(family && eligible))} onClick={() => { setRetourPaiement('cart'); setPage(family && eligible ? 'check' : 'payment'); }}>
                 {family && eligible ? ft.checkTitle + ' →' : t.footerPay}
               </button>
             )}

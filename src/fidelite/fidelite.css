@@ -1,0 +1,91 @@
+/* Partie fidélité sur la borne : écran « commande prête » et mode express du client pressé.
+   Mêmes couleurs que la borne (rouge #bc1424, crème #fffaf6) pour rester dans la même charte. */
+
+/* ---------- Commande anticipée : vérifier puis payer ---------- */
+.fid-ready{display:flex;flex-direction:column;gap:14px;max-width:760px;margin:0 auto;width:100%}
+.fid-ready h1{font-size:42px;letter-spacing:-.9px}
+.fid-sub{color:#6f656a;font-size:17px}
+.fid-ready-list{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.fid-line{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid #efe5e2;border-radius:18px;padding:12px 18px 12px 12px}
+.fid-line .fid-line-photo{width:92px;height:76px;border-radius:12px}
+.fid-line-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.fid-line-text strong{font-family:Outfit,sans-serif;font-size:20px}
+.fid-line-text small{color:#6f666b;font-size:15px;line-height:1.35}
+.fid-line>b{font-family:Outfit,sans-serif;font-size:20px;white-space:nowrap}
+.fid-ready-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #eee1de;padding-top:16px;margin-top:4px;font-size:18px}
+.fid-ready-foot strong{font-family:Outfit,sans-serif;font-size:30px}
+.fid-ready .fid-pay{font-size:24px;padding:24px;border-radius:18px;margin-top:6px}
+.fid-ready .back-link{align-self:center;margin-top:0}
+
+/* ---------- Mode express (borne verticale) : contenu qui défile, commande fixée en bas ---------- */
+.fid-express{display:flex;flex-direction:column;padding-bottom:230px}
+.fid-col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.fid-title{font-size:29px;letter-spacing:-.5px}
+.fid-h2{font-size:18px;margin-top:4px}
+
+.fid-shortcut{display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:1px solid #eadcd7;border-radius:18px;padding:10px 14px 10px 10px;color:#282228}
+.fid-shortcut.fid-main{background:linear-gradient(125deg,#b71323,#e0463f);border:0;color:#fff;padding:12px 14px 12px 12px;box-shadow:0 8px 22px #bc142433}
+.fid-shortcut .fid-line-photo{width:96px;height:80px;border-radius:14px}
+.fid-shortcut-icon{width:52px;height:52px;display:grid;place-items:center;border-radius:14px;background:#fff2e9;color:#b41426;font-size:26px;font-weight:800;flex-shrink:0}
+.fid-shortcut-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.fid-shortcut-text small{font-size:12px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;opacity:.85}
+.fid-shortcut-text strong{font-family:Outfit,sans-serif;font-size:20px;line-height:1.1}
+.fid-shortcut-text em{font-style:normal;font-size:13px;opacity:.92;line-height:1.3}
+.fid-shortcut>b{font-family:Outfit,sans-serif;font-size:18px;white-space:nowrap;background:#ffffff2e;border-radius:12px;padding:9px 11px;flex-shrink:0}
+.fid-shortcut:not(.fid-main)>b{background:#bc1424;color:#fff}
+
+.fid-suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fid-suggestion{display:flex;flex-direction:column;gap:3px;text-align:left;background:#fff;border:1px solid #eadcd7;border-radius:15px;padding:11px 13px;color:#282228}
+.fid-suggestion strong{font-size:16px;color:#b41426}
+.fid-suggestion span{font-size:13px;color:#5d5359;line-height:1.3}
+.fid-suggestion small{font-size:12px;color:#8a7f84}
+
+/* Rayons sur une seule ligne qui défile : on feuillette sans perdre de place. */
+.fid-tabs{display:flex;gap:8px;overflow-x:auto;margin:6px -19px 0;padding:2px 19px 4px;scrollbar-width:none}
+.fid-tabs::-webkit-scrollbar{display:none}
+.fid-tabs button{background:#fff;border:1px solid #eadfdb;padding:10px 15px;border-radius:40px;font-weight:700;color:#4b4448;font-size:15px;white-space:nowrap;flex-shrink:0}
+.fid-tabs .active{background:#b91525;color:#fff;border-color:#b91525}
+
+.fid-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.fid-tile{position:relative;display:flex;flex-direction:column;gap:5px;text-align:left;background:#fff;border:1px solid #f0e4df;border-radius:15px;padding:7px 7px 9px;color:#282228;min-width:0}
+.fid-tile .fid-tile-photo{height:78px;border-radius:10px}
+.fid-tile strong{font-size:14px;line-height:1.15;min-height:2.3em}
+.fid-tile-price{display:flex;justify-content:space-between;align-items:center;color:#bd0e22;font-weight:800;font-size:14px}
+.fid-tile-price b{background:#bc1424;color:#fff;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-size:18px;flex-shrink:0}
+.fid-tile-small .fid-tile-photo{height:60px}
+.fid-badge{position:absolute;top:11px;left:11px;z-index:1;background:#fff1cc;color:#8a4f00;border-radius:6px;padding:3px 7px;font-size:11px;font-weight:800}
+.fid-tile:active,.fid-shortcut:active,.fid-suggestion:active{transform:scale(.98)}
+
+/* Commande toujours visible : panneau fixé en bas de la borne. */
+.fid-cart{position:fixed;z-index:6;left:50%;bottom:24px;transform:translateX(-50%);width:min(calc(100% - 24px),530px);background:#fff;border:1px solid #e9d8d3;border-radius:20px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 -6px 30px #3a161026}
+.fid-cart-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fid-cart h2{font-size:18px}
+.fid-service{background:#fff8f4;border:1px solid #ecd9d2;border-radius:30px;padding:6px 11px;font-size:13px;color:#42383c}
+.fid-service span{color:#aa1827;font-weight:700}
+.fid-empty{color:#857a7f;font-size:13px;padding:2px 0}
+.fid-cart-lines{display:flex;flex-direction:column;max-height:128px;overflow-y:auto}
+.fid-cart-line{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #f1e8e5;padding:6px 0}
+.fid-cart-line>div:first-child{display:flex;flex-direction:column;gap:1px;min-width:0}
+.fid-cart-line strong{font-size:15px}
+.fid-cart-line small{font-size:12px;color:#73696e;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fid-cart-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.fid-cart-actions>button{width:32px;height:32px;background:#f7efec;border:0;border-radius:10px;font-size:19px;color:#5c5156}
+.fid-cart-actions>button:nth-child(3){background:#bb1425;color:#fff}
+.fid-cart-actions span{min-width:16px;text-align:center;font-weight:800}
+.fid-cart-actions .fid-edit{width:auto;padding:0 10px;font-size:13px;font-weight:700;color:#aa1827;background:#fff2e9}
+.fid-cart-foot{display:flex;align-items:center;gap:12px;border-top:1px solid #eee1de;padding-top:9px}
+.fid-cart-total{display:flex;flex-direction:column;line-height:1.1}
+.fid-cart-total span{font-size:12px;color:#6b6166}
+.fid-cart-total strong{font-family:Outfit,sans-serif;font-size:25px}
+.fid-cart .fid-pay{flex:1;font-size:19px;padding:15px}
+
+@media(max-width:560px){
+  .fid-shortcut .fid-line-photo{width:72px;height:62px}
+  .fid-shortcut-text strong{font-size:17px}
+  .fid-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fid-tabs{margin:6px -17px 0;padding:2px 17px 4px}
+  .fid-ready h1{font-size:32px}
+  .fid-line .fid-line-photo{width:70px;height:60px}
+  .fid-cart{bottom:10px}
+}
+@media(prefers-reduced-motion:reduce){.fid-tile:active,.fid-shortcut:active,.fid-suggestion:active{transform:none}}
