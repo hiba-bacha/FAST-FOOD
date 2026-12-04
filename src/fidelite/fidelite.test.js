@@ -40,6 +40,16 @@ test('un QR abîmé ou étranger est refusé, un menu inconnu est ignoré', () =
   assert.deepEqual(lireCarte(qr, IDS), { compteId: 'SNK-0042', commande: null });
 });
 
+test('QR compact : même commande, beaucoup moins de caractères', () => {
+  const ids = { ...IDS, options: ['Frites classiques', 'Ketchup', 'Coca-Cola', 'Cornichons'] };
+  const commande = { code: 'A042', service: 'take-away', menus: [BURGER, { ...BURGER, qty: 2, sauce: 'Moutarde', removedIngredients: [] }], extras: { 'solo-fries': 1 } };
+  const long = encoderCarte('SNK-0042', commande, IDS);
+  const court = encoderCarte('SNK-0042', commande, ids);
+  assert.ok(court.length < long.length / 2, court);
+  assert.equal(accountFromQR(court).prenom, 'Mathis');
+  assert.deepEqual(lireCarte(court, ids), lireCarte(long, IDS));
+});
+
 test('reconnaissance du profil : sans carte, carte, habitué, commande anticipée', () => {
   const compte = { id: 'SNK-0042' };
   const dix = Array.from({ length: 10 }, () => ({ items: [BURGER] }));

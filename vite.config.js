@@ -9,7 +9,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         borne: resolve(import.meta.dirname, "index.html"),
-        carteFamille: resolve(import.meta.dirname, "carte-famille.html")
+        carteFamille: resolve(import.meta.dirname, "carte-famille.html"),
+        appli: resolve(import.meta.dirname, "app.html")
       }
     }
   }

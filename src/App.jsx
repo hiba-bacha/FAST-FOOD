@@ -388,6 +388,9 @@ export const OPT_LABEL = {
   'César': { fr: 'César', en: 'Caesar sauce', es: 'Salsa César' },
 };
 
+// Dictionnaire partagé par l'appli et la borne pour le QR compact (src/fidelite/qr.js).
+export const QR_IDS = { menus: MENUS.map(menu => menu.id), extras: ALACARTE.map(ex => ex.id), options: Object.keys(OPT_LABEL) };
+
 export const COPY = {
   fr: {
     cartAria: 'Voir mon panier',
@@ -1061,7 +1064,7 @@ export default function App() {
       setScanError(FAMILLE[lang].scanError);
       return false;
     }
-    const carte = lireCarte(value, { menus: MENUS.map(menu => menu.id), extras: ALACARTE.map(ex => ex.id) });
+    const carte = lireCarte(value, QR_IDS);
     loginWithAccount(found, carte?.commande || null);
     return true;
   }, [lang, nextId]);

@@ -63,7 +63,7 @@ La branche `integration-ihm-famille` part de l'interface `ihm-standard` et y ajo
 
 ### Programme fidélité d'Amir intégré à notre IHM
 
-Le module `src/famille/suggestionsAmir.js` est repris de `src/presse/suggestions.js` sur `main` ; `src/famille/comptesAmir.js` conserve les **10 commandes fictives de Mathis** fournies dans `src/data/comptes.js`. Le pont `src/famille/amirBridge.js` convertit les anciens menus `burger`, `salade`, `enfant` en identifiants compatibles avec le catalogue élargi (`classic-beef`, `chicken-classic`, `enfant-nuggets`, etc.). Aucun fichier de `main` n'est modifié.
+Le module `src/fidelite/suggestions.js` (ancien `src/famille/suggestionsAmir.js`, qui le réexporte) est repris de `src/presse/suggestions.js` sur `main` ; `src/fidelite/comptes.js` conserve les **10 commandes fictives de Mathis** fournies dans `src/data/comptes.js`. Le pont `src/famille/amirBridge.js` convertit les anciens menus `burger`, `salade`, `enfant` en identifiants compatibles avec le catalogue élargi (`classic-beef`, `chicken-classic`, `enfant-nuggets`, etc.). Aucun fichier de `main` n'est modifié.
 
 Après un scan : le catalogue affiche **« Comme la dernière fois »**, le **Top 3 de ses compositions préférées** comptées sur les **10 dernières commandes**, les suggestions cliquables avec leur fréquence (« 6 fois sur 10 commandes »), et les préférences enregistrées. Les menus connus sont préremplis, mais l'obligation de compléter les choix manquants reste active. Les favoris sont remontés dans les rayons sans supprimer les menus standard.
 
@@ -91,7 +91,7 @@ npm run dev
 - La borne reconnaît alors **Camille (FAM-0001)**, mais **ne déclenche pas encore le Mode Famille**.
 - Choisir par exemple un Menu Double Cheese (adulte) et un Menu Enfant Nuggets pour voir apparaître l'offre de −15 % après la sélection des menus.
 - Sans webcam, utiliser « Simuler le scan (démo) ».
-- Le lecteur peut aussi reconnaître le QR fidélité du compte `SNK-0042` de la branche `main`, mais il ne récupère pas les commandes anticipées : seul le compte est utilisé.
+- Le lecteur reconnaît aussi le QR de l'appli fidélité (`app.html`) : si une commande a été préparée dans l'appli, la borne l'affiche directement (voir la section suivante).
 - La webcam nécessite généralement `localhost` ou HTTPS ; ne pas ouvrir la borne avec une adresse HTTP du réseau local sur un appareil qui doit accéder à sa caméra.
 
 Pour la démo, les comptes et les tarifs sont fictifs. L'identification n'est pas une authentification réelle.
@@ -99,6 +99,53 @@ Pour la démo, les comptes et les tarifs sont fictifs. L'identification n'est pa
 ```bash
 npm run build
 ```
+
+## Client fidélité pressé : appli téléphone et borne adaptative
+
+Partie d'Amir. Le client a un compte fidélité et veut aller vite. La borne reconnaît son profil au scan de la carte et adapte **le contenu, la présentation et le dialogue**.
+
+| Profil (`src/fidelite/profil.js`) | Quand | Premier écran de la borne |
+| --- | --- | --- |
+| `STANDARD` | pas de carte | choix sur place / à emporter, parcours classique |
+| `CLIENT_CARTE` | carte, moins de 5 commandes | parcours classique avec Top 3 et points (ex. Camille) |
+| `HABITUE` | carte, 5 commandes ou plus | **mode express** (ex. Mathis) |
+| `ANTICIPEE` | carte + commande préparée dans l'appli | **commande prête à payer** |
+
+### L'appli téléphone (`app.html`)
+
+- Connexion au compte de démo (Mathis ou Camille), en FR / EN / ES.
+- **Accueil** : « Commander en 1 clic » son menu habituel avec ses choix habituels, « Reprendre ma dernière commande », ses menus préférés.
+- **La carte complète** (10 menus en 4 rayons + 12 produits à la carte), triée par ce que le client prend le plus, avec un badge « Pris N fois ».
+- **Fiche de personnalisation** pré-remplie avec ses choix habituels, mêmes choix obligatoires qu'à la borne, ingrédients à retirer.
+- **Panier** : quantités, sur place / à emporter, points estimés. **Pas de paiement dans l'appli** : le bouton « Envoyer à la borne » prépare la commande.
+- **Ma carte** : un vrai QR code contenant le compte et la commande en attente (format compact, voir `src/fidelite/qr.js`). Possibilité d'annuler la commande.
+- **Historique** des commandes avec « Recommander ».
+- `app.html?reset` efface toutes les données de démo de ce navigateur (historique, points, commande en attente).
+
+### La borne pour le client pressé
+
+- **Commande anticipée** (`src/fidelite/borne/CommandePrete.jsx`) : après le scan, la borne montre la commande venue de l'appli, le service choisi et le total. Un seul bouton : **Payer**. « Modifier ma commande » ouvre le mode express avec la commande déjà dans le panier.
+- **Mode express sans commande** (`src/fidelite/borne/EcranExpress.jsx`) :
+  - l'habituelle en **une touche** (ajoutée avec ses choix habituels), « Comme la dernière fois », « Vous aimez aussi » ;
+  - la carte entière sur une page courte : rayons sur une ligne, vignettes compactes triées par ses habitudes, ajout direct d'un menu déjà connu (la personnalisation ne s'ouvre que pour un menu jamais pris) ;
+  - la commande **toujours visible** en bas de l'écran, avec −/+ et Modifier ;
+  - le service (sur place / à emporter) est **mémorisé** d'une visite à l'autre ;
+  - pas de vente additionnelle ; les points sont cochés d'office seulement s'ils couvrent tout le total ;
+  - « Affichage classique » ramène au parcours standard à tout moment.
+- Le Mode Famille reste prioritaire : si le client pressé ajoute un menu adulte et un menu enfant, l'offre −15 % lui est proposée une fois.
+
+### Tester
+
+```bash
+npm install
+npm run dev
+```
+
+- **Sur un seul ordinateur** : ouvrir `http://localhost:5173/app.html`, se connecter en Mathis, envoyer une commande. Dans un autre onglet, ouvrir la borne `http://localhost:5173/`, « Scanner ma carte fidélité » puis « Tester le compte Mathis » : la borne reprend la commande de l'appli (même navigateur). Sans commande en attente, Mathis arrive sur le mode express.
+- **Avec le téléphone** : sur le même Wi-Fi, ouvrir `http://IP-DU-PC:5173/app.html` sur le téléphone, envoyer une commande, aller dans « Ma carte » et présenter le QR à la webcam de la borne.
+- Tests : `npm test` (dont `src/fidelite/fidelite.test.js` : QR, profils, service mémorisé, commande de l'appli).
+
+Les comptes sont fictifs et enregistrés dans chaque navigateur : l'historique et les points ne se synchronisent pas entre le téléphone et l'ordinateur. La commande, elle, voyage dans le QR.
 
 ### Écran de paiement simplifié
 
