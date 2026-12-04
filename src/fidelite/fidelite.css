@@ -46,6 +46,14 @@
 .fid-tabs button{background:#fff;border:1px solid #eadfdb;padding:10px 15px;border-radius:40px;font-weight:700;color:#4b4448;font-size:15px;white-space:nowrap;flex-shrink:0}
 .fid-tabs .active{background:#b91525;color:#fff;border-color:#b91525}
 
+.fid-carte-title{margin-top:14px;padding-top:14px;border-top:1px solid #eadcd7;font-size:22px}
+.fid-section{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.fid-section-title{font-size:18px;color:#3a2f34;display:flex;align-items:center;gap:8px}
+.fid-section-title::after{content:'';flex:1;height:1px;background:#eadcd7}
+.fid-grid-small{grid-template-columns:repeat(4,minmax(0,1fr))}
+.fid-grid-small .fid-tile strong{font-size:13px}
+.fid-grid-small .fid-tile-price{font-size:13px}
+.fid-badge-in{background:#bc1424;color:#fff}
 .fid-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
 .fid-tile{position:relative;display:flex;flex-direction:column;gap:5px;text-align:left;background:#fff;border:1px solid #f0e4df;border-radius:15px;padding:7px 7px 9px;color:#282228;min-width:0}
 .fid-tile .fid-tile-photo{height:78px;border-radius:10px}
@@ -83,6 +91,7 @@
   .fid-shortcut .fid-line-photo{width:72px;height:62px}
   .fid-shortcut-text strong{font-size:17px}
   .fid-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fid-grid-small{grid-template-columns:repeat(3,minmax(0,1fr))}
   .fid-tabs{margin:6px -17px 0;padding:2px 17px 4px}
   .fid-ready h1{font-size:32px}
   .fid-line .fid-line-photo{width:70px;height:60px}

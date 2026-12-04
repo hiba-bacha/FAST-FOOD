@@ -1665,7 +1665,7 @@ export default function App() {
         )}
 
         {page === 'express' && (
-          <EcranExpress lang={lang} t={fx} tabs={t.tabs} ui={fidUi} menus={MENUS} alacarte={ALACARTE}
+          <EcranExpress lang={lang} t={fx} tabs={t.tabs} ordre={t.sectionsOrder} ui={fidUi} menus={MENUS} alacarte={ALACARTE}
             top3={top3Fidelite} lastOrder={recosFidelite?.lastOrder || []} popularite={populariteFidelite}
             items={items} extras={extras} total={total} service={orderType}
             onAddMenus={menus => addLoyaltyMenus(menus, 'express')} onAddMenu={ajouterMenuExpress}

@@ -16,6 +16,7 @@ import { encoderCarte } from '../qr.js';
 import { lireCommandeAppli, enregistrerCommandeAppli, effacerCommandeAppli } from '../commandeAppli.js';
 import { lireService } from '../profil.js';
 import { decrireMenu } from '../decrire.js';
+import { rayons } from '../rayons.js';
 import { TEXTES } from '../textes.js';
 
 const COMPTES = [DEMO_ACCOUNT_AMIR, DEMO_ACCOUNT];
@@ -281,19 +282,19 @@ export default function AppliFidelite() {
     <div className="ap-tabs" role="group" aria-label={t.tabMenu}>
       {c.tabs.map(([id, label]) => <button key={id} type="button" className={rayon === id ? 'active' : ''} onClick={() => setRayon(id)}>{label}</button>)}
     </div>
-    <div className="ap-list">
-      {rayon !== 'alacarte' && [...MENUS].sort((a, b) => (pop[b.id] || 0) - (pop[a.id] || 0))
-        .filter(m => rayon === 'all' || m.category === rayon).map(m => <button key={m.id} type="button" className="ap-item" onClick={() => ouvrirMenu(m.id)}>
-          <FoodPicture value={m.image} className="ap-item-photo" />
-          <span className="ap-item-text">
-            {pop[m.id] > 0 && <em>{t.takenBadge(pop[m.id])}</em>}
-            <strong>{m.names[lang]}</strong>
-            <small>{m.subtitles?.[lang]}</small>
-            <b>{MONEY(m.price, lang)}</b>
-          </span>
-          <span className="ap-plus" aria-hidden="true">+</span>
-        </button>)}
-      {(rayon === 'all' || rayon === 'alacarte') && ALACARTE.map(e => <div key={e.id} className="ap-item">
+    {rayons({ ordre: c.sectionsOrder, menus: MENUS, alacarte: ALACARTE, popularite: pop, textes: t, filtre: rayon }).map(sec => <section key={sec.id} className="ap-list">
+      <h3 className="ap-section">{sec.titre}</h3>
+      {sec.type === 'menu' && sec.produits.map(m => <button key={m.id} type="button" className="ap-item" onClick={() => ouvrirMenu(m.id)}>
+        <FoodPicture value={m.image} className="ap-item-photo" />
+        <span className="ap-item-text">
+          {pop[m.id] > 0 && <em>{t.takenBadge(pop[m.id])}</em>}
+          <strong>{m.names[lang]}</strong>
+          <small>{m.subtitles?.[lang]}</small>
+          <b>{MONEY(m.price, lang)}</b>
+        </span>
+        <span className="ap-plus" aria-hidden="true">+</span>
+      </button>)}
+      {sec.type === 'extra' && sec.produits.map(e => <div key={e.id} className="ap-item ap-item-small">
         <FoodPicture value={e.image} className="ap-item-photo" />
         <span className="ap-item-text"><strong>{e.names[lang]}</strong><b>{MONEY(e.price, lang)}</b></span>
         <span className="ap-qty">
@@ -301,7 +302,7 @@ export default function AppliFidelite() {
           <button type="button" className="add" onClick={() => changerExtra(e.id, 1)} aria-label={t.addToCart}>+</button>
         </span>
       </div>)}
-    </div>
+    </section>)}
   </>;
 
   const panier = nbArticles === 0

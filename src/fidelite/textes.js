@@ -1,6 +1,8 @@
 // Textes de la partie fidélité (borne express, commande prête, appli téléphone) en FR, EN, ES.
 export const TEXTES = {
   fr: {
+    fullMenu: 'Toute la carte',
+    groupBurgers: '🍔 Burgers & snacks', groupSides: '🍟 Accompagnements', groupDrinks: '🥤 Boissons', groupDesserts: '🍦 Desserts',
     // Borne : commande anticipée
     readyEyebrow: 'COMMANDE PRÉPARÉE DANS L’APPLI',
     readyTitle: 'Votre commande est prête à payer',
@@ -55,6 +57,8 @@ export const TEXTES = {
     logout: 'Changer de compte',
   },
   en: {
+    fullMenu: 'Full menu',
+    groupBurgers: '🍔 Burgers & snacks', groupSides: '🍟 Sides', groupDrinks: '🥤 Drinks', groupDesserts: '🍦 Desserts',
     readyEyebrow: 'ORDER PREPARED IN THE APP',
     readyTitle: 'Your order is ready to pay',
     readySub: 'Check it, then pay. It goes to the kitchen as soon as you pay.',
@@ -106,6 +110,8 @@ export const TEXTES = {
     logout: 'Switch account',
   },
   es: {
+    fullMenu: 'Toda la carta',
+    groupBurgers: '🍔 Hamburguesas y snacks', groupSides: '🍟 Acompañamientos', groupDrinks: '🥤 Bebidas', groupDesserts: '🍦 Postres',
     readyEyebrow: 'PEDIDO PREPARADO EN LA APP',
     readyTitle: 'Tu pedido está listo para pagar',
     readySub: 'Revísalo y paga. Pasa a cocina en cuanto pagues.',

@@ -57,6 +57,10 @@ body{background:#f3eeee}
 .ap-tabs button{flex-shrink:0;white-space:nowrap;background:#fff;border:1px solid #eadfdb;padding:9px 14px;border-radius:30px;font-weight:700;color:#4b4448;font-size:14px}
 .ap-tabs .active{background:#b91525;color:#fff;border-color:#b91525}
 .ap-list{display:flex;flex-direction:column;gap:10px}
+.ap-section{font-size:17px;margin-top:8px;display:flex;align-items:center;gap:8px;color:#3a2f34}
+.ap-section::after{content:'';flex:1;height:1px;background:#eadcd7}
+.ap-item-small{padding-top:7px;padding-bottom:7px}
+.ap-item-small .ap-item-photo{width:64px;height:52px}
 .ap-item{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #f0e4df;border-radius:16px;padding:9px 12px 9px 9px;text-align:left;color:#282228;width:100%}
 .ap-item .ap-item-photo{width:84px;height:72px;border-radius:12px}
 .ap-item-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}

@@ -5,11 +5,12 @@
 //               service mémorisé, retour possible à l'affichage classique
 import { useState } from 'react';
 import { decrireMenu } from '../decrire.js';
+import { rayons } from '../rayons.js';
 
 const memeCommande = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 export default function EcranExpress({
-  lang, t, tabs, ui, menus, alacarte, top3, lastOrder, popularite,
+  lang, t, tabs, ordre, ui, menus, alacarte, top3, lastOrder, popularite,
   items, extras, total, service,
   onAddMenus, onAddMenu, onExtra, onQty, onEdit, onToggleService, onPay, onClassic,
 }) {
@@ -20,8 +21,7 @@ export default function EcranExpress({
   // « Comme la dernière fois » seulement si ce n'est pas déjà l'habituelle seule.
   const derniereUtile = lastOrder.length > 0 && !(lastOrder.length === 1 && habituelle && memeCommande(
     { ...lastOrder[0], qty: 1 }, { ...habituelle.menu, qty: 1 }));
-  const carte = [...menus].sort((a, b) => (popularite[b.id] || 0) - (popularite[a.id] || 0))
-    .filter(m => onglet === 'all' || m.category === onglet);
+  const sections = rayons({ ordre, menus, alacarte, popularite, textes: t, filtre: onglet });
   const extrasListe = Object.entries(extras).filter(([, q]) => q > 0);
   const vide = items.length === 0 && extrasListe.length === 0;
 
@@ -60,22 +60,27 @@ export default function EcranExpress({
         </div>
       </>}
 
-      <div className="fid-tabs" role="group" aria-label={t.allMenus}>
+      <h2 className="fid-h2 fid-carte-title">{t.fullMenu}</h2>
+      <div className="fid-tabs" role="group" aria-label={t.fullMenu}>
         {tabs.map(([id, label]) => <button key={id} type="button" className={onglet === id ? 'active' : ''} onClick={() => setOnglet(id)}>{label}</button>)}
       </div>
-      <section className="fid-grid">
-        {onglet !== 'alacarte' && carte.map(menu => <button key={menu.id} type="button" className="fid-tile" onClick={() => onAddMenu(menu.id)}>
-          {popularite[menu.id] > 0 && <span className="fid-badge">{t.takenBadge(popularite[menu.id])}</span>}
-          <FoodPicture value={menu.image} className="fid-tile-photo" />
-          <strong>{menu.names[lang]}</strong>
-          <span className="fid-tile-price">{MONEY(menu.price, lang)} <b>+</b></span>
-        </button>)}
-        {(onglet === 'all' || onglet === 'alacarte') && alacarte.map(ex => <button key={ex.id} type="button" className="fid-tile fid-tile-small" onClick={() => onExtra(ex.id, 1)}>
-          <FoodPicture value={ex.image} className="fid-tile-photo" />
-          <strong>{ex.names[lang]}</strong>
-          <span className="fid-tile-price">{MONEY(ex.price, lang)} <b>+</b></span>
-        </button>)}
-      </section>
+      {sections.map(sec => <section key={sec.id} className="fid-section" aria-label={sec.titre}>
+        <h3 className="fid-section-title">{sec.titre}</h3>
+        <div className={'fid-grid' + (sec.type === 'extra' ? ' fid-grid-small' : '')}>
+          {sec.type === 'menu' && sec.produits.map(menu => <button key={menu.id} type="button" className="fid-tile" onClick={() => onAddMenu(menu.id)}>
+            {popularite[menu.id] > 0 && <span className="fid-badge">{t.takenBadge(popularite[menu.id])}</span>}
+            <FoodPicture value={menu.image} className="fid-tile-photo" />
+            <strong>{menu.names[lang]}</strong>
+            <span className="fid-tile-price">{MONEY(menu.price, lang)} <b>+</b></span>
+          </button>)}
+          {sec.type === 'extra' && sec.produits.map(ex => <button key={ex.id} type="button" className="fid-tile fid-tile-small" onClick={() => onExtra(ex.id, 1)}>
+            {extras[ex.id] > 0 && <span className="fid-badge fid-badge-in">× {extras[ex.id]}</span>}
+            <FoodPicture value={ex.image} className="fid-tile-photo" />
+            <strong>{ex.names[lang]}</strong>
+            <span className="fid-tile-price">{MONEY(ex.price, lang)} <b>+</b></span>
+          </button>)}
+        </div>
+      </section>)}
       <button type="button" className="back-link" onClick={onClassic}>{t.classic} →</button>
     </div>
 

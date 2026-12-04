@@ -90,3 +90,16 @@ test('la commande de l appli reste sur le téléphone jusqu à son annulation', 
   effacerCommandeAppli('SNK-0042', s);
   assert.equal(lireCommandeAppli('SNK-0042', s), null);
 });
+
+test('la carte est rangée par rayons, les habitudes en tête de chaque rayon', async () => {
+  const { rayons } = await import('./rayons.js');
+  const ordre = [{ id: 'beef', title: 'Bœuf' }, { id: 'chicken', title: 'Poulet' }, { id: 'alacarte', title: 'À la carte' }];
+  const menus = [{ id: 'b1', category: 'beef' }, { id: 'b2', category: 'beef' }, { id: 'c1', category: 'chicken' }];
+  const alacarte = [{ id: 'cola', kind: 'drink' }, { id: 'frites', kind: 'side' }, { id: 'burger', kind: 'burger' }];
+  const textes = { groupBurgers: 'Burgers', groupSides: 'Accompagnements', groupDrinks: 'Boissons', groupDesserts: 'Desserts' };
+  const tout = rayons({ ordre, menus, alacarte, popularite: { b2: 3 }, textes });
+  assert.deepEqual(tout.map(s => s.titre), ['Bœuf', 'Poulet', 'Burgers', 'Accompagnements', 'Boissons']);
+  assert.deepEqual(tout[0].produits.map(m => m.id), ['b2', 'b1']);
+  assert.deepEqual(rayons({ ordre, menus, alacarte, textes, filtre: 'alacarte' }).map(s => s.id),
+    ['alacarte-burgers', 'alacarte-sides', 'alacarte-drinks']);
+});
