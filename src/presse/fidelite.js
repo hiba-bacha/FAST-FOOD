@@ -22,12 +22,12 @@ export function chargerCompte(id) {
   return sauvegarde ? { ...base, ...sauvegarde } : structuredClone(base);
 }
 
-export function enregistrerCommande(compte, menus, total, pointsUtilises = 0) {
+export function enregistrerCommande(compte, menus, total, pointsUtilises = 0, contexte = {}) {
   const gagnes = Math.round((total - pointsUtilises / POINTS_POUR_UN_EURO) * POINTS_PAR_EURO);
   const maj = {
     ...compte,
     points: compte.points - pointsUtilises + Math.max(0, gagnes),
-    historique: [{ date: new Date().toISOString().slice(0, 10), menus: menus.map(nettoyer) }, ...compte.historique]
+    historique: [{ date: new Date().toISOString().slice(0, 10), menus: menus.map(nettoyer), ...contexte }, ...compte.historique]
   };
   ecrire(CLE(compte.id), { points: maj.points, historique: maj.historique });
   return { compte: maj, gagnes: Math.max(0, gagnes) };
@@ -55,7 +55,7 @@ function nettoyer({ id, ...choix }) { return choix; }
 // Ainsi le téléphone et la borne n'ont pas besoin de serveur commun :
 // la borne lit la commande directement dans le QR.
 const PREFIXE = 'SNACKUP1:';
-const CHAMPS = ['menuId', 'meat', 'protein', 'dish', 'side', 'sauce', 'finish', 'finishType', 'removedIngredients'];
+const CHAMPS = ['menuId', 'aLaCarte', 'size', 'drink', 'dessert', 'meat', 'protein', 'dish', 'side', 'sauce', 'finish', 'finishType', 'removedIngredients', 'extras'];
 
 const compacter = m => Object.fromEntries(CHAMPS
   .filter(k => Array.isArray(m[k]) ? m[k].length : m[k])

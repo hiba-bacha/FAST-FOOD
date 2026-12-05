@@ -6,13 +6,13 @@
 const choixPrincipal = m => m.meat || m.protein || m.dish;
 
 export function signature(m) {
-  return [m.menuId, choixPrincipal(m), m.side, m.sauce, m.finish, [...(m.removedIngredients || [])].sort().join('+')].join('|');
+  return [m.menuId, m.aLaCarte===true?'plat':'menu', m.size||'', m.drink==='Aucun'?'':m.drink||'', m.dessert==='Aucun'?'':m.dessert||'', choixPrincipal(m), m.side==='Aucun'?'':m.side, m.sauce, m.finish, [...(m.removedIngredients || [])].sort().join('+'), m.finishType, [...(m.extras || [])].sort().join('+')].join('|');
 }
 
 export function decrire(m) {
-  const morceaux = [choixPrincipal(m), m.side, m.sauce, m.finish].filter(Boolean);
+  const morceaux = [m.size, choixPrincipal(m), m.side, m.sauce, m.finish, m.drink, m.dessert].filter(v=>v&&v!=='Aucun');
   const retires = (m.removedIngredients || []).map(i => 'sans ' + i.toLowerCase());
-  return [...morceaux, ...retires].join(' · ');
+  return [...morceaux, ...retires, ...(m.extras || []).map(x=>'avec '+x)].join(' · ');
 }
 
 export function frequences(historique, dernieres = 10) {
@@ -47,6 +47,8 @@ export function suggestions(historique, nombre = 2) {
 export const PAR_DEFAUT = {
   burger: { meat: 'Bœuf', side: 'Frites classiques', sauce: 'Ketchup', finish: 'Coca-Cola', finishType: 'drink' },
   salade: { protein: 'Poulet', sauce: 'Vinaigrette', finish: 'Eau', finishType: 'drink' },
+  tacos: { meat: 'Poulet', side: 'Frites classiques', sauce: 'Algérienne', finish: 'Coca-Cola', finishType: 'drink' },
+  wrap: { meat: 'Poulet', side: 'Frites classiques', sauce: 'Ketchup', finish: 'Eau', finishType: 'drink' },
   enfant: { dish: 'Nuggets', side: 'Petites frites', sauce: 'Ketchup', finish: 'Jus de pomme', finishType: 'drink' }
 };
 const VIDE = { meat: '', protein: '', dish: '', side: '', sauce: '', finish: '', finishType: '', removedIngredients: [] };

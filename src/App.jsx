@@ -1,11 +1,21 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import './styles.css';
+import { nouveauDetecteur, observer, doitProposer, habitue } from './express/detection.js';
+import ExpressPopup from './express/ExpressPopup.jsx';
+import { suggestions, decrire } from './presse/suggestions.js';
+import PlatCustomize from './express/PlatCustomize.jsx';
+import { PLATS, SIZES, isPlat, platName, prixArticle, platFields } from './express/plats.js';
+import ExpressCustomize from './express/ExpressCustomize.jsx';
+import ExpressMenu from './express/ExpressMenu.jsx';
+import { enregistrerCommande, effacerCommandeAnticipee, POINTS_POUR_UN_EURO } from './presse/fidelite.js';
 import BornePresse from './presse/BornePresse.jsx';
 
-// Menus fictifs : trois catégories, et des choix propres à chacune.
+// Menus fictifs : cinq catégories, et des choix propres à chacune.
 export const MENUS = [
   { id: 'burger', name: 'Menu Burger', kind: 'adult', category: 'burger', price: 9.90, subtitle: 'Burger personnalisé, accompagnement et boisson ou dessert', image: 'burger' },
   { id: 'salade', name: 'Menu Salade', kind: 'adult', category: 'salad', price: 9.50, subtitle: 'Salade fraîche, sauce et boisson ou dessert', image: 'salad' },
+  { id: 'tacos', name: 'Menu Tacos M', kind: 'adult', category: 'tacos', price: 10.50, subtitle: 'Tacos, accompagnement et boisson ou dessert', image: 'tacos' },
+  { id: 'wrap', name: 'Menu Wrap', kind: 'adult', category: 'wrap', price: 9.80, subtitle: 'Wrap personnalisé, accompagnement et boisson ou dessert', image: 'wrap' },
   { id: 'enfant', name: 'Menu Enfant', kind: 'child', category: 'child', price: 5.90, subtitle: 'Mini-burger ou nuggets, accompagnement et boisson ou dessert', image: 'kids' }
 ];
 
@@ -46,15 +56,21 @@ const BITS = {
   'Barbecue': { sauce: '#24130d' }, 'Sans sauce': { empty: true },
   'Vinaigrette': { sauce: '#987233' }, 'César': { sauce: '#e5d7a8' }
 };
-export const MENU_DEFAULTS = { burger: ['Salade', 'Cornichons', 'Fromage'], salade: ['Salade', 'Tomates', 'Concombre', 'Maïs'] };
+export const MENU_DEFAULTS = { burger: ['Salade', 'Cornichons', 'Fromage'], salade: ['Salade', 'Tomates', 'Concombre', 'Maïs'], tacos: ['Frites', 'Sauce fromagère'], wrap: ['Salade', 'Tomates', 'Oignons'] };
+export const extrasFor = item => item.menuId === 'tacos' ? ['Oignons', 'Piments'] : item.menuId === 'enfant' ? [] : ['Oignons', 'Piments'].filter(x => !(MENU_DEFAULTS[item.menuId] || []).includes(x));
+export const ingredientsFor = item => MENU_DEFAULTS[item.menuId] || (item.menuId === 'enfant' && item.dish === 'Mini-burger' ? MENU_DEFAULTS.burger : []);
 export const MONEY = n => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
 export const menuOf = id => MENUS.find(menu => menu.id === id);
+export const itemPrice = item => prixArticle(item, menuOf(item.menuId).price);
+export const itemName = item => platName(item, menuOf(item.menuId).name);
 export const choices = (item, field) => {
+  if (field === 'size') return SIZES;
   if (field === 'meat') return ['Bœuf', 'Poulet'];
   if (field === 'protein') return ['Poulet', 'Bœuf', 'Sans protéine'];
   if (field === 'dish') return ['Mini-burger', 'Nuggets'];
   if (field === 'side') return item.menuId === 'enfant' ? ['Petites frites', 'Potatoes rustiques'] : ['Frites classiques', 'Potatoes rustiques'];
   if (field === 'sauce') {
+    if (item.menuId === 'tacos') return ['Algérienne', 'Samouraï', 'Ketchup', 'Sans sauce'];
     if (item.menuId === 'salade') return ['Vinaigrette', 'César', 'Sans sauce'];
     return item.menuId === 'enfant' && item.dish === 'Nuggets' ? ['Barbecue', 'Ketchup', 'Sans sauce'] : ['Ketchup', 'Mayonnaise', 'Barbecue', 'Sans sauce'];
   }
@@ -62,10 +78,10 @@ export const choices = (item, field) => {
 };
 export const drinkChoices = item => item.menuId === 'enfant' ? ['Eau', 'Jus de pomme', "Jus d'orange"] : ['Eau', 'Coca-Cola', 'Ice Tea'];
 export const dessertChoices = item => item.menuId === 'enfant' ? ['Mini glace', 'Compote', 'Yaourt'] : ['Cookie', 'Glace vanille', 'Fruit'];
-export const fieldSet = item => item.menuId === 'salade' ? ['protein', 'sauce', 'finish'] : item.menuId === 'enfant' ? ['dish', 'side', 'sauce', 'finish'] : ['meat', 'side', 'sauce', 'finish'];
+export const fieldSet = item => isPlat(item) ? platFields(item) : item.menuId === 'salade' ? ['protein', 'sauce', 'finish'] : item.menuId === 'enfant' ? ['dish', 'side', 'sauce', 'finish'] : ['meat', 'side', 'sauce', 'finish'];
 const missingFields = item => fieldSet(item).filter(field => !item[field]);
 export const LABEL = {
-  meat: 'Viande', protein: 'Protéine', dish: 'Plat du menu enfant',
+  size: 'Taille', meat: 'Viande', protein: 'Protéine', dish: 'Plat du menu enfant',
   side: 'Accompagnement', sauce: 'Sauce', finish: 'Boisson ou dessert'
 };
 const alertLabel = field => field === 'finish' ? 'Boisson ou dessert manquant' : LABEL[field] + (field === 'protein' ? ' non choisie' : field === 'side' ? ' manquant' : field === 'meat' ? ' non choisie' : field === 'dish' ? ' non choisi' : ' manquante');
@@ -73,10 +89,10 @@ const roundEuros = value => Math.round(value * 100) / 100;
 // Une alternative conserve le nombre de repas et les menus enfant.
 function findBudgetAlternative(items, budget, familyActive) {
   // On conserve les repas : seuls les Burgers peuvent devenir des Salades.
-  const burgers = items.filter(item => item.menuId === 'burger').length;
+  const burgers = items.filter(item => item.menuId === 'burger' && !isPlat(item)).length;
   if (!burgers) return null;
   const factor = familyActive ? 0.85 : 1;
-  const subtotal = items.reduce((sum, item) => sum + menuOf(item.menuId).price, 0);
+  const subtotal = items.reduce((sum, item) => sum + itemPrice(item), 0);
   let candidate = null;
   for (let count = 1; count <= burgers; count++) {
     const proposedTotal = roundEuros((subtotal - count * (menuOf('burger').price - menuOf('salade').price)) * factor);
@@ -101,6 +117,7 @@ function BudgetBanner({ budget, total, family }) {
 }
 
 export function FoodPicture({ value, className = '' }) {
+  if (['tacos','wrap'].includes(value)) return <span className={'food-photo empty-photo '+className} aria-hidden="true">{value==='tacos'?'🌯':'🥙'}</span>;
   const visual = BITS[value] || { image: value };
   if (visual.sauce) return <span className={'food-photo sauce-photo ' + className} aria-hidden="true">
     <span className="sauce-bowl"><span className="sauce-surface" style={{ '--sauce-color': visual.sauce }} /></span>
@@ -162,14 +179,53 @@ export default function App() {
   const [budgetInput, setBudgetInput] = useState(30);
   const [showSuggestion, setShowSuggestion] = useState(false);
 
+  const [compte, setCompte] = useState(null);
+  const [express, setExpress] = useState(false);
+  const [expressVu, setExpressVu] = useState(false);
+  const [expressPropose, setExpressPropose] = useState(false);
+  const [raisonHabitude, setRaisonHabitude] = useState(false);
+  const [avecPoints, setAvecPoints] = useState(false);
+  const detecteur = useRef(nouveauDetecteur());
+  const debut = useRef(Date.now());
+  const paiementVerrou = useRef(false);
+  function signal(type, cible) {
+    if (expressVu || express) return;
+    detecteur.current = observer(detecteur.current, type, cible, Date.now());
+    if (doitProposer(detecteur.current)) setExpressPropose(true);
+  }
+  function accepterExpress() { setExpress(true); setExpressVu(true); setExpressPropose(false); }
+  function refuserExpress() { setExpressVu(true); setExpressPropose(false); }
+  function ajouterExpress(menu) {
+    setItems(old=>[...old,{...menu,id:nextId,removedIngredients:[...(menu.removedIngredients||[])]}]);
+    setNextId(n=>n+1);
+  }
+  function identifier(c, cmd) {
+    debut.current=Date.now();
+    setCompte(c);
+    if (cmd) { setItems(cmd.menus.map((m,i)=>({...m,id:i+1}))); setNextId(cmd.menus.length+1); setPage('cart'); }
+    else setPage('catalogue');
+    if (habitue(c.historique)) { setRaisonHabitude(true); setExpressPropose(true); }
+  }
+  const favori = compte ? suggestions(compte.historique).habituelle : null;
   const active = items.find(item => item.id === editingId);
   const fixing = items.find(item => item.id === fixingId);
   const adults = items.filter(item => menuOf(item.menuId).kind === 'adult').length;
   const children = items.filter(item => menuOf(item.menuId).kind === 'child').length;
   const eligible = adults >= 1 && children >= 1;
-  const subtotal = items.reduce((sum, item) => sum + menuOf(item.menuId).price, 0);
+  const subtotal = items.reduce((sum, item) => sum + itemPrice(item), 0);
   const discount = family && eligible ? Math.round(subtotal * 0.15 * 100) / 100 : 0;
   const total = Math.round((subtotal - discount) * 100) / 100;
+  const pointsUtilises = compte && avecPoints ? Math.min(compte.points, Math.round(total * POINTS_POUR_UN_EURO)) : 0;
+  const aPayer = roundEuros(Math.max(0,total-pointsUtilises/POINTS_POUR_UN_EURO));
+  function payer() {
+    if (paiementVerrou.current || !items.length || issues.length) return;
+    paiementVerrou.current = true;
+    if (compte) {
+      const r = enregistrerCommande(compte,items,total,pointsUtilises,{modePresse:express,dureeCommande:Math.round((Date.now()-debut.current)/1000)});
+      setCompte(r.compte); effacerCommandeAnticipee(compte.id);
+    }
+    setPage('done');
+  }
   const issues = useMemo(() => items.flatMap(item => missingFields(item).map(field => ({ item, field }))), [items]);
   const allCount = items.reduce((sum, item) => sum + fieldSet(item).length, 0);
   const completed = allCount - issues.length;
@@ -179,7 +235,7 @@ export default function App() {
 
   useEffect(() => {
     // L'offre n'interrompt jamais la personnalisation ; elle n'apparaît qu'une fois.
-    if (eligible && !family && !offerSeen && page === 'catalogue') {
+    if (eligible && !family && !offerSeen && ['catalogue','cart'].includes(page)) {
       setOfferSeen(true);
       setOfferOpen(true);
     }
@@ -189,11 +245,12 @@ export default function App() {
     setItems(old => old.map(item => item.id === id ? { ...item, ...change } : item));
   }
   function newMenu(menuId) {
+    signal("menu",menuId);
     const id = nextId;
     setNextId(n => n + 1);
     setItems(old => [...old, {
-      id, menuId, meat: '', protein: '', dish: '', side: '', sauce: '',
-      finish: '', finishType: '', removedIngredients: []
+      id, menuId, aLaCarte: !!PLATS[menuId], size: '', drink: '', dessert: '', meat: '', protein: '', dish: '', side: '', sauce: '',
+      finish: '', finishType: '', removedIngredients: [], extras: []
     }]);
     setEditingId(id);
     setReturnTo('catalogue');
@@ -205,23 +262,34 @@ export default function App() {
     setPage('custom');
   }
   function finishEditing() {
+    signal("fin","terminer-"+editingId);
     setEditingId(null);
     setPage(returnTo);
   }
   function chooseItemField(item, field, value) {
+    if (item[field] === value) return;
+    signal("option",item.id+":"+field);
     const update = { [field]: value };
-    if (field === 'side' || field === 'dish') update.sauce = '';
+    if (field === 'dish' && item.dish !== value) { if (!choices({...item,dish:value},'sauce').includes(item.sauce)) update.sauce = ''; update.removedIngredients = (item.removedIngredients || []).filter(x=>ingredientsFor({...item,dish:value}).includes(x)); }
     updateItem(item.id, update);
   }
   function chooseFinish(item, type, value) {
+    if(item.finish === value && item.finishType === type) return;
+    signal("option",item.id+":finish");
     updateItem(item.id, { finish: value, finishType: type });
   }
   function toggleIngredient(item, ingredient) {
+    signal('ingredient', item.id+':remove:'+ingredient);
     const removed = item.removedIngredients || [];
     updateItem(item.id, {
       removedIngredients: removed.includes(ingredient)
         ? removed.filter(name => name !== ingredient) : [...removed, ingredient]
     });
+  }
+  function toggleExtra(item, value) {
+    signal('ingredient', item.id+':extra:'+value);
+    const extras = item.extras || [];
+    updateItem(item.id, { extras: extras.includes(value) ? extras.filter(x=>x!==value) : [...extras,value] });
   }
   function openFix(id) {
     setFixingId(id);
@@ -235,7 +303,7 @@ export default function App() {
     if (!alternative) return;
     let changesLeft = alternative.count;
     setItems(previous => previous.map(item => {
-      if (item.menuId !== 'burger' || changesLeft === 0) return item;
+      if (item.menuId !== 'burger' || isPlat(item) || changesLeft === 0) return item;
       changesLeft--;
       return { id: item.id, menuId: 'salade', meat: '', protein: '', dish: '', side: '', sauce: '', finish: '', finishType: '', removedIngredients: [] };
     }));
@@ -245,10 +313,12 @@ export default function App() {
   function startWithBudget() {
     const amount = Number(budgetInput);
     if (!Number.isFinite(amount) || amount <= 0) return;
+    signal("budget","budget-valide");
     setBudget(roundEuros(amount));
     setPage('catalogue');
   }
   function reset() {
+    setCompte(null); setExpress(false); setExpressVu(false); setExpressPropose(false); setRaisonHabitude(false); setAvecPoints(false); detecteur.current=nouveauDetecteur(); paiementVerrou.current=false; debut.current=Date.now();
     setPage('welcome'); setItems([]); setNextId(1); setEditingId(null);
     setReturnTo('catalogue'); setFamily(false); setOfferSeen(false); setOfferOpen(false);
     setFixingId(null); setFilter('all'); setBudget(null); setBudgetInput(30); setShowSuggestion(false);
@@ -271,7 +341,7 @@ export default function App() {
     });
   }
   function ingredientView(item) {
-    const ingredients = MENU_DEFAULTS[item.menuId] || (item.menuId === 'enfant' && item.dish === 'Mini-burger' ? MENU_DEFAULTS.burger : []);
+    const ingredients = ingredientsFor(item);
     if (!ingredients.length) return null;
     return <Section title="🥬 Ingrédients à retirer" note="Tout est inclus par défaut. Touchez une carte pour retirer ou remettre un ingrédient.">
       <div className="photo-choice-grid ingredient-grid">
@@ -290,6 +360,7 @@ export default function App() {
   return <div className="app"><div className="kiosk">
     <header className="header"><button className="brand" onClick={reset}>🍔 <span>FastFood</span></button>
       {page !== 'welcome' && page !== 'done' && page !== 'presse' && <div className="header-right">
+        {express && <span className="family-label">⚡ Pressé</span>}
         {family && <span className="family-label">👨‍👩‍👧 Mode Famille</span>}
         <button className="cart-icon" onClick={() => setPage('cart')} aria-label="Voir mon panier">🛒 <b>{items.length}</b></button>
       </div>}
@@ -298,8 +369,8 @@ export default function App() {
     {page === 'welcome' && <main className="welcome">
       <div className="hero-icon">🍔</div><p className="eyebrow">BIENVENUE CHEZ FASTFOOD</p>
       <h1>Une petite faim ?</h1><p>Composez votre repas à votre goût.</p>
-      <button className="primary big" onClick={() => setPage('budget')}>Commencer ma commande →</button>
-      <button className="presse-entree" onClick={() => setPage('presse')}>⭐ J'ai une carte fidélité · commande express</button>
+      <button className="primary big" onClick={() => {debut.current=Date.now();signal('start','accueil');setPage('budget');}}>Commencer ma commande →</button>
+      <button className="presse-entree" onClick={() => setPage('presse')}>⭐ J'ai une carte fidélité</button>
     </main>}
 
     {page === 'budget' && <main className="content budget-setup">
@@ -313,43 +384,42 @@ export default function App() {
         <div className="budget-range-labels"><span>5 €</span><span>150 €</span></div>
       </div>
       <button className="primary" onClick={startWithBudget} disabled={!Number.isFinite(Number(budgetInput)) || budgetInput <= 0}>Définir mon budget →</button>
-      <button className="secondary" onClick={() => {setBudget(null);setPage('catalogue');}}>Continuer sans budget</button>
+      <button className="secondary" onClick={() => {signal('budget','sans-budget');setBudget(null);setPage('catalogue');}}>Continuer sans budget</button>
     </main>}
 
-    {page === 'presse' && <BornePresse onQuitter={reset} onVoirCarte={menusChoisis => {
-      // Retour au parcours standard en gardant les menus déjà choisis.
-      // TODO mode-presse : garder aussi le compte (points) dans le parcours standard.
-      setItems(old => [...old, ...menusChoisis.map((m, i) => ({ ...m, id: nextId + i }))]);
-      setNextId(n => n + menusChoisis.length);
-      setPage('catalogue');
-    }} />}
+    {page === 'presse' && <BornePresse onQuitter={reset} onIdentifie={identifier} />}
 
     {page === 'catalogue' && <main className="content">
       <div className="page-title"><p className="eyebrow">ÉTAPE 1 · CHOIX DES PRODUITS</p>
-        <h1>Nos menus</h1><p>Choisissez Burger, Salade ou Menu Enfant.</p></div>
+        <h1>{express ? "Nos menus express" : "Nos plats"}</h1><p>{express ? "Commandez rapidement." : "Choisissez un plat seul, puis composez votre repas à votre goût."}</p></div>
       <BudgetBanner budget={budget} total={total} family={family && eligible} />
+      {compte && <p className="notice success">Bonjour {compte.prenom} · ⭐ {compte.points} points</p>}
+      {express ? <ExpressMenu compte={compte} ajouter={ajouterExpress} quitter={()=>setExpress(false)} personnaliser={newMenu}/> : <>
+      {favori && <div className="notice"><strong>Votre menu habituel</strong><p>{decrire(favori.menu)}</p><button className="secondary" onClick={()=>{signal("menu","favori");ajouterExpress(favori.menu);}}>Recommander mon favori</button></div>}
       <div className="tabs" role="group" aria-label="Catégories">
-        {[['all','Tous'],['burger','Burger'],['salad','Salade'],['child','Menu Enfant']].map(([value,label]) =>
-          <button key={value} className={filter === value ? 'active' : ''} onClick={() => setFilter(value)}>{label}</button>)}
+        {[['all','Tous'],['burger','Burger'],['salad','Salade'],['tacos','Tacos'],['wrap','Wrap'],['child','Menu Enfant']].map(([value,label]) =>
+          <button key={value} className={filter === value ? 'active' : ''} onClick={() => {if(value!==filter) signal("category","cat-"+value);setFilter(value)}}>{label}</button>)}
       </div>
       <section className="menu-grid photo-menu-grid">{MENUS.filter(menu => filter === 'all' || menu.category === filter).map(menu =>
         <article className="product-card photo-product" key={menu.id}>
           <FoodPicture value={menu.image} className="menu-cover"/>
-          <div className="product-text"><span className="type-tag">{menu.kind === 'child' ? 'Menu enfant' : 'Menu adulte'}</span>
-            <h2>{menu.name}</h2><p>{menu.subtitle}</p><strong>{MONEY(menu.price)}</strong></div>
+          <div className="product-text"><span className="type-tag">{menu.kind === 'child' ? 'Menu enfant' : 'Plat seul'}</span>
+            <h2>{PLATS[menu.id]?.name || menu.name}</h2><p>{PLATS[menu.id] ? "À personnaliser · accompagnement, boisson et dessert en option" : menu.subtitle}</p><strong>{MONEY(PLATS[menu.id]?.price ?? menu.price)}</strong></div>
           <button className="primary mini" onClick={() => newMenu(menu.id)}>Choisir +</button>
-        </article>)}</section>
+        </article>)}</section></>}
     </main>}
 
     {page === 'custom' && active && <main className="content customization">
       <div className="page-title visual-custom-heading"><FoodPicture value={menuOf(active.menuId).image} className="heading-photo"/>
-        <div><p className="eyebrow">PERSONNALISATION · MENU N°{items.findIndex(row => row.id === active.id) + 1}</p>
-          <h1>{menuOf(active.menuId).name}</h1>
-          <p>Laissez un choix vide si vous le souhaitez : « Rien oublier ! » vous le rappellera.</p></div></div>
-      {fieldsView(active).slice(0, active.menuId === 'salade' ? 1 : 1)}
+        <div><p className="eyebrow">PERSONNALISATION · ARTICLE N°{items.findIndex(row => row.id === active.id) + 1}</p>
+          <h1>{itemName(active)}</h1>
+          <p>{isPlat(active)?"Composez votre plat, les compléments sont facultatifs.":"Les choix du menu enfant sont à compléter."}</p></div></div>
+      {isPlat(active) ? <PlatCustomize key={active.id} item={active} express={express} choose={chooseItemField} remove={toggleIngredient} extra={toggleExtra} done={finishEditing} quitter={()=>setExpress(false)} signal={signal}/> : express ? <ExpressCustomize item={active} choose={chooseItemField} finish={chooseFinish} remove={toggleIngredient} extra={toggleExtra} done={finishEditing} missing={missingFields(active)} quitter={()=>setExpress(false)}/> : <>
+      {fieldsView(active).slice(0, 1)}
       {ingredientView(active)}
+      {!!extrasFor(active).length && <Section title="Suppléments gratuits">{extrasFor(active).map(x=><label key={x} style={{display:'block',padding:10}}><input type="checkbox" checked={(active.extras||[]).includes(x)} onChange={()=>toggleExtra(active,x)}/> {x}</label>)}</Section>}
       {fieldsView(active).slice(1)}
-      <div className="custom-actions"><button className="primary" onClick={finishEditing}>Terminer →</button></div>
+      <div className="custom-actions"><button className="primary" onClick={finishEditing}>Terminer →</button></div></>}
     </main>}
 
     {page === 'family' && <main className="content family-showcase">
@@ -368,18 +438,17 @@ export default function App() {
 
     {page === 'cart' && <main className="content">
       <div className="page-title"><p className="eyebrow">RÉCAPITULATIF</p><h1>Mon panier</h1>
-        <p>Chaque menu conserve ses propres choix.</p></div>
+        <p>Chaque plat ou menu conserve ses propres choix.</p></div>
       <BudgetBanner budget={budget} total={total} family={family && eligible} />
       {!items.length && <div className="empty"><span>🛒</span><h2>Panier vide</h2>
-        <button className="secondary" onClick={() => setPage('catalogue')}>Choisir des menus</button></div>}
+        <button className="secondary" onClick={() => setPage('catalogue')}>Choisir des plats</button></div>}
       {items.map((item,index) => {const menu=menuOf(item.menuId);
         return <article className="cart-row" key={item.id}>
           <FoodPicture value={menu.image} className="cart-photo"/>
-          <div className="cart-info"><strong>{menu.name} n°{index+1}</strong>
-            <small>{item.meat || item.protein || item.dish || 'À personnaliser'} · {item.side || (item.menuId==='salade' ? 'Salade' : 'Accompagnement à choisir')}</small>
-            <small>{item.finish || 'Boisson ou dessert à choisir'}</small>
+          <div className="cart-info"><strong>{itemName(item)} n°{index+1}</strong>
+            <small>{decrire(item) || "À personnaliser"}</small>
             {missingFields(item).length>0 && <span className="cart-missing">{missingFields(item).length} choix à compléter</span>}
-          </div><div className="cart-manage"><b>{MONEY(menu.price)}</b>
+          </div><div className="cart-manage"><b>{MONEY(itemPrice(item))}</b>
             <button onClick={() => editMenu(item.id)}>Modifier</button>
             <button onClick={() => setItems(old => old.filter(row=>row.id!==item.id))}>Retirer</button>
           </div>
@@ -396,12 +465,12 @@ export default function App() {
         <p>{family && eligible ? 'Même avec les −15 % Famille, votre budget est dépassé.' : 'Votre panier dépasse le budget que vous avez choisi.'}</p>
         <p>Estimation : {items.length} repas ({adults} adulte{adults>1?'s':''}, {children} enfant{children>1?'s':''}) d'après les menus sélectionnés.</p>
         {alternative && <button className="primary" onClick={() => setShowSuggestion(true)}>💡 Voir une proposition moins chère →</button>}
-        {!alternative && <p>Les menus sélectionnés sont déjà les moins chers disponibles pour ces catégories.</p>}
+        {!alternative && <p>Aucune alternative automatique disponible pour ce panier. Vous pouvez modifier vos plats et compléments.</p>}
         {alternative && !alternative.fits && <p>La meilleure proposition coûte {MONEY(alternative.proposedTotal)} : elle économise {MONEY(alternative.savings)}, mais dépasse encore votre budget de {MONEY(roundEuros(alternative.proposedTotal - budget))}.</p>}
         <button className="secondary" onClick={() => setPage('catalogue')}>Modifier ma commande</button>
         <small>Vous pouvez aussi continuer votre commande malgré le dépassement.</small>
       </section>}
-      <button className="back-link" onClick={() => setPage('catalogue')}>← Ajouter un autre menu</button>
+      <button className="back-link" onClick={() => setPage('catalogue')}>← Ajouter un autre plat</button>
     </main>}
 
     {showSuggestion && alternative && page === 'cart' && <div className="modal-backdrop">
@@ -434,7 +503,7 @@ export default function App() {
         const done = fieldSet(item).filter(field=>Boolean(item[field]));
         return <article key={item.id} className={'review-menu-card'+(unfinished.length?' needs-attention':'')}>
           <div className="review-menu-title"><FoodPicture value={menu.image} className="review-menu-image"/>
-            <div><h2>{menu.name} <span>({menu.kind==='child'?'Enfant':'Adulte'})</span></h2>
+            <div><h2>{itemName(item)} <span>({menu.kind==='child'?'Enfant':'Adulte'})</span></h2>
               <p>Menu n°{index+1} {items.filter(row=>row.menuId===item.menuId).length>1 ? ' · exemplaire '+items.slice(0,index+1).filter(row=>row.menuId===item.menuId).length : ''}</p>
             </div></div>
           {unfinished.map(field=><button key={field} className="review-alert" onClick={()=>openFix(item.id)}>
@@ -455,8 +524,9 @@ export default function App() {
     {page === 'fix' && fixing && <main className="content fix-page">
       <button className="fix-back" onClick={closeFix} aria-label="Retour au panier intelligent">‹</button>
       <div className="fix-menu-title"><FoodPicture value={menuOf(fixing.menuId).image} className="fix-menu-image"/>
-        <div><h1>{menuOf(fixing.menuId).name}</h1>
+        <div><h1>{itemName(fixing)}</h1>
           <p>Menu n°{items.findIndex(row=>row.id===fixing.id)+1} · Vos choix manquants</p></div></div>
+      {isPlat(fixing) ? <PlatCustomize key={fixing.id} item={fixing} express={express} choose={chooseItemField} remove={toggleIngredient} extra={toggleExtra} done={closeFix} quitter={()=>setExpress(false)} signal={signal}/> : express ? <ExpressCustomize item={fixing} choose={chooseItemField} finish={chooseFinish} remove={toggleIngredient} extra={toggleExtra} done={closeFix} missing={missingFields(fixing)} quitter={()=>setExpress(false)}/> : <>
       {missingFields(fixing).map(field=><div key={field} className="fix-item">
         <h2 className="fix-item-title">⚠ {alertLabel(field)}</h2>
         {field==='sauce' && fixing.menuId==='burger' && !fixing.side ?
@@ -469,32 +539,34 @@ export default function App() {
           </div> : <PhotoChoice options={choices(fixing,field)} selected={fixing[field]} onSelect={value=>chooseItemField(fixing,field,value)}/>}
       </div>)}
       {!missingFields(fixing).length && <div className="check-done"><span>✅</span><h2>Ce menu est complet !</h2></div>}
-      <div className="fix-bottom"><button className="primary" onClick={closeFix}>Terminer ✓</button></div>
+      <div className="fix-bottom"><button className="primary" onClick={closeFix}>Terminer ✓</button></div></>}
     </main>}
 
     {page === 'payment' && <main className="content payment"><p className="eyebrow">PAIEMENT</p>
-      <h1>Règlement</h1><div className="payment-choice">💳 <span>Carte bancaire ou sans contact</span><span className="check">✓</span></div>
+      <h1>Règlement</h1><button className="payment-choice" onClick={()=>setAvecPoints(false)} aria-pressed={!avecPoints}>💳 Carte bancaire ou sans contact {!avecPoints && '✓'}</button>
+      {compte && <button className="payment-choice" onClick={()=>setAvecPoints(true)} aria-pressed={avecPoints}>⭐ Utiliser mes points ({compte.points}) {avecPoints && '✓'}</button>}
       <BudgetBanner budget={budget} total={total} family={family && eligible} />
       {overBudget && <div className="budget-payment-alert">
         <p>⚠ Votre budget est dépassé de {MONEY(roundEuros(total - budget))}.</p>
         <button className="primary" onClick={() => setPage('cart')}>💡 Voir les solutions pour payer moins →</button>
         <small>Vous pouvez aussi continuer au paiement.</small>
       </div>}
-      <div className="summary"><div className="total"><strong>À régler</strong><strong>{MONEY(total)}</strong></div></div>
+      <div className="summary">{pointsUtilises>0 && <div><span>Points utilisés</span><b>−{MONEY(pointsUtilises/POINTS_POUR_UN_EURO)}</b></div>}<div className="total"><strong>À régler</strong><strong>{MONEY(aPayer)}</strong></div></div>
     </main>}
     {page === 'done' && <main className="done"><div className="done-icon">✓</div><h1>Commande validée !</h1>
-      <p>Merci, bon appétit !</p><div className="confirmation">Commande n° F128<br/><strong>En préparation</strong></div>
+      <p>Merci, bon appétit !</p>{compte && <p>Nouveau solde : {compte.points} points</p>}<div className="confirmation">Commande n° F128<br/><strong>En préparation</strong></div>
       <button className="primary" onClick={reset}>Nouvelle commande</button></main>}
 
     {!['welcome','done','custom','fix','presse'].includes(page) && <footer className="footer">
-      <div><span>Total de la commande</span><strong>{MONEY(total)}</strong></div>
+      <div><span>Total de la commande</span><strong>{MONEY(page==='payment'?aPayer:total)}</strong></div>
       {page==='catalogue' && <button className="primary" disabled={!items.length} onClick={()=>setPage('cart')}>Mon panier →</button>}
       {page==='family' && <button className="primary" onClick={()=>setPage('check')}>Rien oublier ! →</button>}
-      {page==='cart' && <button className="primary" disabled={!items.length} onClick={()=>setPage(family?'check':'payment')}>{family?'Rien oublier ! →':'Passer au paiement →'}</button>}
+      {page==='cart' && <button className="primary" disabled={!items.length} onClick={()=>setPage(family||issues.length?'check':'payment')}>{family||issues.length?'Rien oublier ! →':'Passer au paiement →'}</button>}
       {page==='check' && <button className="primary" disabled={issues.length>0} onClick={()=>setPage('payment')}>{issues.length?'Compléter les menus':'Payer ma commande →'}</button>}
-      {page==='payment' && <button className="primary" onClick={()=>setPage('done')}>Confirmer et payer →</button>}
+      {page==='payment' && <button className="primary" disabled={!items.length||issues.length>0} onClick={payer}>Confirmer et payer →</button>}
     </footer>}
 
+    {expressPropose && !expressVu && !offerOpen && !showSuggestion && !(eligible && !family && !offerSeen && ['catalogue','cart'].includes(page)) && ['catalogue','custom','fix','cart'].includes(page) && <ExpressPopup compte={compte} habituel={raisonHabitude} onAccept={accepterExpress} onRefuse={refuserExpress}/>}
     {offerOpen && !family && <div className="modal-backdrop"><div className="modal" role="dialog" aria-modal="true" aria-labelledby="family-heading">
       <div className="modal-icon">👨‍👩‍👧</div><p className="eyebrow">UNE OFFRE POUR VOUS</p><h2 id="family-heading">Vous commandez en famille ?</h2>
       <p>Votre panier contient un menu adulte et un menu enfant. Profitez de −15 % sur vos menus.</p>

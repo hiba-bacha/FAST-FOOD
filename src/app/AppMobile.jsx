@@ -1,20 +1,15 @@
 // Appli smartphone du compte fidélité (persona Mathis) :
 // commander AVANT de venir, puis scanner sa carte à la borne et juste payer.
 import { useMemo, useState } from 'react';
-import { FoodPicture, MENUS, MONEY, menuOf } from '../App.jsx';
+import { itemPrice, itemName, FoodPicture, MENUS, MONEY, menuOf } from '../App.jsx';
 import { COMPTE_DEMO, nouveauMenu } from '../data/comptes.js';
 import { chargerCompte, envoyerCommandeAnticipee, lireCommandeAnticipee, effacerCommandeAnticipee, reinitialiserDemo, encoderQR } from '../presse/fidelite.js';
 import QrCode from '../presse/QrCode.jsx';
-import { suggestions, decrire } from '../presse/suggestions.js';
+import { suggestions, decrire, PAR_DEFAUT } from '../presse/suggestions.js';
 import './app.css';
 
 // Composition par défaut quand on ajoute depuis la carte.
 // TODO mode-presse : écran de personnalisation (réutiliser PhotoChoice de App.jsx).
-const PAR_DEFAUT = {
-  burger: { meat: 'Bœuf', side: 'Frites classiques', sauce: 'Ketchup', finish: 'Coca-Cola', finishType: 'drink' },
-  salade: { protein: 'Poulet', sauce: 'Vinaigrette', finish: 'Eau', finishType: 'drink' },
-  enfant: { dish: 'Nuggets', side: 'Petites frites', sauce: 'Ketchup', finish: 'Jus de pomme', finishType: 'drink' }
-};
 const dateFr = iso => new Date(iso).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 
 // Remise à zéro des données de test : ouvrir /app.html?reset
@@ -26,7 +21,7 @@ export default function AppMobile() {
   const [panier, setPanier] = useState([]);
   const [envoyee, setEnvoyee] = useState(() => lireCommandeAnticipee(COMPTE_DEMO));
   const reco = useMemo(() => compte && suggestions(compte.historique), [compte]);
-  const total = panier.reduce((s, m) => s + menuOf(m.menuId).price, 0);
+  const total = panier.reduce((s, m) => s + itemPrice(m), 0);
   const ajouter = m => setPanier(p => [...p, { ...m }]);
 
   if (!compte) return <div className="mobile"><main className="m-connexion">
@@ -38,7 +33,7 @@ export default function AppMobile() {
 
   const Ligne = ({ m, action }) => <div className="m-ligne">
     <FoodPicture value={menuOf(m.menuId).image} className="m-photo" />
-    <div className="m-ligne-texte"><strong>{menuOf(m.menuId).name}</strong><small>{decrire(m)}</small></div>
+    <div className="m-ligne-texte"><strong>{itemName(m)}</strong><small>{decrire(m)}</small></div>
     {action}
   </div>;
 
@@ -58,7 +53,7 @@ export default function AppMobile() {
           <p className="eyebrow">VOTRE HABITUELLE</p>
           <Ligne m={reco.habituelle.menu} />
           <small>{reco.habituelle.raison}</small>
-          <button className="primary" onClick={() => { ajouter(reco.habituelle.menu); setOnglet('panier'); }}>Commander en 1 clic · {MONEY(menuOf(reco.habituelle.menu.menuId).price)}</button>
+          <button className="primary" onClick={() => { ajouter(reco.habituelle.menu); setOnglet('panier'); }}>Commander en 1 clic · {MONEY(itemPrice(reco.habituelle.menu))}</button>
         </section>}
         <h2>Suggestions pour vous</h2>
         {reco.autres.map((s, i) => <div key={i}><Ligne m={s.menu} action={<button className="m-plus" onClick={() => ajouter(s.menu)}>+</button>} /><p className="m-raison">{s.raison}</p></div>)}

@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { nouveauDetecteur, observer, doitProposer, habitue } from '../src/express/detection.js';
+import { chargerCompte, enregistrerCommande, reinitialiserDemo } from '../src/presse/fidelite.js';
+import { preferences } from '../src/presse/suggestions.js';
+const run = actions => actions.reduce((e,a)=>observer(e,...a),nouveauDetecteur());
+const rapide=[['budget','skip',0],['menu','burger',500],['option','meat',1000],['option','side',1500],['fin','done',2000]];
+test('parcours rapide et diversifié',()=>assert.equal(doitProposer(run(rapide)),true));
+test('parcours lent',()=>assert.equal(doitProposer(run(rapide.map((a,i)=>[a[0],a[1],i*4000]))),false));
+test('clics répétés ignorés',()=>assert.equal(doitProposer(run(Array.from({length:10},(_,i)=>['option','same',i*100]))),false));
+test('historique inconnu ou insuffisant',()=>{assert.equal(habitue([{}, {}, {modePresse:true}]),false);assert.equal(habitue(Array(5).fill({modePresse:false})),false)});
+test('habitude express et données de démo',()=>{assert.equal(habitue(chargerCompte('SNK-0042').historique),false);assert.equal(habitue(chargerCompte('SNK-0043').historique),true)});
+test('points et persistance du mode après paiement',()=>{const store=new Map();globalThis.localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};const c=chargerCompte('SNK-0042');const r=enregistrerCommande(c,[preferences([],'burger')],9.9,500,{modePresse:true,dureeCommande:10});assert.equal(r.compte.points,799);assert.equal(chargerCompte(c.id).historique[0].modePresse,true);reinitialiserDemo(c.id);assert.equal(chargerCompte(c.id).points,1250)});
+
+test('détection avant toute fin de personnalisation',()=>assert.equal(doitProposer(run([['start','accueil',0],['budget','skip',600],['menu','tacos',1200],['option','1:meat',1800]])),true));
+test('détection précoce par catégorie',()=>assert.equal(doitProposer(run([['start','accueil',0],['budget','skip',500],['category','cat-tacos',1000],['menu','tacos',1500]])),true));
+test('une action répétée ne compte pas comme un nouveau choix',()=>assert.equal(doitProposer(run([['menu','tacos',0],['option','1:meat',400],['option','1:meat',800],['option','1:meat',1200]])),false));
+test('les menus nouveaux ont une composition complète',()=>{for(const id of ['tacos','wrap']){const m=preferences([],id);assert.ok(m.meat&&m.side&&m.sauce&&m.finish&&m.finishType);}});
+import {encoderQR,decoderQR} from '../src/presse/fidelite.js';
+import {signature} from '../src/presse/suggestions.js';
+test('QR et signature préservent les suppléments et retraits',()=>{const m={...preferences([],'tacos'),extras:['Piments'],removedIngredients:['Frites']};const decoded=decoderQR(encoderQR('SNK-0042',{code:'A123',menus:[m]})).commande.menus[0];assert.deepEqual(decoded.extras,['Piments']);assert.deepEqual(decoded.removedIngredients,['Frites']);assert.equal(signature(decoded),signature(m));assert.notEqual(signature(m),signature({...m,extras:[]}));});
+import {prixArticle, platFields, platSteps} from '../src/express/plats.js';
+test('plat seul sans complément et menu historique au tarif initial',()=>{assert.equal(prixArticle({menuId:'burger',aLaCarte:true},9.9),6.9);assert.equal(prixArticle(preferences([],'burger'),9.9),9.9);});
+test('taille et trois compléments indépendants',()=>{assert.equal(prixArticle({menuId:'tacos',aLaCarte:true,size:'L',side:'Frites classiques',drink:'Eau',dessert:'Cookie'},10.5),14.9);assert.equal(prixArticle({menuId:'tacos',aLaCarte:true,size:'M',side:'Aucun',drink:'Aucun',dessert:'Aucun'},10.5),7.9);});
+test('étapes propres au plat et compléments facultatifs',()=>{assert.deepEqual(platFields({menuId:'tacos'}),['size','meat','sauce']);assert.deepEqual(platFields({menuId:'salade'}),['protein','sauce']);assert.deepEqual(platSteps({menuId:'burger'}),['meat','removedIngredients','extras','sauce','side','drink','dessert']);});
+test('QR conserve taille, type de plat et boisson et dessert indépendants',()=>{const m={menuId:'tacos',aLaCarte:true,size:'XL',meat:'Poulet',sauce:'Algérienne',drink:'Eau',dessert:'Cookie',side:'Aucun',removedIngredients:['Frites'],extras:['Piments']};const decoded=decoderQR(encoderQR('SNK-0042',{code:'A123',menus:[m]})).commande.menus[0];for(const k of Object.keys(m))assert.deepEqual(decoded[k],m[k]);assert.equal(signature(decoded),signature(m));});

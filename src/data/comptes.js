@@ -32,5 +32,8 @@ export const COMPTES = {
   }
 };
 
+// Deuxième compte fictif, réservé aux tests du profil express habituel.
+COMPTES['SNK-0043'] = { ...COMPTES['SNK-0042'], id: 'SNK-0043', prenom: 'Alex (démo)', historique: COMPTES['SNK-0042'].historique.map((c,i)=>({...c, modePresse: i<5 ? i!==3 : undefined})) };
+
 export const COMPTE_DEMO = 'SNK-0042';
 export const nouveauMenu = menu;

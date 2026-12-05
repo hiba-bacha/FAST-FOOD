@@ -9,17 +9,17 @@
 //  DIALOGUE     choix pré-remplis (1 touche par menu), pas de pop-up ni de proposition de dessert,
 //               paiement habituel présélectionné
 import { useCallback, useMemo, useState } from 'react';
-import { FoodPicture, MONEY, menuOf, MENUS, PhotoChoice, choices, drinkChoices, dessertChoices, fieldSet, LABEL } from '../App.jsx';
+import { itemPrice, itemName, FoodPicture, MONEY, menuOf, MENUS, PhotoChoice, choices, drinkChoices, dessertChoices, fieldSet, LABEL } from '../App.jsx';
 import { COMPTE_DEMO } from '../data/comptes.js';
 import { chargerCompte, enregistrerCommande, lireCommandeAnticipee, effacerCommandeAnticipee, decoderQR, POINTS_POUR_UN_EURO } from './fidelite.js';
 import { suggestions, decrire, preferences, popularite, signature } from './suggestions.js';
 import ScannerQr from './ScannerQr.jsx';
 import './presse.css';
 
-const prixMenus = menus => menus.reduce((s, m) => s + menuOf(m.menuId).price, 0);
-const ONGLETS = [['tous', 'Tous'], ['burger', '🍔 Burger'], ['salade', '🥗 Salade'], ['enfant', '🧒 Enfant']];
+const prixMenus = menus => menus.reduce((s, m) => s + itemPrice(m), 0);
+const ONGLETS = [['tous', 'Tous'], ['burger', '🍔 Burger'], ['salade', '🥗 Salade'], ['enfant', '🧒 Enfant'], ['tacos','🌯 Tacos'], ['wrap','🥙 Wrap']];
 
-export default function BornePresse({ onQuitter, onVoirCarte }) {
+export default function BornePresse({ onQuitter, onVoirCarte, onIdentifie }) {
   const [etape, setEtape] = useState('scan'); // scan | prete | express | paiement | fin
   const [compte, setCompte] = useState(null);
   const [anticipee, setAnticipee] = useState(null);
@@ -44,6 +44,7 @@ export default function BornePresse({ onQuitter, onVoirCarte }) {
 
   function ouvrir(compteId, cmd) {
     const c = chargerCompte(compteId);
+    if (onIdentifie) { onIdentifie(c, cmd); return; }
     setCompte(c);
     if (cmd) { setAnticipee(cmd); setPanier(cmd.menus); setEtape('prete'); }
     else setEtape('express');
@@ -84,8 +85,8 @@ export default function BornePresse({ onQuitter, onVoirCarte }) {
 
   const LigneMenu = ({ m, action }) => <article className="presse-ligne">
     <FoodPicture value={menuOf(m.menuId).image} className="presse-photo" />
-    <div className="presse-ligne-texte"><strong>{menuOf(m.menuId).name}</strong><small>{decrire(m)}</small></div>
-    <b>{MONEY(menuOf(m.menuId).price)}</b>{action}
+    <div className="presse-ligne-texte"><strong>{itemName(m)}</strong><small>{decrire(m)}</small></div>
+    <b>{MONEY(itemPrice(m))}</b>{action}
   </article>;
 
   // Panier permanent (colonne de droite) : on voit toujours ce qu'on a et on peut payer.
@@ -93,7 +94,7 @@ export default function BornePresse({ onQuitter, onVoirCarte }) {
     <h3>Ma commande</h3>
     {!panier.length && <p className="presse-panier-vide">Touchez un menu pour l'ajouter avec vos choix habituels.</p>}
     {panier.map((m, i) => <div key={i} className="presse-panier-ligne">
-      <div><strong>{menuOf(m.menuId).name}</strong><small>{decrire(m)}</small></div>
+      <div><strong>{itemName(m)}</strong><small>{decrire(m)}</small></div>
       <div className="presse-panier-actions">
         <button onClick={() => { setEdition(i); }}>Modifier</button>
         <button onClick={() => retirer(i)} aria-label="Retirer">✕</button>
@@ -111,6 +112,7 @@ export default function BornePresse({ onQuitter, onVoirCarte }) {
       <ScannerQr onLecture={lecture} />
       {erreurScan && <p className="presse-erreur">{erreurScan}</p>}
       <button className="secondary" onClick={simuler}>Je n'arrive pas à scanner</button>
+      <button className="secondary" onClick={()=>ouvrir("SNK-0043",lireCommandeAnticipee("SNK-0043"))}>Démo : client habituellement pressé</button>
       <button className="back-link" onClick={onQuitter}>← Commander sans carte</button>
     </main>}
 
@@ -128,13 +130,13 @@ export default function BornePresse({ onQuitter, onVoirCarte }) {
         <div className="presse-raccourcis">
           {reco.habituelle && <button className="presse-raccourci principal" onClick={() => ajouter(reco.habituelle.menu)}>
             <FoodPicture value={menuOf(reco.habituelle.menu.menuId).image} className="presse-photo" />
-            <span><small>VOTRE HABITUELLE · 1 touche</small><strong>{menuOf(reco.habituelle.menu.menuId).name}</strong>
+            <span><small>VOTRE HABITUELLE · 1 touche</small><strong>{itemName(reco.habituelle.menu)}</strong>
               <em>{decrire(reco.habituelle.menu)}</em></span>
-            <b>{MONEY(menuOf(reco.habituelle.menu.menuId).price)}</b>
+            <b>{MONEY(itemPrice(reco.habituelle.menu))}</b>
           </button>}
           {derniereUtile && <button className="presse-raccourci" onClick={() => ajouter(...derniere)}>
             <span className="presse-raccourci-icone">↺</span>
-            <span><small>COMME LA DERNIÈRE FOIS</small><strong>{derniere.map(m => menuOf(m.menuId).name).join(' + ')}</strong>
+            <span><small>COMME LA DERNIÈRE FOIS</small><strong>{derniere.map(m => itemName(m)).join(' + ')}</strong>
               <em>{derniere.map(decrire).join(' / ')}</em></span>
             <b>{MONEY(prixMenus(derniere))}</b>
           </button>}
@@ -142,7 +144,7 @@ export default function BornePresse({ onQuitter, onVoirCarte }) {
 
         {reco.autres.length > 0 && <div className="presse-suggestions">
           {reco.autres.map((s, i) => <button key={i} className="presse-suggestion" onClick={() => ajouter(s.menu)}>
-            <strong>{menuOf(s.menu.menuId).name} +</strong><span>{decrire(s.menu)}</span><small>{s.raison}</small>
+            <strong>{itemName(s.menu)} +</strong><span>{decrire(s.menu)}</span><small>{s.raison}</small>
           </button>)}
         </div>}
 
@@ -157,7 +159,7 @@ export default function BornePresse({ onQuitter, onVoirCarte }) {
               {pop[menu.id] > 0 && <span className="presse-badge">Pris {pop[menu.id]} fois</span>}
               <strong>{menu.name}</strong>
               <small>{decrire(prefs)}</small>
-              <span className="presse-carte-prix">{MONEY(menu.price)} <b>+</b></span>
+              <span className="presse-carte-prix">{MONEY(itemPrice(prefs))} <b>+</b></span>
             </button>;
           })}
         </section>
@@ -207,7 +209,7 @@ function Edition({ menu, onChange, onFermer }) {
   const changer = (champ, valeur) => onChange(champ === 'side' || champ === 'dish' ? { [champ]: valeur, sauce: '' } : { [champ]: valeur });
   const incomplet = fieldSet(menu).some(f => !menu[f]);
   return <div className="modal-backdrop"><div className="modal presse-edition" role="dialog" aria-modal="true" aria-labelledby="edition-titre">
-    <h2 id="edition-titre">{menuOf(menu.menuId).name}</h2>
+    <h2 id="edition-titre">{itemName(menu)}</h2>
     <p className="presse-raison">Vos choix habituels sont déjà sélectionnés.</p>
     {fieldSet(menu).map(champ => <section key={champ} className="presse-edition-champ">
       <h3>{LABEL[champ]}</h3>
