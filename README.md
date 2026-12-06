@@ -30,8 +30,8 @@ npm run dev
 ### 2. Sur un seul PC (sans caméra)
 
 1. Ouvre `http://localhost:5173/` → clique sur **« ⭐ Scanner ma carte fidélité »** → clique sur **« 📱 Ouvrir l'appli téléphone »** (ouvre `/telephone.html` dans un autre onglet).
-2. Choisis un compte (`Camille` ou `Mathis`), prépare la commande puis clique sur **« Préparer mon QR code → »**.
-3. Reviens sur l'onglet de la borne et clique sur **« Simuler le scan (Camille) »** (ou Mathis selon le compte choisi) : la commande est importée directement.
+2. Choisis **Camille**, prépare la commande puis clique sur **« Préparer mon QR code → »**.
+3. Reviens sur l'onglet de la borne et clique sur **« Simuler le scan (Camille) »** : la commande est importée directement.
 
 ---
 

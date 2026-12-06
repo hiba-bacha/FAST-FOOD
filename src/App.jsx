@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FAMILLE, DEMO_ACCOUNT, DEMO_ACCOUNT_AMIR, accountFromQR, eligibleFamily, cheaperMenuCounts, rounded, requiredMenuFields, missingMenuFields, incompleteMenus } from './famille/famille.js';
+import { FAMILLE, DEMO_ACCOUNT, accountFromQR, eligibleFamily, cheaperMenuCounts, rounded, requiredMenuFields, missingMenuFields, incompleteMenus } from './famille/famille.js';
 import ScannerQr from './famille/ScannerQr.jsx';
 import { cleanOrder, favoriteOptions, habitualOrder, readLoyaltyHistory, rememberLoyaltyOrder } from './famille/fideliteHistorique.js';
 import { calculatePointsPayment, eligiblePoints, loadPoints, savePoints, nouveauSoldePoints, pointsGagnes } from './famille/fidelitePoints.js';
@@ -1597,17 +1597,14 @@ export default function App() {
             {(() => {
               let storage = null;
               try { storage = window.localStorage; } catch { /* stockage bloqué */ }
-              return [DEMO_ACCOUNT, DEMO_ACCOUNT_AMIR].map(acc => {
-                const pending = lireCommandeTelephone(acc.id, storage);
-                return pending ? (
-                  <p key={acc.id} className="tel-kiosk-pending" role="status">
-                    📲 {tt.kioskPendingHint(acc.prenom, pending.code)}
-                  </p>
-                ) : null;
-              });
+              const pending = lireCommandeTelephone(DEMO_ACCOUNT.id, storage);
+              return pending ? (
+                <p className="tel-kiosk-pending" role="status">
+                  📲 {tt.kioskPendingHint(DEMO_ACCOUNT.prenom, pending.code)}
+                </p>
+              ) : null;
             })()}
             <button className="secondary" onClick={() => loginWithAccount(DEMO_ACCOUNT)}>{ft.scanDemo}</button>
-            <button className="secondary" onClick={() => loginWithAccount(DEMO_ACCOUNT_AMIR)}>{ft.scanAmirDemo}</button>
             <a className="tel-kiosk-link" href="telephone.html" target="_blank" rel="noreferrer">{tt.kioskOpenApp}</a>
             <button className="back-link" onClick={() => {setAccount(null);setAccountHistory([]);setPage('dining');}}>{ft.scanBack}</button>
           </main>
