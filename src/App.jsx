@@ -1093,7 +1093,10 @@ export default function App() {
       // Mode Famille accepté dans l'appli : la remise s'applique si le panier a toujours un menu adulte et un menu enfant.
       if (commande.famille) { setFamily(true); setOfferSeen(true); }
     }
-    setPage(regles.premierEcran);
+    // Commande en Mode Famille depuis l'appli : on ouvre directement le panier Famille de la borne
+    // (menus adultes / enfants, suggestions, remise). Sinon, écran « prête à payer ».
+    const familleAppli = commande?.famille && eligibleFamily(commande.menus || [], MENUS);
+    setPage(familleAppli ? 'cart' : regles.premierEcran);
   }
 
   const onScan = useCallback(value => {
