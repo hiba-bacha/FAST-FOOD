@@ -13,10 +13,12 @@ import EcranExpress from './fidelite/borne/EcranExpress.jsx';
 import Recompenses from './fidelite/borne/Recompenses.jsx';
 import Inscription from './fidelite/borne/Inscription.jsx';
 import { niveauDe, niveauGagne } from './fidelite/niveaux.js';
+import { rayons } from './fidelite/rayons.js';
 import { etatRecompenses, nettoyerRecompenses, pointsReserves, recompense } from './fidelite/recompenses.js';
 import { VIDES, lirePreferences, allergenesDe, appliquerSans } from './fidelite/preferences.js';
 import './styles.css';
 import './fidelite/fidelite.css';
+import './carte.css';
 
 // Menus triés par rayons comme dans un vrai fastfood :
 // 1. Menus Bœuf -> 2. Menus Poulet -> 3. Salades & Veggie -> 4. Menus Enfants -> 5. À la carte
@@ -956,7 +958,7 @@ export default function App() {
   const [isNewItem, setIsNewItem] = useState(false);
   const [editBackup, setEditBackup] = useState(null);
   const [returnTo, setReturnTo] = useState('catalogue');
-  const [filter, setFilter] = useState('all');
+  const [rayon, setRayon] = useState(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [account, setAccount] = useState(null);
   const [accountHistory, setAccountHistory] = useState([]);
@@ -1029,15 +1031,21 @@ export default function App() {
   const proposalTotal = rounded(proposalMenusSubtotal + extrasSubtotal - proposalDiscount);
   const proposalCount = proposalRows.reduce((sum, row) => sum + row.qty, 0);
 
-  const allCatalogEntries = useMemo(() => {
-    // Comme chez Amir, les menus les plus pris remontent dans chaque catégorie.
-    const wrappedMenus = MENUS.map(m => ({ ...m, entryType: 'menu' }))
-      .sort((a, b) => (populariteFidelite[b.id] || 0) - (populariteFidelite[a.id] || 0));
-    const wrappedSolo = ALACARTE.map(s => ({ ...s, entryType: 'solo' }));
-    return [...wrappedMenus, ...wrappedSolo].filter(
-      entry => filter === 'all' || entry.category === filter
-    );
-  }, [filter, accountHistory, account?.id]);
+  // Carte en rayons : un seul rayon affiché à la fois, la liste des rayons reste visible sur le côté.
+  // Pour un client reconnu, un rayon « Pour vous » (dernière commande, favoris) passe en premier.
+  const pourVous = Boolean(account && (habitual.length > 0 || top3Fidelite.length > 0));
+  const rayonsCarte = useMemo(() => rayons({
+    ordre: t.sectionsOrder,
+    menus: MENUS.map(m => ({ ...m, entryType: 'menu' })),
+    alacarte: ALACARTE.map(s => ({ ...s, entryType: 'solo' })),
+    popularite: populariteFidelite,
+    textes: fx,
+  }), [lang, accountHistory, account?.id]);
+  const ongletsCarte = [...(pourVous ? [{ id: 'pourvous', titre: '⭐ ' + fx.forYou, produits: [] }] : []), ...rayonsCarte];
+  const rayonActif = ongletsCarte.find(o => o.id === rayon) || ongletsCarte[0];
+  const dansLePanier = onglet => onglet.type === 'menu'
+    ? items.filter(row => onglet.produits.some(m => m.id === row.menuId)).reduce((n, row) => n + (row.qty || 1), 0)
+    : onglet.produits.reduce((n, e) => n + (extras[e.id] || 0), 0);
 
   useEffect(() => {
     // Carte reconnue ou non, le Mode Famille est proposé UNIQUEMENT après les menus.
@@ -1348,7 +1356,7 @@ export default function App() {
     setIsNewItem(false);
     setEditBackup(null);
     setReturnTo('catalogue');
-    setFilter('all');
+    setRayon(null);
     setAccount(null);
     setAccountHistory([]);
     setScanError('');
@@ -1380,60 +1388,32 @@ export default function App() {
     setPage('welcome');
   }
 
-  function renderCatalogCard(entry) {
-    if (entry.entryType === 'menu') {
-      return (
-        <article className="product-card photo-product" key={entry.id}>
-          <FoodPicture value={entry.image} className="menu-cover" />
-          <div className="product-text">
-            <div className="product-tags-row">
-              <span className="type-tag">{t.categoryTags[entry.category]}</span>
-              {entry.popular && <span className="popular-badge">{t.popularBadge}</span>}
-              {account && allergenesDe(entry.id, prefs).length > 0 && <span className="fid-allergen">⚠️ {fx.contains} : {allergenesDe(entry.id, prefs).map(a => fx.allergenNames[a]).join(', ')}</span>}
-            </div>
-            <h2>{entry.names[lang]}</h2>
-            <p>{entry.subtitles[lang]}</p>
-            <strong>{MONEY(entry.price, lang)}</strong>
-          </div>
-          <button className="primary mini" onClick={() => newMenu(entry.id)}>
-            {t.chooseBtn}
-          </button>
-        </article>
-      );
-    }
-
-    const qty = extras[entry.id] || 0;
+  // Tuile compacte : photo, nom, prix et un seul bouton.
+  function renderTile(entry, { key = entry.id, sous, ajouter, label } = {}) {
+    const menu = entry.entryType === 'menu';
+    const qty = menu ? 0 : (extras[entry.id] || 0);
+    const action = ajouter || (menu ? () => newMenu(entry.id) : () => changeExtra(entry.id, 1));
+    const allergenes = account ? allergenesDe(entry.id, prefs) : [];
     return (
-      <article className="product-card photo-product" key={entry.id}>
-        <FoodPicture value={entry.image} className="menu-cover" />
-        <div className="product-text">
-          <span className="type-tag">{t.soloTags[entry.kind]}</span>
-          {account && allergenesDe(entry.id, prefs).length > 0 && <span className="fid-allergen">⚠️ {fx.contains} : {allergenesDe(entry.id, prefs).map(a => fx.allergenNames[a]).join(', ')}</span>}
-          <h2>{entry.names[lang]}</h2>
-          <p>{entry.subtitles[lang]}</p>
+      <article className={'tile' + (qty > 0 ? ' tile-pris' : '')} key={key}>
+        <button type="button" className="tile-main" onClick={action} aria-label={label || entry.names[lang]}>
+          <FoodPicture value={entry.image} className="tile-photo" />
+          {entry.popular && !ajouter && <span className="tile-badge">{t.popularBadge}</span>}
+          <span className="tile-name">{entry.names[lang]}</span>
+          <span className="tile-sub">{sous ?? entry.subtitles[lang]}</span>
+          {allergenes.length > 0 && <span className="fid-allergen tile-allergen">⚠️ {allergenes.map(a => fx.allergenNames[a]).join(', ')}</span>}
+        </button>
+        <div className="tile-foot">
           <strong>{MONEY(entry.price, lang)}</strong>
-        </div>
-        <div className="qty">
-          {qty > 0 && (
-            <>
-              <button
-                type="button"
-                aria-label={`${t.removeBtn} ${entry.names[lang]}`}
-                onClick={() => changeExtra(entry.id, -1)}
-              >
-                −
-              </button>
-              <span>{qty}</span>
-            </>
+          {qty > 0 ? (
+            <span className="tile-qty">
+              <button type="button" aria-label={`${t.removeBtn} ${entry.names[lang]}`} onClick={() => changeExtra(entry.id, -1)}>−</button>
+              <b>{qty}</b>
+              <button type="button" className="add" aria-label={entry.names[lang]} onClick={() => changeExtra(entry.id, 1)}>+</button>
+            </span>
+          ) : (
+            <button type="button" className="tile-plus add" aria-label={label || entry.names[lang]} onClick={action}>+</button>
           )}
-          <button
-            type="button"
-            className="add"
-            aria-label={`${t.upsellAdd} ${entry.names[lang]}`}
-            onClick={() => changeExtra(entry.id, 1)}
-          >
-            +
-          </button>
         </div>
       </article>
     );
@@ -1727,101 +1707,80 @@ export default function App() {
         )}
 
         {page === 'catalogue' && (
-          <main className="content">
-            <div className="page-title">
-              <p className="eyebrow">{t.step1Eyebrow}</p>
-              <h1>{t.step1Title}</h1>
-              <p>{t.step1Sub}</p>
-            </div>
-            {account && (habitual.length > 0 || top3Fidelite.length > 0) && (
-              <section className="loyalty-history-card" aria-label={ft.top3Title}>
-                <span className="loyalty-history-eyebrow">⭐ {ft.accountVerified}</span>
-                {habitual.length > 0 && (
-                  <div className="loyalty-last-order">
-                    <h2>{ft.habitTitle}</h2>
-                    <div className="loyalty-history-list">
-                      {habitual.map((choice, index) => {
-                        const menu = menuOf(choice.menuId);
-                        if (!menu) return null;
-                        return <div key={index} className="loyalty-history-row">
-                          <FoodPicture value={menu.image} className="loyalty-history-photo" />
-                          <div className="loyalty-history-item">
-                            <strong>{menu.names[lang]} ×{choice.qty || 1}</strong>
-                            <small>{[choice.side, choice.sauce, choice.finish].filter(Boolean).map(value => optText(value, lang)).join(' · ')}</small>
-                          </div>
-                        </div>;
-                      })}
-                    </div>
-                    <button type="button" className="primary loyalty-history-button" onClick={addHabitualOrder}>
-                      {items.length > 0 ? ft.habitAdd : ft.habitResume}
-                    </button>
-                  </div>
-                )}
-                {top3Fidelite.length > 0 && (
-                  <div className="loyalty-top-three">
-                    <h3>🏆 {ft.top3Title}</h3>
-                    {top3Fidelite.map((row, index) => {
-                      const menu = menuOf(row.menu.menuId);
-                      if (!menu) return null;
-                      return <article className="loyalty-top-row" key={index}>
-                        <span className="loyalty-rank">{index + 1}</span>
-                        <FoodPicture value={menu.image} className="loyalty-top-photo" />
-                        <div className="loyalty-top-info">
-                          <strong>{menu.names[lang]}</strong>
-                          <small>{[row.menu.side, row.menu.sauce, row.menu.finish].filter(Boolean).map(value => optText(value, lang)).join(' · ')}</small>
-                        </div>
-                        <button
-                          type="button"
-                          className="loyalty-top-add"
-                          aria-label={ft.top3Add + ' : ' + menu.names[lang]}
-                          onClick={() => addLoyaltyMenus([row.menu])}
-                        >+</button>
-                      </article>;
-                    })}
-                  </div>
-                )}
-                {favoritePreferences.length > 0 && <p className="loyalty-history-preferences">
-                  <strong>♡ {ft.habitPreferences} :</strong>
-                  <span>{favoritePreferences.map(value => optText(value, lang)).join(' · ')}</span>
-                </p>}
-              </section>
-            )}
+          <main className="content carte-page">
             {renderFamilyRecommendations()}
-            <div className="tabs" role="group" aria-label={t.step1Title}>
-              {t.tabs.map(([value, label]) => (
-                <button
-                  key={value}
-                  className={filter === value ? 'active' : ''}
-                  onClick={() => setFilter(value)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            {filter === 'all' ? (
-              <div className="catalog-sections">
-                {t.sectionsOrder.map(sec => {
-                  const sectionEntries = allCatalogEntries.filter(item => item.category === sec.id);
-                  if (!sectionEntries.length) return null;
+            <div className="carte">
+              <nav className="carte-rail" aria-label={t.step1Title}>
+                {ongletsCarte.map(onglet => {
+                  const [icone, ...mots] = onglet.titre.split(' ');
+                  const n = onglet.id === 'pourvous' ? 0 : dansLePanier(onglet);
                   return (
-                    <section key={sec.id}>
-                      <div className="catalog-section-head">
-                        <h2>{sec.title}</h2>
-                        <span>{sectionEntries.length} {t.itemsWord}</span>
-                      </div>
-                      <div className="menu-grid photo-menu-grid">
-                        {sectionEntries.map(renderCatalogCard)}
-                      </div>
-                    </section>
+                    <button key={onglet.id} type="button"
+                      className={(onglet.id === rayonActif.id ? 'active' : '') + (onglet.id === 'pourvous' ? ' pourvous' : '')}
+                      aria-pressed={onglet.id === rayonActif.id}
+                      onClick={() => { setRayon(onglet.id); window.scrollTo?.({ top: 0 }); }}>
+                      <span className="carte-rail-icone" aria-hidden="true">{icone}</span>
+                      <span>{mots.join(' ')}</span>
+                      {n > 0 && <b className="carte-rail-compte">{n}</b>}
+                    </button>
                   );
                 })}
-              </div>
-            ) : (
-              <section className="menu-grid photo-menu-grid">
-                {allCatalogEntries.map(renderCatalogCard)}
+              </nav>
+
+              <section className="carte-rayon" aria-live="polite">
+                <p className="eyebrow">{t.step1Eyebrow}</p>
+                <div className="carte-head">
+                  <h1>{rayonActif.titre}</h1>
+                  {rayonActif.id !== 'pourvous' && <span>{rayonActif.produits.length} {t.itemsWord}</span>}
+                </div>
+
+                {rayonActif.id === 'pourvous' ? (
+                  <>
+                    {habitual.length > 0 && (
+                      <div className="carte-derniere">
+                        <h2>{ft.habitTitle}</h2>
+                        <ul>
+                          {habitual.map((choice, index) => {
+                            const menu = menuOf(choice.menuId);
+                            if (!menu) return null;
+                            return <li key={index}>
+                              <FoodPicture value={menu.image} className="carte-derniere-photo" />
+                              <span><strong>{menu.names[lang]} ×{choice.qty || 1}</strong>
+                                <small>{[choice.side, choice.sauce, choice.finish].filter(Boolean).map(value => optText(value, lang)).join(' · ')}</small></span>
+                            </li>;
+                          })}
+                        </ul>
+                        <button type="button" className="primary" onClick={addHabitualOrder}>
+                          {items.length > 0 ? ft.habitAdd : ft.habitResume}
+                        </button>
+                      </div>
+                    )}
+                    {top3Fidelite.length > 0 && <>
+                      <h2 className="carte-sous-titre">🏆 {ft.top3Title}</h2>
+                      <div className="carte-grid">
+                        {top3Fidelite.map((row, index) => {
+                          const menu = menuOf(row.menu.menuId);
+                          if (!menu) return null;
+                          return renderTile({ ...menu, entryType: 'menu' }, {
+                            key: 'fav' + index,
+                            sous: [row.menu.side, row.menu.sauce, row.menu.finish].filter(Boolean).map(value => optText(value, lang)).join(' · '),
+                            ajouter: () => addLoyaltyMenus([row.menu]),
+                            label: ft.top3Add + ' : ' + menu.names[lang],
+                          });
+                        })}
+                      </div>
+                    </>}
+                    {favoritePreferences.length > 0 && <p className="carte-prefs">
+                      ♡ {ft.habitPreferences} : {favoritePreferences.map(value => optText(value, lang)).join(' · ')}
+                    </p>}
+                  </>
+                ) : (
+                  <div className="carte-grid">
+                    {rayonActif.produits.map(entry => renderTile(entry))}
+                  </div>
+                )}
               </section>
-            )}
+            </div>
           </main>
         )}
 
