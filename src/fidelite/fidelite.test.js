@@ -62,7 +62,7 @@ test('reconnaissance du profil : sans carte, carte, habitué, commande anticipé
 test('les adaptations du mode pressé et le premier écran', () => {
   assert.equal(adaptations(PROFILS.STANDARD).premierEcran, 'dining');
   assert.equal(adaptations(PROFILS.CLIENT_CARTE).premierEcran, 'dining');
-  assert.equal(adaptations(PROFILS.HABITUE).premierEcran, 'express');
+  assert.equal(adaptations(PROFILS.HABITUE).premierEcran, 'catalogue');
   assert.equal(adaptations(PROFILS.ANTICIPEE).premierEcran, 'ready');
   assert.equal(adaptations(PROFILS.HABITUE).suggestionDessert, false);
   assert.equal(adaptations(PROFILS.STANDARD).suggestionDessert, true);

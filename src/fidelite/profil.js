@@ -5,7 +5,7 @@
 export const PROFILS = {
   STANDARD: 'standard',            // pas de carte : IHM standard
   CLIENT_CARTE: 'client-carte',    // carte reconnue mais client peu connu : IHM standard + encart fidélité
-  HABITUE: 'habitue-presse',       // carte reconnue et client habitué : mode express
+  HABITUE: 'habitue-presse',       // carte reconnue et client habitué : service mémorisé, carte directement
   ANTICIPEE: 'commande-anticipee', // carte + commande préparée dans l'appli : il ne reste qu'à payer
 };
 
@@ -26,7 +26,7 @@ export function detecterProfil({ compte, historique = [], commande = null }) {
 export function adaptations(profil) {
   const rapide = profil === PROFILS.HABITUE || profil === PROFILS.ANTICIPEE;
   return {
-    premierEcran: profil === PROFILS.ANTICIPEE ? 'ready' : profil === PROFILS.HABITUE ? 'express' : 'dining',
+    premierEcran: profil === PROFILS.ANTICIPEE ? 'ready' : profil === PROFILS.HABITUE ? 'catalogue' : 'dining',
     serviceMemorise: rapide,          // dialogue : on ne redemande pas sur place / à emporter
     ajoutUneTouche: rapide,           // dialogue : menu ajouté avec ses choix habituels, sans écran de personnalisation
     carteCompacte: profil === PROFILS.HABITUE, // présentation : une seule page courte, panier visible

@@ -9,7 +9,6 @@ import { PROFILS, detecterProfil, adaptations, pointsCochesDoffice, lireService,
 import { lireCarte } from './fidelite/qr.js';
 import { lireCommandeAppli, effacerCommandeAppli } from './fidelite/commandeAppli.js';
 import CommandePrete from './fidelite/borne/CommandePrete.jsx';
-import EcranExpress from './fidelite/borne/EcranExpress.jsx';
 import Recompenses from './fidelite/borne/Recompenses.jsx';
 import Inscription from './fidelite/borne/Inscription.jsx';
 import { niveauDe, niveauGagne } from './fidelite/niveaux.js';
@@ -1049,7 +1048,7 @@ export default function App() {
 
   useEffect(() => {
     // Carte reconnue ou non, le Mode Famille est proposé UNIQUEMENT après les menus.
-    if (eligible && !family && !offerSeen && (page === 'catalogue' || page === 'cart' || page === 'express')) {
+    if (eligible && !family && !offerSeen && (page === 'catalogue' || page === 'cart')) {
       setOfferSeen(true);
       setOfferOpen(true);
     }
@@ -1116,17 +1115,6 @@ export default function App() {
       code: enAttente.code, service: enAttente.service, menus: enAttente.menus, extras: enAttente.extras || {},
       recompenses: enAttente.recompenses || [],
     } : null);
-  }
-
-  // Mode express : un menu ajouté en une touche avec les choix habituels du client.
-  // S'il manque un choix obligatoire (menu jamais pris), on ouvre la personnalisation.
-  function ajouterMenuExpress(menuId) {
-    const preferred = preferencesAmir(accountHistory, menuId);
-    const item = cleanPreferredItem({ menuId, qty: 1, ...(preferred || {}) });
-    if (!item) return;
-    if (missingFields(item).length > 0) { newMenu(menuId, 'express'); return; }
-    setItems(old => [...old, { ...item, id: nextId }]);
-    setNextId(n => n + 1);
   }
 
   function allerPaiement(depuis) {
@@ -1693,17 +1681,7 @@ export default function App() {
 
         {page === 'ready' && (
           <CommandePrete lang={lang} t={fx} ui={fidUi} code={codeAnticipee} items={items} extras={extras} recompenses={recompensesPrises}
-            service={orderType} total={total} onPay={() => allerPaiement('ready')} onEdit={() => setPage('express')} />
-        )}
-
-        {page === 'express' && (
-          <EcranExpress lang={lang} t={fx} tabs={t.tabs} ordre={t.sectionsOrder} ui={fidUi} menus={MENUS} alacarte={ALACARTE}
-            top3={top3Fidelite} lastOrder={recosFidelite?.lastOrder || []} popularite={populariteFidelite}
-            items={items} extras={extras} total={total} service={orderType}
-            onAddMenus={menus => addLoyaltyMenus(menus, 'express')} onAddMenu={ajouterMenuExpress}
-            onExtra={changeExtra} onQty={changeMenuQty} onEdit={id => editMenu(id, 'express')}
-            onToggleService={() => setOrderType(type => (type === 'dine-in' ? 'take-away' : 'dine-in'))}
-            onPay={() => allerPaiement('express')} onClassic={() => setPage('catalogue')} />
+            service={orderType} total={total} onPay={() => allerPaiement('ready')} onEdit={() => setPage('catalogue')} />
         )}
 
         {page === 'catalogue' && (
@@ -2180,7 +2158,7 @@ export default function App() {
           </main>
         )}
 
-        {!['welcome', 'dining', 'done', 'custom', 'scan', 'ready', 'express'].includes(page) && (
+        {!['welcome', 'dining', 'done', 'custom', 'scan', 'ready'].includes(page) && (
           <footer className={'footer' + (['cart', 'payment'].includes(page) ? ' footer-action-only' : '')}>
             {!['cart', 'payment'].includes(page) && <div>
               <span>{t.footerTotal}</span>
