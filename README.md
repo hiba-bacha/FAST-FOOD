@@ -18,3 +18,7 @@ npm run dev
 ```bash
 npm test
 ```
+
+## Fidélité
+
+Niveaux, récompenses, préférences et matrice d'adaptation : [docs/adaptation-fidelite.md](docs/adaptation-fidelite.md).

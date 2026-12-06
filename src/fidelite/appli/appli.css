@@ -141,3 +141,44 @@ body{background:#f3eeee}
 .ap-sheet-foot{position:sticky;bottom:0;background:#fffaf6;padding:10px 0 calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;border-top:1px solid #f0e4df}
 .ap-sheet-foot small{color:#9e1020;font-size:12px;font-weight:700;text-align:center}
 @media(prefers-reduced-motion:no-preference){.ap-sheet{animation:ap-up .2s ease-out}@keyframes ap-up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}}
+
+/* Fidélité : niveaux, récompenses, préférences, inscription */
+.ap-level-bronze{--niv:#b0662c;--niv-bg:#f8e7d8}
+.ap-level-argent{--niv:#5a6b80;--niv-bg:#e9eef4}
+.ap-level-or{--niv:#a77a00;--niv-bg:#fff1c4}
+.ap-badge.ap-level-bronze,.ap-badge.ap-level-argent,.ap-badge.ap-level-or{background:var(--niv-bg);color:var(--niv)}
+.ap-level{border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:9px;background:linear-gradient(135deg,var(--niv-bg),#fff);border:2px solid var(--niv)}
+.ap-level-head{display:flex;align-items:center;gap:12px}
+.ap-level-icon{font-size:40px;line-height:1}
+.ap-level-head div{display:flex;flex-direction:column;gap:2px}
+.ap-level-head small{font-size:12px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:var(--niv)}
+.ap-level-head strong{font-family:Outfit,sans-serif;font-size:24px}
+.ap-level-bar{height:10px;border-radius:20px;background:#ffffffaa;overflow:hidden;border:1px solid #0000000d}
+.ap-level-bar span{display:block;height:100%;background:var(--niv);border-radius:20px}
+.ap-level p{font-size:14px;color:#4b4448}
+.ap-level .ap-level-goal{font-weight:800;color:var(--niv)}
+.ap-levels{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ap-levels span{text-align:center;font-size:13px;font-weight:700;color:#9a8f94;background:#fff;border:1px solid #eee2de;border-radius:12px;padding:8px 4px}
+.ap-levels .active{color:#282228;border-color:#282228}
+.ap-rewards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ap-reward{background:#fff;border:1px solid #efe5e2;border-radius:16px;padding:9px;display:flex;flex-direction:column;gap:4px}
+.ap-reward .ap-reward-photo{height:66px;border-radius:11px}
+.ap-reward strong{font-size:14px;line-height:1.15}
+.ap-reward small{color:#7a5600;font-weight:800}
+.ap-reward em{font-style:normal;font-size:12px;color:#7a6f74}
+.ap-reward button{border:0;border-radius:11px;background:#bc1424;color:#fff;font-weight:800;padding:9px}
+.ap-reward button:disabled{background:#e8f7e9;color:#237a3e;opacity:1}
+.ap-reward.niveau{opacity:.55}
+.ap-allergen{align-self:flex-start;background:#fff1e0;color:#8e4a0a;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:800}
+.ap-chips .neutral{background:#fff;border-color:#e3d6d2;color:#4b4448;text-decoration:none}
+.ap-chips .on{background:#282228;border-color:#282228;color:#fff}
+.ap-chips .warn{background:#fff1e0;border-color:#f4cf9f;color:#8e4a0a}
+.ap-line-gift{background:#f4fbf3;border-color:#c7e5c2}
+.ap-gifts{background:#fffdf7;border:1px solid #f0dfa8;border-radius:14px;padding:10px 12px}
+.ap-gifts summary{font-weight:800;color:#7a5600;cursor:pointer}
+.ap-gift{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;font-size:14px}
+.ap-gift button{border:0;border-radius:10px;background:#bc1424;color:#fff;font-weight:800;padding:7px 12px}
+.ap-signup-gift{align-self:flex-start;background:#fff1c4;color:#7a5600;border-radius:30px;padding:8px 14px;font-weight:800}
+.ap-input{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}
+.ap-input input{font:inherit;font-size:18px;padding:14px;border-radius:14px;border:2px solid #e3d6d2;background:#fff}
+.ap-input input:focus{outline:none;border-color:#bc1424}

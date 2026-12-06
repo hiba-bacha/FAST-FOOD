@@ -1,8 +1,9 @@
 // Borne, profil « commande anticipée » : la commande vient du QR de l'appli.
 // Adaptation du DIALOGUE : aucune étape de choix, le client vérifie puis paie.
 import { decrireMenu } from '../decrire.js';
+import { recompense } from '../recompenses.js';
 
-export default function CommandePrete({ lang, t, ui, code, items, extras, service, total, onPay, onEdit }) {
+export default function CommandePrete({ lang, t, ui, code, items, extras, recompenses = [], service, total, onPay, onEdit }) {
   const { FoodPicture, MONEY, menuOf, extraOf, optText, serviceLabel } = ui;
   return <main className="content fid-ready">
     <p className="eyebrow">⭐ {t.readyEyebrow}{code ? ' · ' + code : ''}</p>
@@ -26,6 +27,15 @@ export default function CommandePrete({ lang, t, ui, code, items, extras, servic
           <FoodPicture value={ex.image} className="fid-line-photo" />
           <div className="fid-line-text"><strong>{q > 1 ? q + ' × ' : ''}{ex.names[lang]}</strong></div>
           <b>{MONEY(ex.price * q, lang)}</b>
+        </article>;
+      })}
+      {recompenses.map(id => {
+        const r = recompense(id);
+        const ex = extraOf(r.extraId);
+        return <article key={id} className="fid-line fid-line-gift">
+          <FoodPicture value={ex.image} className="fid-line-photo" />
+          <div className="fid-line-text"><strong>🎁 {ex.names[lang]}</strong><small>{t.rewardFree} · −{t.rewardPts(r.points)}</small></div>
+          <b>{MONEY(0, lang)}</b>
         </article>;
       })}
     </div>

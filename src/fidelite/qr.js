@@ -7,6 +7,9 @@
 //   moins de modules, donc lisible par la webcam de la borne sur un écran de téléphone.
 // Le préfixe et le champ "c" restent compatibles avec accountFromQR (famille.js).
 import { cleanOrder } from '../famille/fideliteHistorique.js';
+import { nettoyerRecompenses } from './recompenses.js';
+import { nettoyerPreferences, ALLERGENES } from './preferences.js';
+import { estInvite } from './comptesInvites.js';
 
 export const PREFIXE = 'SNACKUP1:';
 const SERVICES = ['dine-in', 'take-away'];
@@ -47,17 +50,30 @@ function depuisTableau(ligne, ids) {
   return item;
 }
 
-export function encoderCarte(compteId, commande = null, ids = { menus: [], extras: [] }) {
+// extra = { prenom, points } pour un compte créé à la borne (inconnu des comptes de démo),
+//         { preferences } pour que la borne applique langue, ingrédients et allergènes.
+export function encoderCarte(compteId, commande = null, ids = { menus: [], extras: [] }, extra = {}) {
   const donnees = { c: compteId };
+  if (estInvite(compteId) && extra.prenom) { donnees.n = extra.prenom; donnees.pt = extra.points || 0; }
+  if (extra.preferences) {
+    const p = nettoyerPreferences(extra.preferences);
+    const pc = {};
+    if (p.langue) pc.l = p.langue;
+    if (p.sans.length) pc.s = p.sans.map(v => (ids.options || []).indexOf(v) + 1 || v);
+    if (p.allergenes.length) pc.a = p.allergenes.map(a => ALLERGENES.indexOf(a) + 1);
+    if (Object.keys(pc).length) donnees.p = pc;
+  }
   if (commande) {
     const compact = Array.isArray(ids.options);
     const propres = cleanOrder(commande.menus, ids.menus);
     const menus = compact ? propres.map(m => versTableau(m, ids)) : propres.map(compacter);
     let extras = nettoyerExtras(commande.extras, ids.extras);
     if (compact) extras = Object.fromEntries(Object.entries(extras).map(([id, q]) => [ids.extras.indexOf(id) + 1, q]));
+    const recompenses = nettoyerRecompenses(commande.recompenses);
     if (menus.length || Object.keys(extras).length) {
       donnees.o = { n: commande.code, s: SERVICES.includes(commande.service) ? commande.service : 'dine-in', m: menus };
       if (Object.keys(extras).length) donnees.o.x = extras;
+      if (recompenses.length) donnees.o.r = recompenses;
     }
   }
   return PREFIXE + JSON.stringify(donnees);
@@ -70,8 +86,20 @@ export function lireCarte(texte, ids = { menus: [], extras: [] }) {
   let data;
   try { data = JSON.parse(texte.slice(PREFIXE.length)); } catch { return null; }
   if (!data || typeof data.c !== 'string') return null;
+  const base = { compteId: data.c };
+  if (estInvite(data.c) && typeof data.n === 'string' && data.n.trim()) {
+    base.invite = { id: data.c, prenom: data.n.trim().slice(0, 20), points: Number.isInteger(data.pt) && data.pt >= 0 ? Math.min(data.pt, 100000) : 0 };
+  }
+  if (data.p && typeof data.p === 'object') {
+    const val = (liste, n) => (typeof n === 'string' ? n : liste[n - 1]);
+    base.preferences = nettoyerPreferences({
+      langue: data.p.l,
+      sans: Array.isArray(data.p.s) ? data.p.s.map(n => val(ids.options || [], n)) : [],
+      allergenes: Array.isArray(data.p.a) ? data.p.a.map(n => ALLERGENES[n - 1]) : [],
+    }, ids.options || null);
+  }
   const o = data.o;
-  if (!o || typeof o !== 'object') return { compteId: data.c, commande: null };
+  if (!o || typeof o !== 'object') return { ...base, commande: null };
   const menus = cleanOrder(Array.isArray(o.m) ? o.m.map(m => depuisTableau(m, ids)) : [], ids.menus);
   // Extras de la forme compacte : clé = numéro du produit à la carte.
   const x = o.x && typeof o.x === 'object' ? Object.fromEntries(Object.entries(o.x)
@@ -79,12 +107,13 @@ export function lireCarte(texte, ids = { menus: [], extras: [] }) {
   const extras = nettoyerExtras(x, ids.extras);
   const vide = !menus.length && !Object.keys(extras).length;
   return {
-    compteId: data.c,
+    ...base,
     commande: vide ? null : {
       code: typeof o.n === 'string' ? o.n.slice(0, 8) : '',
       service: SERVICES.includes(o.s) ? o.s : 'dine-in',
       menus,
       extras,
+      recompenses: nettoyerRecompenses(o.r),
     },
   };
 }

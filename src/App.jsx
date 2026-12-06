@@ -10,6 +10,11 @@ import { lireCarte } from './fidelite/qr.js';
 import { lireCommandeAppli, effacerCommandeAppli } from './fidelite/commandeAppli.js';
 import CommandePrete from './fidelite/borne/CommandePrete.jsx';
 import EcranExpress from './fidelite/borne/EcranExpress.jsx';
+import Recompenses from './fidelite/borne/Recompenses.jsx';
+import Inscription from './fidelite/borne/Inscription.jsx';
+import { niveauDe, niveauGagne } from './fidelite/niveaux.js';
+import { etatRecompenses, nettoyerRecompenses, pointsReserves, recompense } from './fidelite/recompenses.js';
+import { VIDES, lirePreferences, allergenesDe, appliquerSans } from './fidelite/preferences.js';
 import './styles.css';
 import './fidelite/fidelite.css';
 
@@ -968,6 +973,11 @@ export default function App() {
   const [profil, setProfil] = useState(PROFILS.STANDARD);
   const [codeAnticipee, setCodeAnticipee] = useState('');
   const [retourPaiement, setRetourPaiement] = useState('cart');
+  // Fidélité : récompenses choisies, préférences du compte, niveau gagné à la dernière commande.
+  const [recompensesPrises, setRecompensesPrises] = useState([]);
+  const [prefs, setPrefs] = useState(VIDES);
+  const [niveauMonte, setNiveauMonte] = useState(null);
+  const [ticketInscription, setTicketInscription] = useState('');
 
   const t = COPY[lang];
   const ft = FAMILLE[lang];
@@ -995,8 +1005,13 @@ export default function App() {
   ];
   const discount = familyModeActive ? rounded(menusSubtotal * 0.15) : 0;
   const total = rounded(menusSubtotal + extrasSubtotal - discount);
-  const pointsPayment = calculatePointsPayment(account?.points ?? 0, total, Boolean(account && payWithPoints));
-  const usablePoints = account ? eligiblePoints(account.points, total) : 0;
+  // Les points réservés pour des récompenses ne servent plus à payer.
+  const niveau = niveauDe(accountHistory.length);
+  const pointsRecompenses = pointsReserves(recompensesPrises);
+  const soldeDispo = account ? Math.max(0, account.points - pointsRecompenses) : 0;
+  const pointsPayment = calculatePointsPayment(soldeDispo, total, Boolean(account && payWithPoints));
+  const usablePoints = account ? eligiblePoints(soldeDispo, total) : 0;
+  const ticketCode = (lastPointsPayment?.coveredByPoints ? 'PTS' : paymentMethod === 'cash' ? 'ESP' : 'CB') + orderNumber;
 
   const unfinishedMenus = incompleteMenus(items);
   const hasMissingRequired = unfinishedMenus.length > 0;
@@ -1032,7 +1047,7 @@ export default function App() {
     }
   }, [eligible, family, offerSeen, page]);
 
-  function loginWithAccount(found, commande = null) {
+  function loginWithAccount(found, commande = null, prefsCarte = null) {
     // Même borne / même navigateur : commandes mémorisées localement pour la démo.
     let storage = null;
     try { storage = window.localStorage; } catch { /* Navigation privée ou stockage bloqué. */ }
@@ -1042,6 +1057,12 @@ export default function App() {
     setPayWithPoints(false);
     setLastPointsPayment(null);
     setScanError('');
+    // Préférences du compte : celles du QR (venues du téléphone), sinon celles de ce navigateur.
+    const p = prefsCarte || lirePreferences(found.id, storage);
+    setPrefs(p);
+    if (p.langue) setLang(p.langue);
+    setRecompensesPrises([]);
+    setNiveauMonte(null);
     // Reconnaissance du profil (src/fidelite/profil.js) : elle décide du premier écran.
     const detected = detecterProfil({ compte: found, historique: history, commande });
     const regles = adaptations(detected.profil);
@@ -1054,18 +1075,27 @@ export default function App() {
       setNextId(id => id + copies.length);
       setExtras({ ...commande.extras });
       setCodeAnticipee(commande.code || '');
+      // Récompenses choisies dans l'appli : gardées seulement si le solde et le niveau le permettent.
+      const solde = loadPoints(found, storage);
+      const niv = niveauDe(history.length).id;
+      const gardees = [];
+      for (const id of nettoyerRecompenses(commande.recompenses)) {
+        if (etatRecompenses(niv, solde, gardees).find(rec => rec.id === id)?.etat === 'ok') gardees.push(id);
+      }
+      setRecompensesPrises(gardees);
     }
     setPage(regles.premierEcran);
   }
 
   const onScan = useCallback(value => {
-    const found = accountFromQR(value);
+    const carte = lireCarte(value, QR_IDS);
+    // Compte de démo, ou compte créé depuis la borne (son prénom et ses points voyagent dans le QR).
+    const found = accountFromQR(value) || carte?.invite || null;
     if (!found) {
       setScanError(FAMILLE[lang].scanError);
       return false;
     }
-    const carte = lireCarte(value, QR_IDS);
-    loginWithAccount(found, carte?.commande || null);
+    loginWithAccount(found, carte?.commande || null, carte?.preferences || null);
     return true;
   }, [lang, nextId]);
 
@@ -1076,6 +1106,7 @@ export default function App() {
     const enAttente = lireCommandeAppli(DEMO_ACCOUNT_AMIR.id, storage);
     loginWithAccount(DEMO_ACCOUNT_AMIR, enAttente ? {
       code: enAttente.code, service: enAttente.service, menus: enAttente.menus, extras: enAttente.extras || {},
+      recompenses: enAttente.recompenses || [],
     } : null);
   }
 
@@ -1091,7 +1122,7 @@ export default function App() {
   }
 
   function allerPaiement(depuis) {
-    if (account) setPayWithPoints(pointsCochesDoffice(profil, account.points, total));
+    if (account) setPayWithPoints(pointsCochesDoffice(profil, soldeDispo, total));
     setRetourPaiement(depuis);
     setPage('payment');
   }
@@ -1128,7 +1159,8 @@ export default function App() {
   function addLoyaltyMenus(menus, destination = 'cart') {
     if (!account || !menus?.length) return;
     const copies = cleanOrder(menus, menuIds).map(cleanPreferredItem)
-      .filter(Boolean).map((menu, index) => ({ ...menu, id: nextId + index }));
+      .filter(Boolean).map(menu => appliquerSans(menu, prefs, MENU_DEFAULTS[menu.menuId]))
+      .map((menu, index) => ({ ...menu, id: nextId + index }));
     if (!copies.length) return;
     setItems(old => [...old, ...copies]);
     setNextId(id => id + copies.length);
@@ -1151,16 +1183,24 @@ export default function App() {
 
     // Règle d'Amir : 10 points / euro vraiment payé, après les −15 % et les points utilisés.
     if (account) {
-      const bilan = nouveauSoldePoints(account.points, pointsPayment.pointsUsed, pointsPayment.remainingEuros);
+      const bilan = nouveauSoldePoints(account.points - pointsRecompenses, pointsPayment.pointsUsed, pointsPayment.remainingEuros);
       savePoints(account.id, bilan.solde, storage);
       setAccount(previous => previous ? { ...previous, points: bilan.solde } : null);
-      setLastPointsPayment({ ...pointsPayment, remainingPoints: bilan.solde, earnedPoints: bilan.gagnes });
-      if (items.length) setAccountHistory(rememberLoyaltyOrder(account.id, items, menuIds, storage));
+      setLastPointsPayment({ ...pointsPayment, remainingPoints: bilan.solde, earnedPoints: bilan.gagnes, recompenses: recompensesPrises });
+      if (items.length) {
+        const avant = accountHistory.length;
+        const apres = rememberLoyaltyOrder(account.id, items, menuIds, storage);
+        setAccountHistory(apres);
+        // Transition de niveau : annoncée sur l'écran de fin.
+        setNiveauMonte(niveauGagne(avant, apres.length || avant + 1));
+      }
       memoriserService(account.id, orderType, storage);
       // La commande de l'appli est payée : elle ne doit plus revenir au prochain scan.
       if (profil === PROFILS.ANTICIPEE) effacerCommandeAppli(account.id, storage);
     } else {
       setLastPointsPayment(null);
+      // Ticket unique pour l'inscription : ses points ne peuvent être crédités qu'une fois.
+      setTicketInscription((paymentMethod === 'cash' ? 'ESP' : 'CB') + orderNumber + String(Date.now()).slice(-5));
     }
     setPage('done');
   }
@@ -1215,7 +1255,7 @@ export default function App() {
     setNextId(n => n + 1);
     // Les choix les plus fréquents sont préremplis uniquement pour un compte reconnu.
     const preferred = account ? preferencesAmir(accountHistory, menuId) : null;
-    const item = cleanPreferredItem({ menuId, qty: 1, ...(preferred || {}) });
+    const item = appliquerSans(cleanPreferredItem({ menuId, qty: 1, ...(preferred || {}) }), account ? prefs : null, MENU_DEFAULTS[menuId]);
     setItems(old => [...old, { ...item, id }]);
     setEditingId(id);
     setIsNewItem(true);
@@ -1323,6 +1363,9 @@ export default function App() {
     setProfil(PROFILS.STANDARD);
     setCodeAnticipee('');
     setRetourPaiement('cart');
+    setRecompensesPrises([]);
+    setPrefs(VIDES);
+    setNiveauMonte(null);
   }
 
   function handleBrandClick() {
@@ -1346,6 +1389,7 @@ export default function App() {
             <div className="product-tags-row">
               <span className="type-tag">{t.categoryTags[entry.category]}</span>
               {entry.popular && <span className="popular-badge">{t.popularBadge}</span>}
+              {account && allergenesDe(entry.id, prefs).length > 0 && <span className="fid-allergen">⚠️ {fx.contains} : {allergenesDe(entry.id, prefs).map(a => fx.allergenNames[a]).join(', ')}</span>}
             </div>
             <h2>{entry.names[lang]}</h2>
             <p>{entry.subtitles[lang]}</p>
@@ -1364,6 +1408,7 @@ export default function App() {
         <FoodPicture value={entry.image} className="menu-cover" />
         <div className="product-text">
           <span className="type-tag">{t.soloTags[entry.kind]}</span>
+          {account && allergenesDe(entry.id, prefs).length > 0 && <span className="fid-allergen">⚠️ {fx.contains} : {allergenesDe(entry.id, prefs).map(a => fx.allergenNames[a]).join(', ')}</span>}
           <h2>{entry.names[lang]}</h2>
           <p>{entry.subtitles[lang]}</p>
           <strong>{MONEY(entry.price, lang)}</strong>
@@ -1588,6 +1633,13 @@ export default function App() {
           <div className="family-account-banner" role="status">
             <span className="family-account-identity">👤 {ft.accountHello} <strong>{account.prenom}</strong></span>
             <span className="family-account-points">⭐ <strong>{account.points.toLocaleString(lang === 'fr' ? 'fr-FR' : lang === 'es' ? 'es-ES' : 'en-IE')}</strong> {ft.accountPoints}</span>
+            <span className={'fid-level fid-level-' + niveau.id}>{niveau.icone} {fx.levels[niveau.id]}</span>
+            {(prefs.sans.length > 0 || prefs.allergenes.length > 0) && <span className="fid-prefs-note">
+              ✓ {fx.prefsApplied} : {[
+                prefs.sans.length ? fx.prefsSansShort(prefs.sans.map(v => optText(v, lang).toLowerCase()).join(', ')) : '',
+                prefs.allergenes.length ? '⚠️ ' + prefs.allergenes.map(a => fx.allergenNames[a]).join(', ') : '',
+              ].filter(Boolean).join(' · ')}
+            </span>}
           </div>
         )}
 
@@ -1660,7 +1712,7 @@ export default function App() {
         )}
 
         {page === 'ready' && (
-          <CommandePrete lang={lang} t={fx} ui={fidUi} code={codeAnticipee} items={items} extras={extras}
+          <CommandePrete lang={lang} t={fx} ui={fidUi} code={codeAnticipee} items={items} extras={extras} recompenses={recompensesPrises}
             service={orderType} total={total} onPay={() => allerPaiement('ready')} onEdit={() => setPage('express')} />
         )}
 
@@ -1828,6 +1880,8 @@ export default function App() {
               <h1>{t.cartTitle}</h1>
               <p>{t.cartSub}</p>
             </div>
+            {account && niveau.id === 'or' && <Recompenses lang={lang} t={fx} ui={fidUi} niveau={niveau} solde={account.points}
+              prises={recompensesPrises} enAvant onToggle={id => setRecompensesPrises(old => (old.includes(id) ? old.filter(x => x !== id) : [...old, id]))} />}
             {cartCount === 0 && (
               <div className="empty">
                 <span>🛒</span>
@@ -1991,6 +2045,8 @@ export default function App() {
               <p>{ft.savingsIntro}</p>
               <button type="button" className="primary" onClick={openCheaperProposal}>{ft.savingsBtn}</button>
             </section>}
+            {account && niveau.id !== 'or' && <Recompenses lang={lang} t={fx} ui={fidUi} niveau={niveau} solde={account.points}
+              prises={recompensesPrises} onToggle={id => setRecompensesPrises(old => (old.includes(id) ? old.filter(x => x !== id) : [...old, id]))} />}
             <button className="back-link" onClick={() => setPage('catalogue')}>{t.addAnother}</button>
           </main>
         )}
@@ -2078,8 +2134,9 @@ export default function App() {
                 </div>
                 <div className="points-pay-balance">
                   <span>{ft.pointsPayAvailable}</span>
-                  <strong>{account.points.toLocaleString(lang === 'fr' ? 'fr-FR' : lang === 'es' ? 'es-ES' : 'en-IE')} ⭐</strong>
+                  <strong>{soldeDispo.toLocaleString(lang === 'fr' ? 'fr-FR' : lang === 'es' ? 'es-ES' : 'en-IE')} ⭐</strong>
                 </div>
+                {pointsRecompenses > 0 && <p className="fid-reserved">🎁 {fx.rewardsReserved(pointsRecompenses)}</p>}
                 <button
                   type="button"
                   className={'points-pay-toggle' + (pointsPayment.pointsUsed > 0 ? ' active' : '')}
@@ -2093,7 +2150,7 @@ export default function App() {
                 {pointsPayment.pointsUsed > 0 && (
                   <div className="points-pay-details">
                     <span>{ft.pointsPayUsed} : <strong>{pointsPayment.pointsUsed.toLocaleString(lang === 'fr' ? 'fr-FR' : lang === 'es' ? 'es-ES' : 'en-IE')}</strong></span>
-                    <span>{ft.pointsPayAfter} : <strong>{account.points - pointsPayment.pointsUsed}</strong></span>
+                    <span>{ft.pointsPayAfter} : <strong>{soldeDispo - pointsPayment.pointsUsed}</strong></span>
                   </div>
                 )}
               </section>
@@ -2123,6 +2180,9 @@ export default function App() {
             )}
             <div className="summary">
               {discount > 0 && <div className="saved"><span>{ft.familyDiscount}</span><b>−{MONEY(discount, lang)}</b></div>}
+              {recompensesPrises.map(id => <div key={id} className="fid-pay-gift">
+                <span>🎁 {ALACARTE.find(ex => ex.id === recompense(id).extraId)?.names[lang]} ({fx.rewardFree}, −{recompense(id).points} pts)</span><b>{MONEY(0, lang)}</b>
+              </div>)}
               {pointsPayment.pointsUsed > 0 && <div className="points-summary-line">
                 <span>⭐ {ft.pointsPayDiscount} ({pointsPayment.pointsUsed} pts)</span>
                 <b>−{MONEY(pointsPayment.redeemedEuros, lang)}</b>
@@ -2141,16 +2201,22 @@ export default function App() {
             <h1>{t.doneTitle}</h1>
             <p>{lastPointsPayment?.coveredByPoints ? ft.pointsPayDone : paymentMethod === 'cash' ? t.doneSubCash : t.doneSubCard}</p>
             <div className="confirmation">
-              {t.orderNoPrefix}{lastPointsPayment?.coveredByPoints ? 'PTS' : paymentMethod === 'cash' ? 'ESP' : 'CB'}{orderNumber}<br />
+              {t.orderNoPrefix}{ticketCode}<br />
               <span>{diningLabel} · {lastPointsPayment?.coveredByPoints ? '⭐ ' + ft.pointsPayTitle : selectedPayment.icon + ' ' + selectedPayment.label}</span><br />
               {lastPointsPayment?.pointsUsed > 0 && <>
                 <span>⭐ {ft.pointsPayUsed} : {lastPointsPayment.pointsUsed} (−{MONEY(lastPointsPayment.redeemedEuros, lang)})</span><br />
               </>}
+              {lastPointsPayment?.recompenses?.map(id => <span key={id}>🎁 {ALACARTE.find(ex => ex.id === recompense(id).extraId)?.names[lang]} : {fx.rewardFree} (−{recompense(id).points} pts)<br /></span>)}
               {lastPointsPayment?.earnedPoints > 0 && <><span>⭐ {ft.pointsEarned} : +{lastPointsPayment.earnedPoints}</span><br /></>}
               {lastPointsPayment && <><span>{ft.pointsPayAfter} : {lastPointsPayment.remainingPoints}</span><br /></>}
               {familyModeActive && familySauce && <><span>🥣 {ft.checkSauces} : {optText(familySauce, lang)}</span><br /></>}
               <strong>{t.preparing}</strong>
             </div>
+            {niveauMonte && <div className={'fid-levelup fid-level-' + niveauMonte.id} role="status">
+              <span aria-hidden="true">{niveauMonte.icone}</span>
+              <div><strong>{fx.levelUp(fx.levels[niveauMonte.id])}</strong><small>{fx.levelUpSub}</small></div>
+            </div>}
+            {!account && <Inscription t={fx} points={pointsGagnes(total)} ticket={ticketInscription} />}
             <button className="primary" onClick={() => resetOrder(true)}>{t.newOrder}</button>
           </main>
         )}

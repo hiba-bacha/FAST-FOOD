@@ -103,3 +103,61 @@ test('la carte est rangée par rayons, les habitudes en tête de chaque rayon', 
   assert.deepEqual(rayons({ ordre, menus, alacarte, textes, filtre: 'alacarte' }).map(s => s.id),
     ['alacarte-burgers', 'alacarte-sides', 'alacarte-drinks']);
 });
+
+test('niveaux : bronze, argent, or selon le nombre de commandes', async () => {
+  const { niveauDe, progression, niveauGagne } = await import('./niveaux.js');
+  assert.equal(niveauDe(1).id, 'bronze');
+  assert.equal(niveauDe(3).id, 'argent');
+  assert.equal(niveauDe(10).id, 'or');
+  assert.deepEqual([progression(1).suivant.id, progression(1).manque], ['argent', 2]);
+  assert.equal(progression(12).suivant, null);
+  assert.equal(niveauGagne(2, 3).id, 'argent');
+  assert.equal(niveauGagne(3, 4), null);
+});
+
+test('récompenses : verrouillées par niveau, limitées par les points déjà réservés', async () => {
+  const { etatRecompenses, pointsReserves } = await import('./recompenses.js');
+  const etat = id => (niv, solde, prises) => etatRecompenses(niv, solde, prises).find(r => r.id === id).etat;
+  assert.equal(etat('r-double')('argent', 5000), 'niveau');
+  assert.equal(etat('r-double')('or', 5000), 'ok');
+  assert.equal(etat('r-cookie')('bronze', 200), 'points');
+  assert.equal(pointsReserves(['r-cookie', 'r-fries', 'inconnue']), 550);
+  assert.equal(etat('r-cookie')('bronze', 500, ['r-fries']), 'points');
+});
+
+test('préférences : ingrédients retirés d\'office et allergènes signalés', async () => {
+  const { appliquerSans, allergenesDe, enregistrerPreferences, lirePreferences } = await import('./preferences.js');
+  const prefs = { langue: 'en', sans: ['Cornichons', 'Oignons'], allergenes: ['lait', 'xx'] };
+  const s = storage();
+  assert.deepEqual(enregistrerPreferences('SNK-0042', prefs, s).allergenes, ['lait']);
+  assert.equal(lirePreferences('SNK-0042', s).langue, 'en');
+  assert.deepEqual(appliquerSans({ menuId: 'classic-beef', removedIngredients: [] }, prefs, ['Salade', 'Cornichons']).removedIngredients, ['Cornichons']);
+  assert.deepEqual(allergenesDe('solo-icecream', prefs), ['lait']);
+  assert.deepEqual(allergenesDe('solo-fries', prefs), []);
+});
+
+test('le QR transporte préférences, récompenses et compte créé à la borne', () => {
+  const ids = { ...IDS, options: ['Frites classiques', 'Ketchup', 'Coca-Cola', 'Cornichons'] };
+  const qr = encoderCarte('NEW-0007', { code: 'A1', service: 'dine-in', menus: [BURGER], extras: {}, recompenses: ['r-cookie'] }, ids,
+    { prenom: 'Sarah', points: 213, preferences: { langue: 'es', sans: ['Cornichons'], allergenes: ['lait'] } });
+  const lu = lireCarte(qr, ids);
+  assert.deepEqual(lu.invite, { id: 'NEW-0007', prenom: 'Sarah', points: 213 });
+  assert.deepEqual(lu.preferences, { langue: 'es', sans: ['Cornichons'], allergenes: ['lait'] });
+  assert.deepEqual(lu.commande.recompenses, ['r-cookie']);
+  assert.equal(accountFromQR(qr), null);
+});
+
+test('création de compte : les points d\'un ticket ne sont crédités qu\'une fois', async () => {
+  const { lireInscription, creerCompte, lireComptesInvites } = await import('./comptesInvites.js');
+  const s = storage();
+  const ins = lireInscription('213-CB104');
+  assert.deepEqual(ins, { points: 213, ticket: 'CB104' });
+  assert.equal(lireInscription('99999-CB1'), null);
+  const a = creerCompte('Sarah', ins, s, () => 0.0042);
+  assert.deepEqual(a.compte, { id: 'NEW-0042', prenom: 'Sarah', points: 213 });
+  const b = creerCompte('Sarah', ins, s, () => 0.5);
+  assert.equal(b.dejaCredite, true);
+  assert.equal(b.compte.points, 0);
+  assert.equal(lireComptesInvites(s).length, 2);
+  assert.equal(creerCompte('  ', null, s).erreur, 'prenom');
+});

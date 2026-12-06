@@ -9,12 +9,13 @@ export function lireCommandeAppli(compteId, storage) {
   } catch { return null; }
 }
 
-export function enregistrerCommandeAppli(compteId, { menus, extras, service }, storage, maintenant = Date.now()) {
+export function enregistrerCommandeAppli(compteId, { menus, extras, service, recompenses }, storage, maintenant = Date.now()) {
   const commande = {
     code: 'A' + String(maintenant % 1000).padStart(3, '0'),
     service: service === 'take-away' ? 'take-away' : 'dine-in',
     menus: menus || [],
     extras: extras || {},
+    recompenses: Array.isArray(recompenses) ? recompenses : [],
     creeeLe: maintenant,
   };
   try { storage?.setItem(CLE + compteId, JSON.stringify(commande)); } catch { /* stockage bloqué */ }

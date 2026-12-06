@@ -17,9 +17,13 @@ import { lireCommandeAppli, enregistrerCommandeAppli, effacerCommandeAppli } fro
 import { lireService } from '../profil.js';
 import { decrireMenu } from '../decrire.js';
 import { rayons } from '../rayons.js';
+import { NIVEAUX, niveauDe, progression } from '../niveaux.js';
+import { etatRecompenses, recompense, pointsReserves } from '../recompenses.js';
+import { ALLERGENES, lirePreferences, enregistrerPreferences, allergenesDe, appliquerSans, LANGUES } from '../preferences.js';
+import { lireComptesInvites, lireInscription, creerCompte } from '../comptesInvites.js';
 import { TEXTES } from '../textes.js';
 
-const COMPTES = [DEMO_ACCOUNT_AMIR, DEMO_ACCOUNT];
+const COMPTES_DEMO = [DEMO_ACCOUNT_AMIR, DEMO_ACCOUNT];
 const CLE_COMPTE = 'fastfood-appli-compte';
 const CLE_LANGUE = 'fastfood-appli-langue';
 const IDS = QR_IDS;
@@ -59,22 +63,35 @@ export default function AppliFidelite() {
   const [edition, setEdition] = useState(null); // { item, id | null }
   const [enAttente, setEnAttente] = useState(null);
   const [ajoute, setAjoute] = useState('');
+  const [invites, setInvites] = useState(() => lireComptesInvites(stockage()));
+  const [prefs, setPrefs] = useState(lirePreferences('', null));
+  const [recompensesPanier, setRecompensesPanier] = useState([]);
+  // Inscription depuis le QR du ticket de la borne : app.html?inscription=<points>-<ticket>
+  const [inscription, setInscription] = useState(() => lireInscription(new URLSearchParams(window.location.search).get('inscription')));
+  const [prenomInscription, setPrenomInscription] = useState('');
 
   const t = TEXTES[lang];
   const c = COPY[lang];
-  const compte = COMPTES.find(a => a.id === compteId) || null;
+  const comptes = [...COMPTES_DEMO, ...invites];
+  const compte = comptes.find(a => a.id === compteId) || null;
 
   // Historique, points et commande en attente : relus à chaque connexion.
   const historique = useMemo(() => (compte ? readLoyaltyHistory(compte.id, IDS.menus, stockage()) : []), [compte]);
   const points = compte ? loadPoints(compte, stockage()) : 0;
   const recos = useMemo(() => recommandationsAmir(historique), [historique]);
+  const prog = progression(historique.length);
+  const niveau = prog.actuel;
+  const recompensesEtat = etatRecompenses(niveau.id, points, recompensesPanier);
+  const nomExtra = id => ALACARTE.find(e => e.id === id)?.names[lang] || id;
   const [habituelle, ...autres] = recos.top3;
 
   useEffect(() => {
     if (!compte) return;
     setEnAttente(lireCommandeAppli(compte.id, stockage()));
     setService(lireService(compte.id, stockage()));
-  }, [compte]);
+    setPrefs(lirePreferences(compte.id, stockage()));
+    setRecompensesPanier([]);
+  }, [compteId]);
 
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   useEffect(() => { window.scrollTo(0, 0); }, [onglet]);
@@ -95,6 +112,22 @@ export default function AppliFidelite() {
     try { stockage()?.setItem(CLE_LANGUE, l); } catch { /* stockage bloqué */ }
   }
 
+  function changerPrefs(patch) {
+    setPrefs(old => enregistrerPreferences(compte.id, { ...old, ...patch }, stockage()));
+  }
+
+  const basculer = (liste, v) => (liste.includes(v) ? liste.filter(x => x !== v) : [...liste, v]);
+
+  function inscrire() {
+    const res = creerCompte(prenomInscription, inscription, stockage());
+    if (res.erreur) return;
+    setInvites(lireComptesInvites(stockage()));
+    setInscription(null);
+    window.history.replaceState(null, '', window.location.pathname);
+    connecter(res.compte.id);
+    setAjoute(res.dejaCredite ? t.signupAlready : t.signupWelcome(res.compte.prenom, res.compte.points));
+  }
+
   function connecter(id) {
     try { stockage()?.setItem(CLE_COMPTE, id); } catch { /* stockage bloqué */ }
     setCompteId(id);
@@ -108,7 +141,7 @@ export default function AppliFidelite() {
   }
 
   function ajouterMenus(menus) {
-    const propres = menus.map(nettoyerMenu).filter(Boolean);
+    const propres = menus.map(nettoyerMenu).filter(Boolean).map(m => appliquerSans(m, prefs, MENU_DEFAULTS[m.menuId]));
     if (!propres.length) return;
     setItems(old => [...old, ...propres.map((m, i) => ({ ...m, id: nextId + i }))]);
     setNextId(n => n + propres.length);
@@ -118,7 +151,7 @@ export default function AppliFidelite() {
   // Ouvre la fiche d'un menu, pré-remplie avec les choix habituels du client.
   function ouvrirMenu(menuId) {
     const pref = preferencesAmir(historique, menuId);
-    setEdition({ id: null, item: nettoyerMenu({ menuId, qty: 1, ...(pref || {}) }) });
+    setEdition({ id: null, item: appliquerSans(nettoyerMenu({ menuId, qty: 1, ...(pref || {}) }), prefs, MENU_DEFAULTS[menuId]) });
   }
 
   function validerEdition() {
@@ -149,10 +182,10 @@ export default function AppliFidelite() {
 
   function envoyer() {
     const commande = enregistrerCommandeAppli(compte.id, {
-      menus: items.map(({ id, ...reste }) => reste), extras, service,
+      menus: items.map(({ id, ...reste }) => reste), extras, service, recompenses: recompensesPanier,
     }, stockage());
     setEnAttente(commande);
-    setItems([]); setExtras({});
+    setItems([]); setExtras({}); setRecompensesPanier([]);
     setOnglet('card');
   }
 
@@ -161,11 +194,27 @@ export default function AppliFidelite() {
     setEnAttente(null);
   }
 
-  const qr = compte ? encoderCarte(compte.id, enAttente, IDS) : '';
+  const qr = compte ? encoderCarte(compte.id, enAttente, IDS, { prenom: compte.prenom, points, preferences: prefs }) : '';
 
   const langues = <div className="ap-lang" role="group" aria-label="Langue">
     {['fr', 'en', 'es'].map(l => <button key={l} type="button" className={lang === l ? 'active' : ''} onClick={() => changerLangue(l)}>{l.toUpperCase()}</button>)}
   </div>;
+
+  // ---------- Inscription depuis la borne ----------
+  if (inscription) {
+    return <div className="ap">
+      <header className="ap-top"><span className="ap-logo">🍔 FastFood</span>{langues}</header>
+      <main className="ap-login">
+        <div className="ap-signup-gift">⭐ {t.signupHello(inscription.points)}</div>
+        <h1>{t.signupTitle}</h1>
+        <p>{t.signupIntro}</p>
+        <label className="ap-input"><span>{t.signupName}</span>
+          <input value={prenomInscription} maxLength={20} autoComplete="given-name" onChange={e => setPrenomInscription(e.target.value)} />
+        </label>
+        <button type="button" className="ap-primary" disabled={!prenomInscription.trim()} onClick={inscrire}>{t.signupCreate} →</button>
+      </main>
+    </div>;
+  }
 
   // ---------- Connexion ----------
   if (!compte) {
@@ -174,7 +223,7 @@ export default function AppliFidelite() {
       <main className="ap-login">
         <h1>{t.appTitle}</h1>
         <p>{t.appSub}</p>
-        {COMPTES.map(a => <button key={a.id} type="button" className="ap-account" onClick={() => connecter(a.id)}>
+        {comptes.map(a => <button key={a.id} type="button" className="ap-account" onClick={() => connecter(a.id)}>
           <span className="ap-avatar" aria-hidden="true">{a.prenom[0]}</span>
           <span><strong>{t.loginAs(a.prenom)}</strong><small>{a.id} · ⭐ {loadPoints(a, stockage())} {t.points}</small></span>
           <b aria-hidden="true">→</b>
@@ -240,7 +289,19 @@ export default function AppliFidelite() {
     && decrireMenu(recos.lastOrder[0], 'fr', optText) + recos.lastOrder[0].menuId !== decrireMenu(habituelle.menu, 'fr', optText) + habituelle.menu.menuId);
 
   // ---------- Écrans ----------
+  const prochaine = recompensesEtat.filter(rw => rw.etat === 'points' && !recompensesPanier.includes(rw.id)).sort((a, b) => a.manque - b.manque)[0];
+  const carteNiveau = <section className={'ap-level ap-level-' + niveau.id}>
+    <div className="ap-level-head">
+      <span className="ap-level-icon" aria-hidden="true">{niveau.icone}</span>
+      <div><small>{t.levelLabel(t.levels[niveau.id])}</small><strong>⭐ {points} {t.points}</strong></div>
+    </div>
+    <div className="ap-level-bar" aria-hidden="true"><span style={{ width: prog.pourcentage + '%' }} /></div>
+    <p>{prog.suivant ? t.levelNext(prog.manque, t.levels[prog.suivant.id]) : t.levelMax}</p>
+    {prochaine && <p className="ap-level-goal">🎯 {nomExtra(prochaine.extraId)} : {t.rewardMissing(prochaine.manque)}</p>}
+  </section>;
+
   const accueil = <>
+    {carteNiveau}
     {enAttente && <button type="button" className="ap-pending" onClick={() => setOnglet('card')}>
       <span aria-hidden="true">📲</span>{t.pending(enAttente.code)}<b aria-hidden="true">→</b>
     </button>}
@@ -289,6 +350,7 @@ export default function AppliFidelite() {
         <span className="ap-item-text">
           {pop[m.id] > 0 && <em>{t.takenBadge(pop[m.id])}</em>}
           <strong>{m.names[lang]}</strong>
+          {allergenesDe(m.id, prefs).length > 0 && <span className="ap-allergen">⚠️ {t.contains} : {allergenesDe(m.id, prefs).map(a => t.allergenNames[a]).join(', ')}</span>}
           <small>{m.subtitles?.[lang]}</small>
           <b>{MONEY(m.price, lang)}</b>
         </span>
@@ -296,7 +358,9 @@ export default function AppliFidelite() {
       </button>)}
       {sec.type === 'extra' && sec.produits.map(e => <div key={e.id} className="ap-item ap-item-small">
         <FoodPicture value={e.image} className="ap-item-photo" />
-        <span className="ap-item-text"><strong>{e.names[lang]}</strong><b>{MONEY(e.price, lang)}</b></span>
+        <span className="ap-item-text"><strong>{e.names[lang]}</strong>
+          {allergenesDe(e.id, prefs).length > 0 && <span className="ap-allergen">⚠️ {allergenesDe(e.id, prefs).map(a => t.allergenNames[a]).join(', ')}</span>}
+          <b>{MONEY(e.price, lang)}</b></span>
         <span className="ap-qty">
           {extras[e.id] > 0 && <><button type="button" onClick={() => changerExtra(e.id, -1)} aria-label={t.remove}>−</button><span>{extras[e.id]}</span></>}
           <button type="button" className="add" onClick={() => changerExtra(e.id, 1)} aria-label={t.addToCart}>+</button>
@@ -332,13 +396,25 @@ export default function AppliFidelite() {
           </span>
         </div>;
       })}
+      {recompensesPanier.map(id => <div key={id} className="ap-line ap-line-gift">
+        <FoodPicture value={ALACARTE.find(e => e.id === recompense(id).extraId)?.image} className="ap-line-photo" />
+        <div className="ap-line-text"><strong>🎁 {nomExtra(recompense(id).extraId)}</strong><small>{t.rewardFree} · −{t.rewardPts(recompense(id).points)}</small></div>
+        <button type="button" className="ap-link" onClick={() => setRecompensesPanier(old => old.filter(x => x !== id))}>{t.rewardRemove}</button>
+      </div>)}
+      {recompensesEtat.some(rw => rw.etat === 'ok' && !recompensesPanier.includes(rw.id)) && <details className="ap-gifts">
+        <summary>🎁 {t.rewardsMore}</summary>
+        {recompensesEtat.filter(rw => rw.etat === 'ok' && !recompensesPanier.includes(rw.id)).map(rw => <div key={rw.id} className="ap-gift">
+          <span>{nomExtra(rw.extraId)} · {t.rewardPts(rw.points)}</span>
+          <button type="button" onClick={() => setRecompensesPanier(old => [...old, rw.id])}>{t.rewardUse}</button>
+        </div>)}
+      </details>}
       <h2 className="ap-h2">{t.service}</h2>
       <div className="ap-service">
         <button type="button" className={service === 'dine-in' ? 'active' : ''} onClick={() => setService('dine-in')}>🍽️ {t.dineIn}</button>
         <button type="button" className={service === 'take-away' ? 'active' : ''} onClick={() => setService('take-away')}>🛍️ {t.takeAway}</button>
       </div>
       <div className="ap-total"><span>{t.total}</span><strong>{MONEY(total, lang)}</strong></div>
-      <p className="ap-points">⭐ {t.estimatedPoints(pointsGagnes(total))}</p>
+      <p className="ap-points">⭐ {t.estimatedPoints(pointsGagnes(total))}{recompensesPanier.length > 0 ? ' · 🎁 ' + t.rewardsReserved(pointsReserves(recompensesPanier)) : ''}</p>
       <p className="ap-note">{t.payAtKiosk}</p>
       <button type="button" className="ap-primary" onClick={envoyer}>{t.send} →</button>
     </>;
@@ -351,6 +427,7 @@ export default function AppliFidelite() {
     {enAttente && <div className="ap-card-order">
       {enAttente.menus.map((m, i) => <div key={i}><span>{(m.qty || 1) > 1 ? m.qty + ' × ' : ''}{nom(m.menuId)}</span><small>{decrireMenu(m, lang, optText)}</small></div>)}
       {Object.entries(enAttente.extras || {}).map(([id, q]) => <div key={id}><span>{q > 1 ? q + ' × ' : ''}{ALACARTE.find(e => e.id === id)?.names[lang]}</span></div>)}
+      {(enAttente.recompenses || []).map(id => <div key={id}><span>🎁 {nomExtra(recompense(id)?.extraId)}</span><small>{t.rewardFree}</small></div>)}
       <p>{enAttente.service === 'take-away' ? '🛍️ ' + t.takeAway : '🍽️ ' + t.dineIn}</p>
       <button type="button" className="ap-link danger" onClick={annulerCommande}>{t.cancelOrder}</button>
     </div>}
@@ -363,8 +440,59 @@ export default function AppliFidelite() {
       <button type="button" className="ap-link" onClick={() => { ajouterMenus(cmd.items); setOnglet('cart'); }}>↺ {t.reorder}</button>
     </article>)}</div>;
 
-  const ecrans = { home: accueil, menu: carte, cart: panier, card: maCarte, history: histo };
-  const onglets = [['home', '🏠', t.tabHome], ['menu', '🍔', t.tabMenu], ['cart', '🛒', t.tabCart], ['card', '📲', t.tabCard], ['history', '🕘', t.tabHistory]];
+  const compteEcran = <>
+    {carteNiveau}
+    <div className="ap-levels" aria-hidden="true">
+      {NIVEAUX.map(n => <span key={n.id} className={n.id === niveau.id ? 'active' : ''}>{n.icone} {t.levels[n.id]}</span>)}
+    </div>
+    <h2 className="ap-h2">🎁 {t.rewardsTitle}</h2>
+    <p className="ap-note">{t.rewardsSub}</p>
+    <div className="ap-rewards">
+      {recompensesEtat.map(rw => ({ ...rw, etat: recompensesPanier.includes(rw.id) ? 'ok' : rw.etat })).map(rw => <article key={rw.id} className={'ap-reward ' + rw.etat}>
+        <FoodPicture value={ALACARTE.find(e => e.id === rw.extraId)?.image} className="ap-reward-photo" />
+        <strong>{nomExtra(rw.extraId)}</strong>
+        <small>{t.rewardPts(rw.points)}</small>
+        {rw.etat === 'ok' && <button type="button" disabled={recompensesPanier.includes(rw.id)}
+          onClick={() => { setRecompensesPanier(old => [...old, rw.id]); setAjoute('🎁 ' + nomExtra(rw.extraId)); }}>
+          {recompensesPanier.includes(rw.id) ? '✓' : t.rewardUse}</button>}
+        {rw.etat === 'points' && <em>{t.rewardMissing(rw.manque)}</em>}
+        {rw.etat === 'niveau' && <em>🔒 {t.rewardLocked(t.levels[rw.niveau])}</em>}
+      </article>)}
+    </div>
+
+    <h2 className="ap-h2">⚙️ {t.prefsTitle}</h2>
+    <p className="ap-note">{t.prefsSub}</p>
+    <div className="ap-field">
+      <h3>{t.prefLang}</h3>
+      <div className="ap-chips">
+        <button type="button" className={!prefs.langue ? 'on' : 'neutral'} onClick={() => changerPrefs({ langue: '' })}>{t.prefLangKiosk}</button>
+        {LANGUES.map(l => <button key={l} type="button" className={prefs.langue === l ? 'on' : 'neutral'} onClick={() => changerPrefs({ langue: l })}>{l.toUpperCase()}</button>)}
+      </div>
+    </div>
+    <div className="ap-field">
+      <h3>{t.prefSans}</h3>
+      <div className="ap-chips">
+        {[...new Set(Object.values(MENU_DEFAULTS).flat())].map(ing => <button key={ing} type="button" aria-pressed={prefs.sans.includes(ing)}
+          className={prefs.sans.includes(ing) ? 'off' : 'neutral'} onClick={() => changerPrefs({ sans: basculer(prefs.sans, ing) })}>
+          {prefs.sans.includes(ing) ? '✕ ' : ''}{optText(ing, lang)}</button>)}
+      </div>
+    </div>
+    <div className="ap-field">
+      <h3>{t.prefAllergens}</h3>
+      <div className="ap-chips">
+        {ALLERGENES.map(a => <button key={a} type="button" aria-pressed={prefs.allergenes.includes(a)}
+          className={prefs.allergenes.includes(a) ? 'warn' : 'neutral'} onClick={() => changerPrefs({ allergenes: basculer(prefs.allergenes, a) })}>
+          {prefs.allergenes.includes(a) ? '⚠️ ' : ''}{t.allergenNames[a]}</button>)}
+      </div>
+    </div>
+
+    <h2 className="ap-h2">🕘 {t.ordersTitle}</h2>
+    {histo}
+    <button type="button" className="ap-secondary" onClick={deconnecter}>{t.logout}</button>
+  </>;
+
+  const ecrans = { home: accueil, menu: carte, cart: panier, card: maCarte, account: compteEcran };
+  const onglets = [['home', '🏠', t.tabHome], ['menu', '🍔', t.tabMenu], ['cart', '🛒', t.tabCart], ['card', '📲', t.tabCard], ['account', '👤', t.tabAccount]];
 
   return <div className="ap">
     <header className="ap-top">
@@ -373,7 +501,7 @@ export default function AppliFidelite() {
     </header>
     <div className="ap-hello">
       <span>👋 <strong>{compte.prenom}</strong></span>
-      <span className="ap-badge">⭐ {points} {t.points}</span>
+      <span className={'ap-badge ap-level-' + niveau.id}>{niveau.icone} {t.levels[niveau.id]} · ⭐ {points}</span>
       <button type="button" className="ap-link" onClick={deconnecter}>{t.logout}</button>
     </div>
     <main className="ap-main">{ecrans[onglet]}</main>

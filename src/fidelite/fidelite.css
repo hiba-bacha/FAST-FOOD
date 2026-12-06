@@ -98,3 +98,46 @@
   .fid-cart{bottom:10px}
 }
 @media(prefers-reduced-motion:reduce){.fid-tile:active,.fid-shortcut:active,.fid-suggestion:active{transform:none}}
+
+/* ---------- Fidélité : niveau, préférences, récompenses, inscription ---------- */
+.fid-level{align-self:flex-start;width:fit-content;display:inline-flex;align-items:center;gap:5px;border-radius:30px;padding:4px 11px;font-size:13px;font-weight:800;white-space:nowrap}
+.fid-level-bronze{background:#f6e3d3;color:#7a3f12}
+.fid-level-argent{background:#e9edf2;color:#3d4a5c}
+.fid-level-or{background:#fff0bf;color:#7a5600;box-shadow:inset 0 0 0 1px #f0cf62}
+.family-account-banner{flex-wrap:wrap;gap:8px 14px}
+.fid-prefs-note{font-size:13px;color:#2d6a3e;flex-basis:100%}
+.fid-allergen{display:inline-block;background:#fff1e0;color:#8e4a0a;border:1px solid #f4cf9f;border-radius:6px;padding:3px 7px;font-size:11px;font-weight:800}
+.fid-rewards{background:#fffdf7;border:1px solid #f0dfa8;border-radius:18px;padding:14px 16px;margin:16px 0;display:flex;flex-direction:column;gap:9px}
+details.fid-rewards{display:block}
+details.fid-rewards[open]>*:not(summary){margin-top:9px}
+.fid-rewards summary{cursor:pointer;font-weight:800;color:#7a5600;list-style-position:inside}
+.fid-rewards summary b{background:#bc1424;color:#fff;border-radius:20px;padding:1px 8px;font-size:12px;margin-left:6px}
+.fid-rewards h2{font-size:21px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fid-rewards-top{border-width:2px;border-color:#f0cf62;box-shadow:0 6px 18px #c9960f1a}
+.fid-reward{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #efe5e2;border-radius:14px;padding:8px 10px}
+details.fid-reward,.fid-rewards .fid-reward+.fid-reward{margin-top:0}
+.fid-reward .fid-reward-photo{width:58px;height:48px;border-radius:10px}
+.fid-reward>span{flex:1;display:flex;flex-direction:column;gap:2px}
+.fid-reward small{color:#7a5600;font-weight:700}
+.fid-reward-taken{border-color:#c7e5c2;background:#f4fbf3}
+.fid-reward-btn{border:0;border-radius:11px;background:#bc1424;color:#fff;font-weight:800;padding:10px 14px}
+.fid-reward-btn.ghost{background:#fff2e9;color:#aa1827}
+.fid-reward-none,.fid-reward-next{font-size:14px;color:#6f656a}
+.fid-reward-next{font-weight:700;color:#7a5600}
+.fid-reserved{font-size:13px;color:#7a5600;font-weight:700;margin-top:8px}
+.fid-pay-gift{color:#2d6a3e;font-size:15px}
+.fid-line-gift{background:#f4fbf3;border-color:#c7e5c2}
+.fid-levelup{display:flex;align-items:center;gap:14px;border-radius:18px;padding:16px 20px;text-align:left;animation:fid-pop .4s ease-out}
+.fid-levelup>span{font-size:44px}
+.fid-levelup div{display:flex;flex-direction:column;gap:3px}
+.fid-levelup strong{font-family:Outfit,sans-serif;font-size:22px}
+.fid-signup{display:flex;align-items:center;gap:20px;background:#fff;border:2px dashed #e7b9b1;border-radius:20px;padding:18px 20px;text-align:left;max-width:620px}
+.fid-signup>div{display:flex;flex-direction:column;gap:6px;flex:1}
+.fid-signup h2{font-size:21px}
+.fid-signup p{color:#4b4448!important;font-size:15px}
+.fid-signup small{color:#7a6f74}
+.fid-signup a{color:#aa1827;font-weight:800;text-decoration:none}
+.fid-signup .qr-code{flex-shrink:0;border-radius:10px}
+@keyframes fid-pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.fid-levelup{animation:none}}
+@media(max-width:560px){.fid-signup{flex-direction:column;text-align:center}}
