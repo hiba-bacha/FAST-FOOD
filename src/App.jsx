@@ -1,22 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FAMILLE, DEMO_ACCOUNT, DEMO_ACCOUNT_AMIR, accountFromQR, eligibleFamily, cheaperMenuCounts, rounded, requiredMenuFields, missingMenuFields, incompleteMenus } from './famille/famille.js';
-import ScannerQr from './famille/ScannerQr.jsx';
-import { cleanOrder, favoriteOptions, habitualOrder, readLoyaltyHistory, rememberLoyaltyOrder } from './famille/fideliteHistorique.js';
-import { calculatePointsPayment, eligiblePoints, loadPoints, savePoints, nouveauSoldePoints, pointsGagnes } from './famille/fidelitePoints.js';
-import { recommandationsAmir, preferencesAmir } from './famille/amirBridge.js';
+import { useMemo, useState } from 'react';
+import { rounded, requiredMenuFields, missingMenuFields, incompleteMenus } from './famille/famille.js';
 import { TEXTES } from './fidelite/textes.js';
-import { PROFILS, detecterProfil, adaptations, pointsCochesDoffice, lireService, memoriserService } from './fidelite/profil.js';
-import { lireCarte } from './fidelite/qr.js';
-import { lireCommandeAppli, effacerCommandeAppli } from './fidelite/commandeAppli.js';
-import CommandePrete from './fidelite/borne/CommandePrete.jsx';
-import Recompenses from './fidelite/borne/Recompenses.jsx';
-import Inscription from './fidelite/borne/Inscription.jsx';
-import { niveauDe, niveauGagne } from './fidelite/niveaux.js';
 import { rayons } from './fidelite/rayons.js';
-import { etatRecompenses, nettoyerRecompenses, pointsReserves, recompense } from './fidelite/recompenses.js';
-import { VIDES, lirePreferences, allergenesDe, appliquerSans } from './fidelite/preferences.js';
 import './styles.css';
-import './fidelite/fidelite.css';
 import './carte.css';
 
 // Menus triés par rayons comme dans un vrai fastfood :
@@ -1303,35 +1289,11 @@ function Section({ title, children, note, badge, badgeType = 'todo' }) {
 }
 
 
-function SavingsOrder({ title, rows, lang, discount, extraTotal, total, onChangeQty }) {
-  const f = FAMILLE[lang];
-  return <section className="family-mini-cart">
-    <h3>{title}</h3>
-    {rows.filter(menu => menu.qty > 0).map(menu => <div className="family-mini-row" key={menu.id}>
-      <FoodPicture value={menu.image} className="family-mini-photo" />
-      <div className="family-mini-description">
-        <strong>{menu.qty} × {menu.names[lang]}</strong>
-        <small>{MONEY(menu.price, lang)} / menu</small>
-      </div>
-      {onChangeQty && <div className="family-mini-controls">
-        <button type="button" aria-label={'− ' + menu.names[lang]} onClick={() => onChangeQty(menu.id, -1)}>−</button>
-        <button type="button" aria-label={'+ ' + menu.names[lang]} onClick={() => onChangeQty(menu.id, 1)}>+</button>
-      </div>}
-      <strong>{MONEY(menu.qty * menu.price, lang)}</strong>
-    </div>)}
-    {extraTotal > 0 && <div className="family-mini-detail"><span>🍟 {lang === 'en' ? 'Other products' : lang === 'es' ? 'Otros productos' : 'Produits à la carte'}</span><b>{MONEY(extraTotal, lang)}</b></div>}
-    {discount > 0 && <div className="family-mini-detail family-mini-saving"><span>{f.familyDiscount}</span><b>−{MONEY(discount, lang)}</b></div>}
-    <div className="family-mini-total"><strong>{f.total}</strong><strong>{MONEY(total, lang)}</strong></div>
-  </section>;
-}
-
 export default function App() {
   const [lang, setLang] = useState('fr');
   const [page, setPage] = useState('welcome');
   const [orderType, setOrderType] = useState('dine-in');
   const [paymentMethod, setPaymentMethod] = useState('contactless');
-  const [payWithPoints, setPayWithPoints] = useState(false);
-  const [lastPointsPayment, setLastPointsPayment] = useState(null);
   const [items, setItems] = useState([]);
   const [extras, setExtras] = useState({});
   const [nextId, setNextId] = useState(1);
@@ -1342,36 +1304,9 @@ export default function App() {
   const [returnTo, setReturnTo] = useState('catalogue');
   const [rayon, setRayon] = useState(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
-  const [account, setAccount] = useState(null);
-  const [accountHistory, setAccountHistory] = useState([]);
-  const [scanError, setScanError] = useState('');
-  const [family, setFamily] = useState(false);
-  const [familyChecklist, setFamilyChecklist] = useState({ napkins: false, straws: false });
-  const [familySauce, setFamilySauce] = useState('');
-  const [saucePickerOpen, setSaucePickerOpen] = useState(false);
-  const [offerSeen, setOfferSeen] = useState(false);
-  const [offerOpen, setOfferOpen] = useState(false);
-  const [proposalQty, setProposalQty] = useState(null);
-  const [showCheaper, setShowCheaper] = useState(false);
-  // Partie fidélité : profil reconnu au scan, code de la commande venue de l'appli, retour depuis le paiement.
-  const [profil, setProfil] = useState(PROFILS.STANDARD);
-  const [codeAnticipee, setCodeAnticipee] = useState('');
-  const [retourPaiement, setRetourPaiement] = useState('cart');
-  // Fidélité : récompenses choisies, préférences du compte, niveau gagné à la dernière commande.
-  const [recompensesPrises, setRecompensesPrises] = useState([]);
-  const [prefs, setPrefs] = useState(VIDES);
-  const [niveauMonte, setNiveauMonte] = useState(null);
-  const [ticketInscription, setTicketInscription] = useState('');
 
   const t = COPY[lang];
-  const ft = FAMILLE[lang];
   const fx = TEXTES[lang];
-  const habitual = account ? habitualOrder(accountHistory) : [];
-  const favoritePreferences = account ? favoriteOptions(accountHistory) : [];
-  const recosFidelite = account ? recommandationsAmir(accountHistory) : null;
-  const top3Fidelite = recosFidelite?.top3 || [];
-  const populariteFidelite = recosFidelite?.popularite || {};
-  const menuIds = MENUS.map(menu => menu.id);
   const active = items.find(item => item.id === editingId);
   const activeMissing = active ? missingFields(active) : [];
   const extraCount = Object.values(extras).reduce((sum, q) => sum + q, 0);
@@ -1379,250 +1314,31 @@ export default function App() {
 
   const menusSubtotal = items.reduce((sum, item) => sum + menuOf(item.menuId).price * (item.qty || 1), 0);
   const extrasSubtotal = ALACARTE.reduce((sum, ex) => sum + ex.price * (extras[ex.id] || 0), 0);
-  const eligible = eligibleFamily(items, MENUS);
-  const familyModeActive = family && eligible;
-  const adultQty = items.filter(item => menuOf(item.menuId)?.kind === 'adult').reduce((sum, item) => sum + (item.qty || 1), 0);
-  const childQty = items.filter(item => menuOf(item.menuId)?.kind === 'child').reduce((sum, item) => sum + (item.qty || 1), 0);
-  const familyChecklistItems = [
-    { id: 'napkins', icon: '🧻', label: ft.checkNapkins },
-    { id: 'straws', icon: '🥤', label: ft.checkStraws },
-  ];
-  const discount = familyModeActive ? rounded(menusSubtotal * 0.15) : 0;
-  const total = rounded(menusSubtotal + extrasSubtotal - discount);
-  // Les points réservés pour des récompenses ne servent plus à payer.
-  const niveau = niveauDe(accountHistory.length);
-  const pointsRecompenses = pointsReserves(recompensesPrises);
-  const soldeDispo = account ? Math.max(0, account.points - pointsRecompenses) : 0;
-  const pointsPayment = calculatePointsPayment(soldeDispo, total, Boolean(account && payWithPoints));
-  const usablePoints = account ? eligiblePoints(soldeDispo, total) : 0;
-  const ticketCode = (lastPointsPayment?.coveredByPoints ? 'PTS' : paymentMethod === 'cash' ? 'ESP' : 'CB') + orderNumber;
+  const total = rounded(menusSubtotal + extrasSubtotal);
+  const ticketCode = (paymentMethod === 'cash' ? 'ESP' : 'CB') + orderNumber;
 
   const unfinishedMenus = incompleteMenus(items);
   const hasMissingRequired = unfinishedMenus.length > 0;
 
-  const cheaperCounts = items.length ? cheaperMenuCounts(items, MENUS) : null;
-  const currentRows = MENUS.map(menu => ({
-    ...menu, qty: items.filter(item => item.menuId === menu.id).reduce((sum, item) => sum + (item.qty || 1), 0)
-  })).filter(menu => menu.qty > 0);
-  const proposalRows = proposalQty ? MENUS.filter(menu => (proposalQty[menu.id] || 0) > 0).map(menu => ({
-    ...menu, qty: proposalQty[menu.id], amount: rounded(menu.price * proposalQty[menu.id])
-  })) : [];
-  const proposalMenusSubtotal = rounded(proposalRows.reduce((sum, row) => sum + row.amount, 0));
-  const proposalEligible = proposalRows.some(row => row.kind === 'adult') && proposalRows.some(row => row.kind === 'child');
-  const proposalDiscount = family && proposalEligible ? rounded(proposalMenusSubtotal * 0.15) : 0;
-  const proposalTotal = rounded(proposalMenusSubtotal + extrasSubtotal - proposalDiscount);
-  const proposalCount = proposalRows.reduce((sum, row) => sum + row.qty, 0);
-
   // Carte en rayons : un seul rayon affiché à la fois, la liste des rayons reste visible sur le côté.
-  // Pour un client reconnu, un rayon « Pour vous » (dernière commande, favoris) passe en premier.
-  const pourVous = Boolean(account && (habitual.length > 0 || top3Fidelite.length > 0));
   const rayonsCarte = useMemo(() => rayons({
     ordre: t.sectionsOrder,
     menus: MENUS.map(m => ({ ...m, entryType: 'menu' })),
     alacarte: ALACARTE.map(s => ({ ...s, entryType: 'solo' })),
-    popularite: populariteFidelite,
+    popularite: {},
     textes: fx,
-  }), [lang, accountHistory, account?.id]);
-  const ongletsCarte = [...(pourVous ? [{ id: 'pourvous', titre: '⭐ ' + fx.forYou, produits: [] }] : []), ...rayonsCarte];
-  const rayonActif = ongletsCarte.find(o => o.id === rayon) || ongletsCarte[0];
+  }), [lang]);
+  const rayonActif = rayonsCarte.find(o => o.id === rayon) || rayonsCarte[0];
   const dansLePanier = onglet => onglet.type === 'menu'
     ? items.filter(row => onglet.produits.some(m => m.id === row.menuId)).reduce((n, row) => n + (row.qty || 1), 0)
     : onglet.produits.reduce((n, e) => n + (extras[e.id] || 0), 0);
 
-  useEffect(() => {
-    // Carte reconnue ou non, le Mode Famille est proposé UNIQUEMENT après les menus.
-    if (eligible && !family && !offerSeen && (page === 'catalogue' || page === 'cart')) {
-      setOfferSeen(true);
-      setOfferOpen(true);
-    }
-  }, [eligible, family, offerSeen, page]);
-
-  function loginWithAccount(found, commande = null, prefsCarte = null) {
-    // Même borne / même navigateur : commandes mémorisées localement pour la démo.
-    let storage = null;
-    try { storage = window.localStorage; } catch { /* Navigation privée ou stockage bloqué. */ }
-    const history = readLoyaltyHistory(found.id, MENUS.map(menu => menu.id), storage);
-    setAccountHistory(history);
-    setAccount({ ...found, points: loadPoints(found, storage) });
-    setPayWithPoints(false);
-    setLastPointsPayment(null);
-    setScanError('');
-    // Préférences du compte : celles du QR (venues du téléphone), sinon celles de ce navigateur.
-    const p = prefsCarte || lirePreferences(found.id, storage);
-    setPrefs(p);
-    if (p.langue) setLang(p.langue);
-    setRecompensesPrises([]);
-    setNiveauMonte(null);
-    // Reconnaissance du profil (src/fidelite/profil.js) : elle décide du premier écran.
-    const detected = detecterProfil({ compte: found, historique: history, commande });
-    const regles = adaptations(detected.profil);
-    setProfil(detected.profil);
-    if (regles.serviceMemorise) setOrderType(commande?.service || lireService(found.id, storage));
-    if (detected.profil === PROFILS.ANTICIPEE) {
-      const copies = commande.menus.map(cleanPreferredItem).filter(Boolean)
-        .map((menu, index) => ({ ...menu, id: nextId + index }));
-      setItems(copies);
-      setNextId(id => id + copies.length);
-      setExtras({ ...commande.extras });
-      setCodeAnticipee(commande.code || '');
-      // Récompenses choisies dans l'appli : gardées seulement si le solde et le niveau le permettent.
-      const solde = loadPoints(found, storage);
-      const niv = niveauDe(history.length).id;
-      const gardees = [];
-      for (const id of nettoyerRecompenses(commande.recompenses)) {
-        if (etatRecompenses(niv, solde, gardees).find(rec => rec.id === id)?.etat === 'ok') gardees.push(id);
-      }
-      setRecompensesPrises(gardees);
-      // Mode Famille accepté dans l'appli : la remise s'applique si le panier a toujours un menu adulte et un menu enfant.
-      if (commande.famille) { setFamily(true); setOfferSeen(true); }
-    }
-    // Commande en Mode Famille depuis l'appli : on ouvre directement le panier Famille de la borne
-    // (menus adultes / enfants, suggestions, remise). Sinon, écran « prête à payer ».
-    const familleAppli = commande?.famille && eligibleFamily(commande.menus || [], MENUS);
-    setPage(familleAppli ? 'cart' : regles.premierEcran);
-  }
-
-  const onScan = useCallback(value => {
-    const carte = lireCarte(value, QR_IDS);
-    // Compte de démo, ou compte créé depuis la borne (son prénom et ses points voyagent dans le QR).
-    const found = accountFromQR(value) || carte?.invite || null;
-    if (!found) {
-      setScanError(FAMILLE[lang].scanError);
-      return false;
-    }
-    loginWithAccount(found, carte?.commande || null, carte?.preferences || null);
-    return true;
-  }, [lang, nextId]);
-
-  // Sans caméra (même ordinateur) : on reprend la commande que l'appli a laissée dans ce navigateur.
-  function simulerScanMathis() {
-    let storage = null;
-    try { storage = window.localStorage; } catch { /* stockage bloqué */ }
-    const enAttente = lireCommandeAppli(DEMO_ACCOUNT_AMIR.id, storage);
-    loginWithAccount(DEMO_ACCOUNT_AMIR, enAttente ? {
-      code: enAttente.code, service: enAttente.service, menus: enAttente.menus, extras: enAttente.extras || {},
-      recompenses: enAttente.recompenses || [], famille: enAttente.famille === true,
-    } : null);
-  }
-
-  function allerPaiement(depuis) {
-    if (account) setPayWithPoints(pointsCochesDoffice(profil, soldeDispo, total));
-    setRetourPaiement(depuis);
-    setPage('payment');
-  }
-
-  const fidUi = {
-    FoodPicture, MONEY, menuOf, optText,
-    extraOf: id => ALACARTE.find(ex => ex.id === id),
-    serviceLabel: type => (type === 'dine-in' ? `🍽️ ${t.dineIn}` : `🛍️ ${t.takeAway}`),
-  };
-
-  function cleanPreferredItem(item) {
-    if (!item || !menuOf(item.menuId)) return null;
-    const base = {
-      menuId: item.menuId, qty: Number.isInteger(item.qty) ? Math.min(20, Math.max(1, item.qty)) : 1,
-      protein: '', side: '', sauce: '', finish: '', finishType: '',
-      removedIngredients: (item.removedIngredients || []).filter(choice =>
-        (MENU_DEFAULTS[item.menuId] || []).includes(choice)),
-    };
-    for (const field of fieldSet(base)) {
-      if (field !== 'finish' && choices(base, field).includes(item[field])) {
-        base[field] = item[field];
-      }
-    }
-    const drinks = drinkChoices(base);
-    const desserts = dessertChoices(base);
-    if (drinks.includes(item.finish)) {
-      base.finish = item.finish; base.finishType = 'drink';
-    } else if (desserts.includes(item.finish)) {
-      base.finish = item.finish; base.finishType = 'dessert';
-    }
-    return base;
-  }
-
-  function addLoyaltyMenus(menus, destination = 'cart') {
-    if (!account || !menus?.length) return;
-    const copies = cleanOrder(menus, menuIds).map(cleanPreferredItem)
-      .filter(Boolean).map(menu => appliquerSans(menu, prefs, MENU_DEFAULTS[menu.menuId]))
-      .map((menu, index) => ({ ...menu, id: nextId + index }));
-    if (!copies.length) return;
-    setItems(old => [...old, ...copies]);
-    setNextId(id => id + copies.length);
-    // Le scan ne déclenche jamais le Mode Famille : ce sont les menus du panier.
-    setPage(destination);
-  }
-
-  function addHabitualOrder() {
-    addLoyaltyMenus(habitual);
-  }
-
   function confirmOrder() {
     if (hasMissingRequired || cartCount === 0) {
-      // Défense supplémentaire : aucune commande incomplète ne peut être confirmée.
-      setPage(family && eligible ? 'check' : 'cart');
+      setPage('cart');
       return;
     }
-    let storage = null;
-    try { storage = window.localStorage; } catch { /* Stockage bloqué. */ }
-
-    // Règle d'Amir : 10 points / euro vraiment payé, après les −15 % et les points utilisés.
-    if (account) {
-      const bilan = nouveauSoldePoints(account.points - pointsRecompenses, pointsPayment.pointsUsed, pointsPayment.remainingEuros);
-      savePoints(account.id, bilan.solde, storage);
-      setAccount(previous => previous ? { ...previous, points: bilan.solde } : null);
-      setLastPointsPayment({ ...pointsPayment, remainingPoints: bilan.solde, earnedPoints: bilan.gagnes, recompenses: recompensesPrises });
-      if (items.length) {
-        const avant = accountHistory.length;
-        const apres = rememberLoyaltyOrder(account.id, items, menuIds, storage);
-        setAccountHistory(apres);
-        // Transition de niveau : annoncée sur l'écran de fin.
-        setNiveauMonte(niveauGagne(avant, apres.length || avant + 1));
-      }
-      memoriserService(account.id, orderType, storage);
-      // La commande de l'appli est payée : elle ne doit plus revenir au prochain scan.
-      if (profil === PROFILS.ANTICIPEE) effacerCommandeAppli(account.id, storage);
-    } else {
-      setLastPointsPayment(null);
-      // Ticket unique pour l'inscription : ses points ne peuvent être crédités qu'une fois.
-      setTicketInscription((paymentMethod === 'cash' ? 'ESP' : 'CB') + orderNumber + String(Date.now()).slice(-5));
-    }
     setPage('done');
-  }
-
-  function openCheaperProposal() {
-    if (!cheaperCounts) return;
-    setProposalQty({ ...cheaperCounts });
-    setShowCheaper(true);
-  }
-
-  function changeProposedQty(menuId, delta) {
-    setProposalQty(prev => prev ? {
-      ...prev, [menuId]: Math.max(0, (prev[menuId] || 0) + delta)
-    } : prev);
-  }
-
-  function applyCheaperProposal() {
-    if (!proposalQty || proposalCount === 0) return;
-    const updated = [];
-    let newId = nextId;
-    for (const menu of MENUS) {
-      let remaining = proposalQty[menu.id] || 0;
-      for (const old of items.filter(item => item.menuId === menu.id)) {
-        const keepQty = Math.min(remaining, old.qty || 1);
-        if (keepQty > 0) updated.push({ ...old, qty: keepQty });
-        remaining -= keepQty;
-      }
-      if (remaining > 0) updated.push({
-        id: newId++, menuId: menu.id, protein: '', side: '', sauce: '',
-        finish: '', finishType: '', removedIngredients: [], qty: remaining
-      });
-    }
-    setItems(updated);
-    setNextId(newId);
-    setProposalQty(null);
-    setShowCheaper(false);
-    // Les menus substitués doivent d'abord être personnalisés.
-    setPage('cart');
   }
 
   function chooseDining(type) {
@@ -1637,10 +1353,18 @@ export default function App() {
   function newMenu(menuId, retour = 'catalogue') {
     const id = nextId;
     setNextId(n => n + 1);
-    // Les choix les plus fréquents sont préremplis uniquement pour un compte reconnu.
-    const preferred = account ? preferencesAmir(accountHistory, menuId) : null;
-    const item = appliquerSans(cleanPreferredItem({ menuId, qty: 1, ...(preferred || {}) }), account ? prefs : null, MENU_DEFAULTS[menuId]);
-    setItems(old => [...old, { ...item, id }]);
+    const item = {
+      id,
+      menuId,
+      qty: 1,
+      protein: '',
+      side: '',
+      sauce: '',
+      finish: '',
+      finishType: '',
+      removedIngredients: [],
+    };
+    setItems(old => [...old, item]);
     setEditingId(id);
     setIsNewItem(true);
     setEditBackup(null);
@@ -1723,8 +1447,6 @@ export default function App() {
     setPage('welcome');
     setOrderType('dine-in');
     setPaymentMethod('contactless');
-    setPayWithPoints(false);
-    setLastPointsPayment(null);
     setItems([]);
     setExtras({});
     setNextId(1);
@@ -1733,23 +1455,6 @@ export default function App() {
     setEditBackup(null);
     setReturnTo('catalogue');
     setRayon(null);
-    setAccount(null);
-    setAccountHistory([]);
-    setScanError('');
-    setFamily(false);
-    setFamilyChecklist({ napkins: false, straws: false });
-    setFamilySauce('');
-    setSaucePickerOpen(false);
-    setOfferSeen(false);
-    setOfferOpen(false);
-    setProposalQty(null);
-    setShowCheaper(false);
-    setProfil(PROFILS.STANDARD);
-    setCodeAnticipee('');
-    setRetourPaiement('cart');
-    setRecompensesPrises([]);
-    setPrefs(VIDES);
-    setNiveauMonte(null);
   }
 
   function handleBrandClick() {
@@ -1765,19 +1470,17 @@ export default function App() {
   }
 
   // Tuile compacte : photo, nom, prix et un seul bouton.
-  function renderTile(entry, { key = entry.id, sous, ajouter, label } = {}) {
+  function renderTile(entry) {
     const menu = entry.entryType === 'menu';
     const qty = menu ? 0 : (extras[entry.id] || 0);
-    const action = ajouter || (menu ? () => newMenu(entry.id) : () => changeExtra(entry.id, 1));
-    const allergenes = account ? allergenesDe(entry.id, prefs) : [];
+    const action = menu ? () => newMenu(entry.id) : () => changeExtra(entry.id, 1);
     return (
-      <article className={'tile' + (qty > 0 ? ' tile-pris' : '')} key={key}>
-        <button type="button" className="tile-main" onClick={action} aria-label={label || entry.names[lang]}>
+      <article className={'tile' + (qty > 0 ? ' tile-pris' : '')} key={entry.id}>
+        <button type="button" className="tile-main" onClick={action} aria-label={entry.names[lang]}>
           <FoodPicture value={entry.image} className="tile-photo" />
-          {entry.popular && !ajouter && <span className="tile-badge">{t.popularBadge}</span>}
+          {entry.popular && <span className="tile-badge">{t.popularBadge}</span>}
           <span className="tile-name">{entry.names[lang]}</span>
-          <span className="tile-sub">{sous ?? entry.subtitles[lang]}</span>
-          {allergenes.length > 0 && <span className="fid-allergen tile-allergen">⚠️ {allergenes.map(a => fx.allergenNames[a]).join(', ')}</span>}
+          <span className="tile-sub">{entry.subtitles[lang]}</span>
         </button>
         <div className="tile-foot">
           <strong>{MONEY(entry.price, lang)}</strong>
@@ -1788,56 +1491,10 @@ export default function App() {
               <button type="button" className="add" aria-label={entry.names[lang]} onClick={() => changeExtra(entry.id, 1)}>+</button>
             </span>
           ) : (
-            <button type="button" className="tile-plus add" aria-label={label || entry.names[lang]} onClick={action}>+</button>
+            <button type="button" className="tile-plus add" aria-label={entry.names[lang]} onClick={action}>+</button>
           )}
         </div>
       </article>
-    );
-  }
-
-  function renderFamilyRecommendations() {
-    if (!familyModeActive) return null;
-    return (
-      <section className="family-advice" aria-label={ft.familySuggestions}>
-        <div className="family-advice-heading">
-          <span className="family-advice-symbol" aria-hidden="true">💡</span>
-          <div>
-            <span className="eyebrow">{ft.badge}</span>
-            <h2>{ft.familySuggestions}</h2>
-          </div>
-        </div>
-        {[
-          { id: 'solo-potatoes', purpose: ft.suggestionShare },
-          { id: 'solo-icecream', purpose: ft.suggestionKids },
-        ].map(suggestion => {
-          const product = ALACARTE.find(entry => entry.id === suggestion.id);
-          if (!product) return null;
-          const added = (extras[product.id] || 0) > 0;
-          return (
-            <article key={product.id} className="family-advice-item">
-              <FoodPicture value={product.image} className="family-advice-photo" />
-              <div className="family-advice-info">
-                <small>{suggestion.purpose}</small>
-                <strong>{product.names[lang]}</strong>
-                <span>{MONEY(product.price, lang)}</span>
-              </div>
-              <button
-                type="button"
-                className="family-advice-add"
-                disabled={added}
-                onClick={() => changeExtra(product.id, 1)}
-              >
-                {added ? '✓ ' + ft.suggestionAdded : '+ ' + ft.suggestionAdd}
-              </button>
-            </article>
-          );
-        })}
-        {cheaperCounts && (
-          <button type="button" className="family-advice-budget" onClick={() => { setPage('cart'); openCheaperProposal(); }}>
-            💰 {ft.suggestionCheaper} →
-          </button>
-        )}
-      </section>
     );
   }
 
@@ -1974,7 +1631,7 @@ export default function App() {
             )}
             {!['welcome', 'dining', 'done'].includes(page) && (
               <>
-                <span className="family-label">{family && eligible ? ft.badge : diningLabel}</span>
+                <span className="family-label">{diningLabel}</span>
                 {page !== 'custom' && (
                   <button className="cart-icon" onClick={() => setPage('cart')} aria-label={t.cartAria}>
                     🛒 <b>{cartCount}</b>
@@ -1985,62 +1642,15 @@ export default function App() {
           </div>
         </header>
 
-        {account && !['welcome', 'scan', 'done'].includes(page) && (
-          <div className="family-account-banner" role="status">
-            <span className="family-account-identity">👤 {ft.accountHello} <strong>{account.prenom}</strong></span>
-            <span className="family-account-points">⭐ <strong>{account.points.toLocaleString(lang === 'fr' ? 'fr-FR' : lang === 'es' ? 'es-ES' : 'en-IE')}</strong> {ft.accountPoints}</span>
-            <span className={'fid-level fid-level-' + niveau.id}>{niveau.icone} {fx.levels[niveau.id]}</span>
-            {(prefs.sans.length > 0 || prefs.allergenes.length > 0) && <span className="fid-prefs-note">
-              ✓ {fx.prefsApplied} : {[
-                prefs.sans.length ? fx.prefsSansShort(prefs.sans.map(v => optText(v, lang).toLowerCase()).join(', ')) : '',
-                prefs.allergenes.length ? '⚠️ ' + prefs.allergenes.map(a => fx.allergenNames[a]).join(', ') : '',
-              ].filter(Boolean).join(' · ')}
-            </span>}
-          </div>
-        )}
-
-        {familyModeActive && ['catalogue', 'custom', 'cart', 'check', 'payment'].includes(page) && (
-          <section className="family-active-hero" aria-label={ft.familyActive}>
-            <div className="family-active-head">
-              <span className="family-active-emoji" aria-hidden="true">👨‍👩‍👧‍👦</span>
-              <div>
-                <span className="family-active-kicker">{ft.badge}</span>
-                <h2>{ft.familyActive}</h2>
-              </div>
-              <strong className="family-active-discount">−15 %</strong>
-            </div>
-            <div className="family-active-stats">
-              <div><span aria-hidden="true">🍔</span><strong>{adultQty}</strong><small>{ft.familyAdults}</small></div>
-              <div><span aria-hidden="true">🧒</span><strong>{childQty}</strong><small>{ft.familyChildren}</small></div>
-            </div>
-          </section>
-        )}
-
         {page === 'welcome' && (
           <main className="welcome">
             <div className="hero-icon">🍔</div>
             <p className="eyebrow">{t.welcomeEyebrow}</p>
             <h1>{t.welcomeTitle}</h1>
             <p>{t.welcomeSub}</p>
-            {!account && cartCount === 0 && <button className="primary big loyalty-start" onClick={() => {setScanError('');setPage('scan');}}>
-              {ft.withCard}
-            </button>}
-            <button className={account || cartCount > 0 ? 'primary big' : 'secondary big'} onClick={() => setPage(cartCount > 0 ? 'catalogue' : 'dining')}>
-              {cartCount > 0 ? t.resumeCta : ft.withoutCard} →
+            <button className="primary big" onClick={() => setPage(cartCount > 0 ? 'catalogue' : 'dining')}>
+              {cartCount > 0 ? t.resumeCta : t.welcomeCta} →
             </button>
-          </main>
-        )}
-
-        {page === 'scan' && (
-          <main className="content family-scan-page">
-            <p className="eyebrow">⭐ {ft.scanEyebrow}</p>
-            <h1>{ft.scanTitle}</h1>
-            <p>{ft.scanSub}</p>
-            <ScannerQr onLecture={onScan} />
-            {scanError && <p className="family-scan-error" role="alert">{scanError}</p>}
-            <button className="secondary" onClick={() => loginWithAccount(DEMO_ACCOUNT)}>{ft.scanDemo}</button>
-            <button className="secondary" onClick={simulerScanMathis}>{ft.scanAmirDemo}</button>
-            <button className="back-link" onClick={() => {setAccount(null);setAccountHistory([]);setPage('dining');}}>{ft.scanBack}</button>
           </main>
         )}
 
@@ -2067,23 +1677,16 @@ export default function App() {
           </main>
         )}
 
-        {page === 'ready' && (
-          <CommandePrete lang={lang} t={fx} ui={fidUi} code={codeAnticipee} items={items} extras={extras} recompenses={recompensesPrises}
-            famille={familyModeActive ? { label: ft.familyDiscount, montant: discount } : null}
-            service={orderType} total={total} onPay={() => allerPaiement('ready')} onEdit={() => setPage('catalogue')} />
-        )}
-
         {page === 'catalogue' && (
           <main className="content carte-page">
-            {renderFamilyRecommendations()}
             <div className="carte">
               <nav className="carte-rail" aria-label={t.step1Title}>
-                {ongletsCarte.map(onglet => {
+                {rayonsCarte.map(onglet => {
                   const [icone, ...mots] = onglet.titre.split(' ');
-                  const n = onglet.id === 'pourvous' ? 0 : dansLePanier(onglet);
+                  const n = dansLePanier(onglet);
                   return (
                     <button key={onglet.id} type="button"
-                      className={(onglet.id === rayonActif.id ? 'active' : '') + (onglet.id === 'pourvous' ? ' pourvous' : '')}
+                      className={onglet.id === rayonActif.id ? 'active' : ''}
                       aria-pressed={onglet.id === rayonActif.id}
                       onClick={() => { setRayon(onglet.id); window.scrollTo?.({ top: 0 }); }}>
                       <span className="carte-rail-icone" aria-hidden="true">{icone}</span>
@@ -2098,54 +1701,11 @@ export default function App() {
                 <p className="eyebrow">{t.step1Eyebrow}</p>
                 <div className="carte-head">
                   <h1>{rayonActif.titre}</h1>
-                  {rayonActif.id !== 'pourvous' && <span>{rayonActif.produits.length} {t.itemsWord}</span>}
+                  <span>{rayonActif.produits.length} {t.itemsWord}</span>
                 </div>
-
-                {rayonActif.id === 'pourvous' ? (
-                  <>
-                    {habitual.length > 0 && (
-                      <div className="carte-derniere">
-                        <h2>{ft.habitTitle}</h2>
-                        <ul>
-                          {habitual.map((choice, index) => {
-                            const menu = menuOf(choice.menuId);
-                            if (!menu) return null;
-                            return <li key={index}>
-                              <FoodPicture value={menu.image} className="carte-derniere-photo" />
-                              <span><strong>{menu.names[lang]} ×{choice.qty || 1}</strong>
-                                <small>{[choice.side, choice.sauce, choice.finish].filter(Boolean).map(value => optText(value, lang)).join(' · ')}</small></span>
-                            </li>;
-                          })}
-                        </ul>
-                        <button type="button" className="primary" onClick={addHabitualOrder}>
-                          {items.length > 0 ? ft.habitAdd : ft.habitResume}
-                        </button>
-                      </div>
-                    )}
-                    {top3Fidelite.length > 0 && <>
-                      <h2 className="carte-sous-titre">🏆 {ft.top3Title}</h2>
-                      <div className="carte-grid">
-                        {top3Fidelite.map((row, index) => {
-                          const menu = menuOf(row.menu.menuId);
-                          if (!menu) return null;
-                          return renderTile({ ...menu, entryType: 'menu' }, {
-                            key: 'fav' + index,
-                            sous: [row.menu.side, row.menu.sauce, row.menu.finish].filter(Boolean).map(value => optText(value, lang)).join(' · '),
-                            ajouter: () => addLoyaltyMenus([row.menu]),
-                            label: ft.top3Add + ' : ' + menu.names[lang],
-                          });
-                        })}
-                      </div>
-                    </>}
-                    {favoritePreferences.length > 0 && <p className="carte-prefs">
-                      ♡ {ft.habitPreferences} : {favoritePreferences.map(value => optText(value, lang)).join(' · ')}
-                    </p>}
-                  </>
-                ) : (
-                  <div className="carte-grid">
-                    {rayonActif.produits.map(entry => renderTile(entry))}
-                  </div>
-                )}
+                <div className="carte-grid">
+                  {rayonActif.produits.map(entry => renderTile(entry))}
+                </div>
               </section>
             </div>
           </main>
@@ -2160,7 +1720,7 @@ export default function App() {
                   {t.customEyebrow}{items.findIndex(row => row.id === active.id) + 1}
                 </p>
                 <h1>{menuOf(active.menuId).names[lang]}</h1>
-                <p>{ft.customOptional}</p>
+                <p>{t.customSub}</p>
               </div>
             </div>
             {active.menuId === 'salade' ? (
@@ -2206,8 +1766,6 @@ export default function App() {
               <h1>{t.cartTitle}</h1>
               <p>{t.cartSub}</p>
             </div>
-            {account && niveau.id === 'or' && <Recompenses lang={lang} t={fx} ui={fidUi} niveau={niveau} solde={account.points}
-              prises={recompensesPrises} enAvant onToggle={id => setRecompensesPrises(old => (old.includes(id) ? old.filter(x => x !== id) : [...old, id]))} />}
             {cartCount === 0 && (
               <div className="empty">
                 <span>🛒</span>
@@ -2215,79 +1773,59 @@ export default function App() {
                 <button className="secondary" onClick={() => setPage('catalogue')}>{t.emptyCta}</button>
               </div>
             )}
-            {(familyModeActive ? ['adult', 'child'] : ['all']).map(group => {
-              const groupItems = group === 'all' ? items : items.filter(item => menuOf(item.menuId)?.kind === group);
-              if (!groupItems.length) return null;
-              const groupCount = groupItems.reduce((sum, item) => sum + (item.qty || 1), 0);
-              return (
-                <section key={group} className={familyModeActive ? 'family-cart-group' : 'regular-cart-group'}>
-                  {familyModeActive && (
-                    <div className="family-cart-group-head">
-                      <span aria-hidden="true">{group === 'adult' ? '🍔' : '🧒'}</span>
-                      <h2>{group === 'adult' ? ft.familyAdults : ft.familyChildren}</h2>
-                      <strong>{groupCount}</strong>
+            <section className="regular-cart-group">
+              {items.map((item, index) => {
+                const menu = menuOf(item.menuId);
+                const qty = item.qty || 1;
+                const sideOrProtein =
+                  item.menuId === 'salade'
+                    ? `${item.protein ? optText(item.protein, lang) : t.toCustom} · ${t.saladLabel}`
+                    : item.side
+                      ? optText(item.side, lang)
+                      : t.sidePick;
+                const sauceChoice = item.sauce ? ` · ${optText(item.sauce, lang)}` : '';
+                const removedText =
+                  item.removedIngredients?.length > 0
+                    ? ` · ${t.removedPrefix}${item.removedIngredients.map(ing => optText(ing, lang)).join(', ')}`
+                    : '';
+
+                return (
+                  <article className="cart-row" key={item.id}>
+                    <FoodPicture value={menu.image} className="cart-photo" />
+                    <div className="cart-info">
+                      <strong>{menu.names[lang]} n°{index + 1}{qty > 1 ? ` ×${qty}` : ''}</strong>
+                      <small>{sideOrProtein}{sauceChoice}</small>
+                      <small>{item.finish ? optText(item.finish, lang) : t.finishPick}{removedText}</small>
                     </div>
-                  )}
-                  {groupItems.map((item, index) => {
-              const menu = menuOf(item.menuId);
-              const qty = item.qty || 1;
-              const sideOrProtein =
-                item.menuId === 'salade'
-                  ? `${item.protein ? optText(item.protein, lang) : t.toCustom} · ${t.saladLabel}`
-                  : item.side
-                    ? optText(item.side, lang)
-                    : t.sidePick;
-              const sauceChoice = item.sauce ? ` · ${optText(item.sauce, lang)}` : '';
-              const removedText =
-                item.removedIngredients?.length > 0
-                  ? ` · ${t.removedPrefix}${item.removedIngredients.map(ing => optText(ing, lang)).join(', ')}`
-                  : '';
+                    <div className="cart-controls">
+                      <button
+                        type="button"
+                        aria-label={`${t.removeBtn} ${menu.names[lang]}`}
+                        onClick={() => changeMenuQty(item.id, -1)}
+                      >
+                        −
+                      </button>
+                      <span>{qty}</span>
+                      <button
+                        type="button"
+                        aria-label={`${t.duplicateAria} ${menu.names[lang]}`}
+                        onClick={() => changeMenuQty(item.id, 1)}
+                      >
+                        +
+                      </button>
+                    </div>
+                    <div className="cart-manage">
+                      <b>{MONEY(menu.price * qty, lang)}</b>
+                      <button onClick={() => editMenu(item.id)}>{t.editBtn}</button>
+                      <button onClick={() => setItems(old => old.filter(row => row.id !== item.id))}>
+                        {t.removeBtn}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </section>
 
-              return (
-                <article className="cart-row" key={item.id}>
-                  <FoodPicture value={menu.image} className="cart-photo" />
-                  <div className="cart-info">
-                    <strong>{menu.names[lang]} n°{index + 1}{qty > 1 ? ` ×${qty}` : ''}</strong>
-                    <small>{sideOrProtein}{sauceChoice}</small>
-                    <small>{item.finish ? optText(item.finish, lang) : t.finishPick}{removedText}</small>
-                  </div>
-                  <div className="cart-controls">
-                    <button
-                      type="button"
-                      aria-label={`${t.removeBtn} ${menu.names[lang]}`}
-                      onClick={() => changeMenuQty(item.id, -1)}
-                    >
-                      −
-                    </button>
-                    <span>{qty}</span>
-                    <button
-                      type="button"
-                      aria-label={`${t.duplicateAria} ${menu.names[lang]}`}
-                      onClick={() => changeMenuQty(item.id, 1)}
-                    >
-                      +
-                    </button>
-                  </div>
-                  <div className="cart-manage">
-                    <b>{MONEY(menu.price * qty, lang)}</b>
-                    <button onClick={() => editMenu(item.id)}>{t.editBtn}</button>
-                    <button onClick={() => setItems(old => old.filter(row => row.id !== item.id))}>
-                      {t.removeBtn}
-                    </button>
-                  </div>
-                </article>
-              );
-                  })}
-                </section>
-              );
-            })}
-
-            {familyModeActive && extraEntries.length > 0 && (
-              <div className="family-cart-group-head family-cart-extra-head">
-                <span aria-hidden="true">🍟</span><h2>{ft.familyExtras}</h2>
-                <strong>{extraCount}</strong>
-              </div>
-            )}
             {extraEntries.map(ex => (
               <article className="cart-row" key={ex.id}>
                 <FoodPicture value={ex.image} className="cart-photo" />
@@ -2316,9 +1854,7 @@ export default function App() {
               </article>
             ))}
 
-            {familyModeActive && renderFamilyRecommendations()}
-
-            {cartCount > 0 && suggestedExtra && !familyModeActive && (
+            {cartCount > 0 && suggestedExtra && (
               <div className="upsell-row">
                 <FoodPicture value={suggestedExtra.image} className="cart-photo" />
                 <div className="cart-info">
@@ -2348,102 +1884,24 @@ export default function App() {
                   </span>
                 </div>
                 <div><span>{t.subtotal}</span><b>{MONEY(rounded(menusSubtotal + extrasSubtotal), lang)}</b></div>
-                {discount > 0 && <div className="saved"><span>{ft.familyDiscount}</span><b>−{MONEY(discount, lang)}</b></div>}
                 <div className="total"><strong>{t.total}</strong><strong>{MONEY(total, lang)}</strong></div>
               </div>
             )}
-            {hasMissingRequired && <section className="required-menus-warning" role="status">
-              <strong>⚠️ {ft.missingRequiredCart}</strong>
-              {unfinishedMenus.map((item, index) => {
-                const menu = menuOf(item.menuId);
-                return <div key={item.id} className="required-menu-row">
-                  <div>
-                    <b>{menu.names[lang]}{(item.qty || 1) > 1 ? ' ×' + item.qty : ''}</b>
-                    <small>{missingFields(item).map(field => t.fieldNames[field] || field).join(' · ')}</small>
+            {hasMissingRequired && (
+              <section className="required-menus-warning" role="status">
+                <strong>⚠️ {t.missingHintPrefix}{unfinishedMenus.map(m => menuOf(m.menuId)?.names[lang]).join(', ')}</strong>
+                {unfinishedMenus.map(item => (
+                  <div key={item.id} className="required-menu-row">
+                    <div>
+                      <b>{menuOf(item.menuId)?.names[lang]}{(item.qty || 1) > 1 ? ' ×' + item.qty : ''}</b>
+                      <small>{missingFields(item).map(field => t.fieldNames[field] || field).join(' · ')}</small>
+                    </div>
+                    <button type="button" className="secondary" onClick={() => editMenu(item.id)}>{t.editBtn}</button>
                   </div>
-                  <button type="button" className="secondary" onClick={() => editMenu(item.id)}>{ft.missingRequiredAction}</button>
-                </div>;
-              })}
-            </section>}
-            {family && !eligible && <div className="notice warning">{ft.familyWarning}</div>}
-            {cheaperCounts && !familyModeActive && <section className="family-savings-card">
-              <h2>{ft.savingsTitle}</h2>
-              <p>{ft.savingsIntro}</p>
-              <button type="button" className="primary" onClick={openCheaperProposal}>{ft.savingsBtn}</button>
-            </section>}
-            {account && niveau.id !== 'or' && <Recompenses lang={lang} t={fx} ui={fidUi} niveau={niveau} solde={account.points}
-              prises={recompensesPrises} onToggle={id => setRecompensesPrises(old => (old.includes(id) ? old.filter(x => x !== id) : [...old, id]))} />}
+                ))}
+              </section>
+            )}
             <button className="back-link" onClick={() => setPage('catalogue')}>{t.addAnother}</button>
-          </main>
-        )}
-
-        {page === 'check' && (
-          <main className="content family-optional-check">
-            <div className="family-check-header">
-              <span className="family-check-header-icon" aria-hidden="true">📋</span>
-              <div>
-                <p className="eyebrow">{ft.badge}</p>
-                <h1>{ft.optionalCheckTitle}</h1>
-              </div>
-            </div>
-            <div className="family-checklist" role="group" aria-label={ft.optionalCheckTitle}>
-              {familyChecklistItems.map(entry => (
-                <label key={entry.id} className={'family-checklist-item' + (familyChecklist[entry.id] ? ' family-checklist-done' : '')}>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(familyChecklist[entry.id])}
-                    onChange={event => setFamilyChecklist(previous => ({ ...previous, [entry.id]: event.target.checked }))}
-                  />
-                  <span className="family-checklist-icon" aria-hidden="true">{entry.icon}</span>
-                  <strong>{entry.label}</strong>
-                  <span className="family-checklist-tick" aria-hidden="true">{familyChecklist[entry.id] ? '✓' : '○'}</span>
-                </label>
-              ))}
-              <div className="family-sauce-choice">
-                <button
-                  type="button"
-                  className={'family-checklist-item family-sauce-toggle' + (familySauce ? ' family-checklist-done' : '')}
-                  aria-expanded={saucePickerOpen}
-                  aria-controls="family-sauce-options"
-                  onClick={() => setSaucePickerOpen(open => !open)}
-                >
-                  <span className="family-checklist-icon family-sauce-icon" aria-hidden="true">
-                    {familySauce ? <FoodPicture value={familySauce} className="family-sauce-selected-photo" /> : '🥣'}
-                  </span>
-                  <span className="family-sauce-title"><strong>{ft.checkSauces}</strong>
-                    {familySauce && <small>{optText(familySauce, lang)}</small>}
-                  </span>
-                  <span className="family-checklist-tick" aria-hidden="true">{familySauce ? '✓' : '⌄'}</span>
-                </button>
-                {saucePickerOpen && (
-                  <div className="family-sauce-options" id="family-sauce-options" role="group" aria-label={ft.sauceChoose}>
-                    {['Ketchup', 'Mayonnaise', 'Barbecue'].map(choice => (
-                      <button
-                        type="button"
-                        key={choice}
-                        className={'family-sauce-option' + (familySauce === choice ? ' selected' : '')}
-                        aria-pressed={familySauce === choice}
-                        onClick={() => { setFamilySauce(choice); setSaucePickerOpen(false); }}
-                      >
-                        <FoodPicture value={choice} className="family-sauce-photo" />
-                        <span className="family-sauce-option-label">{optText(choice, lang)}</span>
-                        {familySauce === choice && <span className="family-sauce-selected-mark" aria-hidden="true">✓</span>}
-                      </button>
-                    ))}
-                    {familySauce && (
-                      <button type="button" className="family-sauce-clear" onClick={() => { setFamilySauce(''); setSaucePickerOpen(false); }}>
-                        {ft.sauceNone}
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-            {hasMissingRequired && <div className="required-menus-warning" role="alert">
-              <strong>⚠️ {ft.missingRequiredCheck}</strong>
-              <button type="button" className="secondary" onClick={() => setPage('cart')}>{ft.checkBack}</button>
-            </div>}
-            <button type="button" className="back-link" onClick={() => setPage('cart')}>{ft.checkBack}</button>
           </main>
         )}
 
@@ -2452,41 +1910,7 @@ export default function App() {
             <p className="eyebrow">{t.payEyebrow}</p>
             <h1>{t.payTitle}</h1>
             <p>{t.paySub}</p>
-            {account && (
-              <section className="points-pay" aria-label={ft.pointsPayTitle}>
-                <div className="points-pay-title">
-                  <span className="points-pay-icon" aria-hidden="true">⭐</span>
-                  <div><h2>{ft.pointsPayTitle}</h2><p>{ft.pointsPayRate}</p></div>
-                </div>
-                <div className="points-pay-balance">
-                  <span>{ft.pointsPayAvailable}</span>
-                  <strong>{soldeDispo.toLocaleString(lang === 'fr' ? 'fr-FR' : lang === 'es' ? 'es-ES' : 'en-IE')} ⭐</strong>
-                </div>
-                {pointsRecompenses > 0 && <p className="fid-reserved">🎁 {fx.rewardsReserved(pointsRecompenses)}</p>}
-                <button
-                  type="button"
-                  className={'points-pay-toggle' + (pointsPayment.pointsUsed > 0 ? ' active' : '')}
-                  aria-pressed={pointsPayment.pointsUsed > 0}
-                  disabled={usablePoints === 0}
-                  onClick={() => setPayWithPoints(current => !current)}
-                >
-                  <span>{pointsPayment.pointsUsed > 0 ? '✓ ' + ft.pointsPayDeactivate : ft.pointsPayActivate}</span>
-                  <strong>−{MONEY(usablePoints / 100, lang)}</strong>
-                </button>
-                {pointsPayment.pointsUsed > 0 && (
-                  <div className="points-pay-details">
-                    <span>{ft.pointsPayUsed} : <strong>{pointsPayment.pointsUsed.toLocaleString(lang === 'fr' ? 'fr-FR' : lang === 'es' ? 'es-ES' : 'en-IE')}</strong></span>
-                    <span>{ft.pointsPayAfter} : <strong>{soldeDispo - pointsPayment.pointsUsed}</strong></span>
-                  </div>
-                )}
-              </section>
-            )}
-            {pointsPayment.coveredByPoints ? (
-              <div className="points-fully-paid" role="status">✅ {ft.pointsPayFully}</div>
-            ) : (
-              <>
-                {pointsPayment.pointsUsed > 0 && <p className="points-pay-method-note">{ft.pointsPayMethod}</p>}
-                <div className="payment-list" role="radiogroup" aria-label={t.payTitle}>
+            <div className="payment-list" role="radiogroup" aria-label={t.payTitle}>
               {t.paymentMethods.map(method => (
                 <button
                   key={method.id}
@@ -2501,23 +1925,11 @@ export default function App() {
                   {paymentMethod === method.id && <span className="check">✓</span>}
                 </button>
               ))}
-                </div>
-              </>
-            )}
-            <div className="summary">
-              {discount > 0 && <div className="saved"><span>{ft.familyDiscount}</span><b>−{MONEY(discount, lang)}</b></div>}
-              {recompensesPrises.map(id => <div key={id} className="fid-pay-gift">
-                <span>🎁 {ALACARTE.find(ex => ex.id === recompense(id).extraId)?.names[lang]} ({fx.rewardFree}, −{recompense(id).points} pts)</span><b>{MONEY(0, lang)}</b>
-              </div>)}
-              {pointsPayment.pointsUsed > 0 && <div className="points-summary-line">
-                <span>⭐ {ft.pointsPayDiscount} ({pointsPayment.pointsUsed} pts)</span>
-                <b>−{MONEY(pointsPayment.redeemedEuros, lang)}</b>
-              </div>}
-              {familyModeActive && familySauce && <div className="family-sauce-recap"><span>🥣 {ft.checkSauces}</span><b>{optText(familySauce, lang)}</b></div>}
-              <div className="total"><strong>{pointsPayment.pointsUsed > 0 ? ft.pointsPayDue : t.amountDue}</strong><strong>{MONEY(pointsPayment.remainingEuros, lang)}</strong></div>
-              {account && <div className="loyalty-earn-preview">⭐ +{pointsGagnes(pointsPayment.remainingEuros)} {ft.pointsEarned}</div>}
             </div>
-            <button className="back-link" onClick={() => setPage(retourPaiement)}>{retourPaiement === 'cart' ? t.backCart : '← ' + fx.myOrder}</button>
+            <div className="summary">
+              <div className="total"><strong>{t.amountDue}</strong><strong>{MONEY(total, lang)}</strong></div>
+            </div>
+            <button className="back-link" onClick={() => setPage('cart')}>{t.backCart}</button>
           </main>
         )}
 
@@ -2525,29 +1937,17 @@ export default function App() {
           <main className="done">
             <div className="done-icon">✓</div>
             <h1>{t.doneTitle}</h1>
-            <p>{lastPointsPayment?.coveredByPoints ? ft.pointsPayDone : paymentMethod === 'cash' ? t.doneSubCash : t.doneSubCard}</p>
+            <p>{paymentMethod === 'cash' ? t.doneSubCash : t.doneSubCard}</p>
             <div className="confirmation">
               {t.orderNoPrefix}{ticketCode}<br />
-              <span>{diningLabel} · {lastPointsPayment?.coveredByPoints ? '⭐ ' + ft.pointsPayTitle : selectedPayment.icon + ' ' + selectedPayment.label}</span><br />
-              {lastPointsPayment?.pointsUsed > 0 && <>
-                <span>⭐ {ft.pointsPayUsed} : {lastPointsPayment.pointsUsed} (−{MONEY(lastPointsPayment.redeemedEuros, lang)})</span><br />
-              </>}
-              {lastPointsPayment?.recompenses?.map(id => <span key={id}>🎁 {ALACARTE.find(ex => ex.id === recompense(id).extraId)?.names[lang]} : {fx.rewardFree} (−{recompense(id).points} pts)<br /></span>)}
-              {lastPointsPayment?.earnedPoints > 0 && <><span>⭐ {ft.pointsEarned} : +{lastPointsPayment.earnedPoints}</span><br /></>}
-              {lastPointsPayment && <><span>{ft.pointsPayAfter} : {lastPointsPayment.remainingPoints}</span><br /></>}
-              {familyModeActive && familySauce && <><span>🥣 {ft.checkSauces} : {optText(familySauce, lang)}</span><br /></>}
+              <span>{diningLabel} · {selectedPayment.icon} {selectedPayment.label}</span><br />
               <strong>{t.preparing}</strong>
             </div>
-            {niveauMonte && <div className={'fid-levelup fid-level-' + niveauMonte.id} role="status">
-              <span aria-hidden="true">{niveauMonte.icone}</span>
-              <div><strong>{fx.levelUp(fx.levels[niveauMonte.id])}</strong><small>{fx.levelUpSub}</small></div>
-            </div>}
-            {!account && <Inscription t={fx} points={pointsGagnes(total)} ticket={ticketInscription} />}
             <button className="primary" onClick={() => resetOrder(true)}>{t.newOrder}</button>
           </main>
         )}
 
-        {!['welcome', 'dining', 'done', 'custom', 'scan', 'ready'].includes(page) && (
+        {!['welcome', 'dining', 'done', 'custom'].includes(page) && (
           <footer className={'footer' + (['cart', 'payment'].includes(page) ? ' footer-action-only' : '')}>
             {!['cart', 'payment'].includes(page) && <div>
               <span>{t.footerTotal}</span>
@@ -2559,55 +1959,16 @@ export default function App() {
               </button>
             )}
             {page === 'cart' && (
-              <button className="primary" disabled={cartCount === 0 || (hasMissingRequired && !(family && eligible))} onClick={() => { setRetourPaiement('cart'); setPage(family && eligible ? 'check' : 'payment'); }}>
-                {family && eligible ? ft.checkTitle + ' →' : t.footerPay}
+              <button className="primary" disabled={cartCount === 0 || hasMissingRequired} onClick={() => setPage('payment')}>
+                {t.footerPay}
               </button>
-            )}
-            {page === 'check' && (
-              <button className="primary" disabled={hasMissingRequired} onClick={() => !hasMissingRequired && setPage('payment')}>{ft.checkPay}</button>
             )}
             {page === 'payment' && (
               <button className="primary" disabled={hasMissingRequired} onClick={confirmOrder}>
-                {pointsPayment.coveredByPoints ? ft.pointsPayConfirm : t.footerConfirm}
+                {t.footerConfirm}
               </button>
             )}
           </footer>
-        )}
-
-        {offerOpen && !family && (
-          <div className="modal-backdrop" role="presentation">
-            <div className="modal family-offer-modal" role="dialog" aria-modal="true" aria-labelledby="family-heading">
-              <div className="modal-icon">👨‍👩‍👧</div>
-              <p className="eyebrow">{ft.badge}</p>
-              <h2 id="family-heading">{ft.familyTitle}</h2>
-              <p>{ft.familyOffer}</p>
-              <div className="family-discount-big">−15 %</div>
-              <p className="family-modal-note">{ft.familyDetail}</p>
-              <button type="button" className="primary" onClick={() => {setFamily(true);setOfferOpen(false);setPage('cart');}}>{ft.accept}</button>
-              <button type="button" className="secondary" onClick={() => setOfferOpen(false)}>{ft.decline}</button>
-            </div>
-          </div>
-        )}
-
-        {showCheaper && proposalQty && page === 'cart' && (
-          <div className="modal-backdrop" role="presentation">
-            <div className="modal family-savings-modal" role="dialog" aria-modal="true" aria-labelledby="cheaper-heading">
-              <p className="eyebrow">{ft.savingsTitle}</p>
-              <h2 id="cheaper-heading">{ft.compareTitle}</h2>
-              <div className="family-compare-grid">
-                <SavingsOrder title={ft.currentOrder} rows={currentRows} lang={lang} discount={discount} extraTotal={extrasSubtotal} total={total} />
-                <SavingsOrder title={ft.cheaperOrder} rows={proposalRows} lang={lang} discount={proposalDiscount} extraTotal={extrasSubtotal} total={proposalTotal} onChangeQty={changeProposedQty} />
-              </div>
-              <p className="family-proposal-help">{ft.qtyHelp}</p>
-              {proposalCount === 0 && <p className="family-proposal-warning">{ft.minOne}</p>}
-              {proposalCount > 0 && proposalTotal < total
-                ? <p className="family-proposal-positive">{ft.savings} : {MONEY(rounded(total - proposalTotal), lang)}</p>
-                : proposalCount > 0 && <p className="family-proposal-warning">{ft.noSavings}</p>}
-              <p className="family-proposal-help">{ft.newChoices}</p>
-              <button type="button" className="primary" disabled={proposalCount === 0} onClick={applyCheaperProposal}>{ft.apply}</button>
-              <button type="button" className="secondary" onClick={() => {setShowCheaper(false);setProposalQty(null);}}>{ft.keep}</button>
-            </div>
-          </div>
         )}
 
         {confirmCancel && (
