@@ -1,105 +1,43 @@
-# FAST-FOOD — IHM Standard + Mode Famille
+# FAST-FOOD — Commande téléphone & Mode Famille (`telephone-mode-famille`)
 
-Prototype React/Vite d'une borne tactile réunissant l'IHM standard et le Mode Famille (branche `integration-ihm-famille`).
+Branche partie d'`integration-ihm-famille` qui ajoute la **commande préparée sur téléphone avec transfert par QR code** vers la borne, tout en gardant la détection du Mode Famille d'origine.
 
-## Fonctionnalités
+## Ce que ça fait
 
-- **Multilingue en direct (`FR` / `EN` / `ES`)** : changement complet de la langue depuis le bandeau supérieur à tout moment.
-- **Accueil & mode de service** : bouton *Commencer ma commande* (ou *Reprendre ma commande*), suivi du choix **Sur place** ou **À emporter** modifiable dans le panier.
-- **Catalogue structuré comme un vrai fast-food** :
-  - **Rayons par ordre naturel du repas** : *Menus Bœuf* (*Classic Beef*, *Double Cheese*, *Bacon BBQ*), *Menus Poulet* (*Crispy Chicken*, *Chicken Classic*, *Box Nuggets*), *Salades & Veggie* (*Menu Veggie*, *Salade Fraîcheur*), *Menus Enfants* (*Enfant Burger*, *Enfant Nuggets*) et *À la carte* (*Classic Beef*, *Double Cheese*, *Crispy Chicken*, *Burger Veggie*, *Boîte de 6 Nuggets*, *Petite Salade Fraîcheur*, *Frites*, *Potatoes*, boissons et desserts).
-  - **Personnalisation guidée** : badges `* Obligatoire` / `✓ Choisi`, ingrédients retirables et bouton *← Annuler ce menu*. Le bouton *Terminer* est désactivé tant que des champs obligatoires manquent.
-- **Panier & upselling** : récapitulatif par menu avec boutons `−` / `+` pour dupliquer un menu déjà personnalisé, *Modifier* / *Retirer*, modale de confirmation sur **Annuler**, et suggestion de dessert supplémentaire (*Glace vanille* / *Cookie aux pépites*).
-- **Paiement & ticket dynamique** : choix entre *Carte bancaire sans contact* et *Espèces au comptoir*, puis ticket avec préfixe selon le mode (`CB100` par carte, `ESP100` en espèces).
+- **Précommande sur téléphone (`/telephone.html`)** : on choisit un compte démo (`Camille` ou `Mathis`), on compose toute sa commande (menus adultes, menus enfants, personnalisations, à la carte, Sur place / À emporter) et on génère un QR code contenant le panier complet (`SNACKUP1`).
+- **Détection automatique au scan sur la borne** :
+  - **Au moins 1 menu adulte + 1 menu enfant** → la borne importe toute la commande dans le panier et propose le **Mode Famille (−15 %)** (tri adultes/enfants, suggestions, « Rien oublier ! », points fidélité).
+  - **Sinon** (ex. menus adultes seuls ou à la carte) → la commande s'ouvre normalement en **IHM standard** sans activer le Mode Famille.
+- **Code isolé** : tout le module téléphone est séparé dans `src/telephone/` et `telephone.html`, sans modifier `src/famille/`.
 
-## Lancement
+---
+
+## Comment tester en local
 
 ```bash
 npm install
 npm run dev
 ```
 
-Ouvrir ensuite `http://localhost:5173`.
+### 1. Sur deux appareils (PC + vrai téléphone sur le même Wi-Fi)
 
-## Développement
+1. Connecte le PC et le téléphone sur le **même réseau Wi-Fi**.
+2. Sur le **PC (la borne)**, ouvre `http://localhost:5173/` (il faut rester sur `localhost` pour que le navigateur autorise la webcam) puis clique sur **« ⭐ Scanner ma carte fidélité »**.
+3. Dans le terminal où tourne `npm run dev`, repère la ligne **`Network: http://192.168.x.x:5173/`**.
+4. Sur ton **téléphone**, ouvre `http://192.168.x.x:5173/telephone.html` (en remplaçant `192.168.x.x` par l'IP affichée dans ton terminal).
+5. Compose ta commande sur le téléphone (ex. 1 menu adulte + 1 menu enfant pour tester le Mode Famille, ou 1 menu adulte seul pour rester en standard), clique sur **« Préparer mon QR code → »**, puis présente l'écran devant la webcam du PC : toute la commande bascule instantanément sur la borne.
+
+### 2. Sur un seul PC (sans caméra)
+
+1. Ouvre `http://localhost:5173/` → clique sur **« ⭐ Scanner ma carte fidélité »** → clique sur **« 📱 Ouvrir l'appli téléphone »** (ouvre `/telephone.html` dans un autre onglet).
+2. Choisis un compte (`Camille` ou `Mathis`), prépare la commande puis clique sur **« Préparer mon QR code → »**.
+3. Reviens sur l'onglet de la borne et clique sur **« Simuler le scan (Camille) »** (ou Mathis selon le compte choisi) : la commande est importée directement.
+
+---
+
+## Tests et build
 
 ```bash
-npm run test
+npm test
 npm run build
 ```
-
-Les menus, prix et paiements sont simulés : aucun achat réel. Interface responsive pour borne tactile et smartphone.
-
-
-## Intégration de l'IHM standard et du Mode Famille
-
-La branche `integration-ihm-famille` part de l'interface `ihm-standard` et y ajoute les fonctionnalités de `mode-famille` **sans modifier les deux branches d'origine ni `main`**.
-
-### Parcours
-1. À l'accueil, le client peut **scanner une carte fidélité** ou **commander sans carte**.
-2. Le scan sert seulement à reconnaître le compte ; **le Mode Famille n'est jamais activé par la carte**.
-3. On conserve les menus bœuf, poulet, veggie, enfants, les produits à la carte, le choix sur place/à emporter et les langues FR/EN/ES de l'IHM standard.
-4. Si le panier contient **un menu adulte et un menu enfant**, la borne propose une seule fois le Mode Famille facultatif.
-5. Le client qui l'accepte bénéficie de **−15 % sur les menus** (les produits à la carte ne sont pas remisés). La remise s'adapte lorsque les quantités changent.
-6. **Tous les champs obligatoires sont vérifiés dès la personnalisation.** Après l'activation du Mode Famille, **« Rien oublier ! »** reste très simple : serviettes et pailles à cocher, et **sauce supplémentaire à choisir** (Ketchup, Mayonnaise ou Barbecue). Le choix de sauce est repris sur le récapitulatif et le ticket fictif. Cette option ne modifie pas le prix.
-7. Le **Mode Famille** présente un **bandeau mauve et vert** qui affiche le nombre de menus adultes/enfants et la réduction. Le panier sépare clairement les **menus adultes** des **menus enfants**. Des recommandations adaptées sont proposées à partir des produits réels du catalogue : **potatoes à partager (3,50 €)**, **glace vanille (2,90 €)** et **alternative moins chère** lorsqu'un remplacement existe. On peut comparer les deux commandes, ajuster les quantités et choisir la nouvelle commande. Après le remplacement, les nouveaux menus doivent être personnalisés avant paiement.
-8. Le paiement est une simulation. L'interface reste compacte, au format d'une borne verticale.
-
-### Fonctions fidélité : avec carte / sans carte
-
-| Fonctionnalité | Sans carte | Avec carte |
-| --- | :---: | :---: |
-| Mode Famille détecté selon les menus | ✅ | ✅ |
-| Réduction de 15 % sur les menus si l'offre est acceptée | ✅ | ✅ |
-| « Rien oublier ! » (pense-bête facultatif) après activation du Mode Famille | ✅ | ✅ |
-| Reconnaissance du client | ❌ | ✅ |
-| Préférences mémorisées et choix préremplis | ❌ | ✅ |
-| « Comme la dernière fois » | ❌ | ✅ |
-| Top 3 des menus commandés sur les 10 derniers achats | ❌ | ✅ |
-| Suggestions personnalisées cliquables | ❌ | ✅ |
-| Affichage des points de fidélité | ❌ | ✅ |
-| Paiement total ou partiel avec des points | ❌ | ✅ |
-| Gain de 10 points par euro payé | ❌ | ✅ |
-
-### Programme fidélité d'Amir intégré à notre IHM
-
-Le module `src/famille/suggestionsAmir.js` est repris de `src/presse/suggestions.js` sur `main` ; `src/famille/comptesAmir.js` conserve les **10 commandes fictives de Mathis** fournies dans `src/data/comptes.js`. Le pont `src/famille/amirBridge.js` convertit les anciens menus `burger`, `salade`, `enfant` en identifiants compatibles avec le catalogue élargi (`classic-beef`, `chicken-classic`, `enfant-nuggets`, etc.). Aucun fichier de `main` n'est modifié.
-
-Après un scan : le catalogue affiche **« Comme la dernière fois »**, le **Top 3 de ses compositions préférées** comptées sur les **10 dernières commandes**, les suggestions cliquables avec leur fréquence (« 6 fois sur 10 commandes »), et les préférences enregistrées. Les menus connus sont préremplis, mais l'obligation de compléter les choix manquants reste active. Les favoris sont remontés dans les rayons sans supprimer les menus standard.
-
-Pour Mathis (`SNK-0042`), le Top 3 de départ est : **Classic Beef (6/10)**, **Chicken Classic (4/10)** et **Salade (1/10)**, d'après les 10 commandes fictives du `main`. Pour Camille (`FAM-0001`), la carte et la commande de démonstration restent disponibles. Les commandes faites ensuite dans cette branche sont mémorisées dans le navigateur, séparément par compte, sans effacer les anciens historiques de Mode Famille ni ceux d'Amir.
-
-Les points suivent désormais **les mêmes règles qu'Amir** : **100 points = 1 €** de remise et **10 points gagnés par euro réellement payé** (après remise Famille, puis déduction des points utilisés). On peut régler tout ou partie de la commande avec ses points. Le débit et le gain n'ont lieu **qu'à la confirmation**. Le nouveau solde est conservé dans le navigateur. Les soldes déjà enregistrés dans le navigateur de `main` peuvent être relus au premier scan, puis cette branche utilise son stockage propre pour éviter de perturber le parcours d'Amir. Sans compte reconnu, aucun point n'est proposé.
-
-Le Mode Famille demeure indépendant du compte : il est proposé **uniquement** après un menu adulte et un menu enfant, les −15 % sont facultatifs, et toutes les autres fonctionnalités (panier adultes/enfants, suggestions à partager, « Rien oublier ! », sauces, personnalisation obligatoire, alternatives économiques, trois langues et paiement simulé) sont conservées.
-
-Pour la démonstration, les comptes et les points sont **fictifs**, enregistrés localement, sans synchronisation entre plusieurs navigateurs ou appareils. Le QR de démonstration affiché sur téléphone montre son solde de départ et ne se synchronise pas automatiquement avec la borne.
-
-### Démonstration du vrai scan sur deux appareils
-
-Dans VS Code :
-
-```bash
-git switch integration-ihm-famille
-git pull origin integration-ihm-famille
-npm install
-npm run dev
-```
-
-- **Sur l'ordinateur (borne) :** `http://localhost:5173/`. Cliquer sur « Scanner ma carte fidélité » et autoriser la webcam.
-- **Sur le téléphone (carte de Camille) :** ouvrir `http://IP-DU-PC:5173/carte-famille.html`, sur le même Wi-Fi. Présenter le QR à la webcam de l'ordinateur.
-- La borne reconnaît alors **Camille (FAM-0001)**, mais **ne déclenche pas encore le Mode Famille**.
-- Choisir par exemple un Menu Double Cheese (adulte) et un Menu Enfant Nuggets pour voir apparaître l'offre de −15 % après la sélection des menus.
-- Sans webcam, utiliser « Simuler le scan (démo) ».
-- Le lecteur peut aussi reconnaître le QR fidélité du compte `SNK-0042` de la branche `main`, mais il ne récupère pas les commandes anticipées : seul le compte est utilisé.
-- La webcam nécessite généralement `localhost` ou HTTPS ; ne pas ouvrir la borne avec une adresse HTTP du réseau local sur un appareil qui doit accéder à sa caméra.
-
-Pour la démo, les comptes et les tarifs sont fictifs. L'identification n'est pas une authentification réelle.
-
-```bash
-npm run build
-```
-
-### Écran de paiement simplifié
-
-La borne propose **l'utilisation facultative des points fidélité** pour les clients ayant scanné une carte, puis **carte sans contact** ou **espèces au comptoir** pour régler le reste. Après confirmation, un récapitulatif indique les points gagnés et le nouveau solde. La comparaison de commandes moins chères se fait dans le panier, jamais sur l'écran de paiement. La longue mention « prototype étudiant » n'est plus affichée sur l'écran, mais les paiements restent simulés.

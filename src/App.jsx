@@ -4,11 +4,15 @@ import ScannerQr from './famille/ScannerQr.jsx';
 import { cleanOrder, favoriteOptions, habitualOrder, readLoyaltyHistory, rememberLoyaltyOrder } from './famille/fideliteHistorique.js';
 import { calculatePointsPayment, eligiblePoints, loadPoints, savePoints, nouveauSoldePoints, pointsGagnes } from './famille/fidelitePoints.js';
 import { recommandationsAmir, preferencesAmir } from './famille/amirBridge.js';
+import { calculerAdaptationScan } from './telephone/adaptationScan.js';
+import { lireCommandeTelephone, effacerCommandeTelephone } from './telephone/stockageTelephone.js';
+import { TEXTES_TELEPHONE } from './telephone/textesTelephone.js';
 import './styles.css';
+import './telephone/telephone.css';
 
 // Menus triés par rayons comme dans un vrai fastfood :
 // 1. Menus Bœuf -> 2. Menus Poulet -> 3. Salades & Veggie -> 4. Menus Enfants -> 5. À la carte
-const MENUS = [
+export const MENUS = [
   // --- 1. MENUS BŒUF ---
   {
     id: 'classic-beef',
@@ -152,7 +156,7 @@ const MENUS = [
 ];
 
 // --- 5. À LA CARTE (ordre du plateau : Burgers -> Accompagnements -> Boissons -> Desserts) ---
-const ALACARTE = [
+export const ALACARTE = [
   {
     id: 'solo-burger',
     category: 'alacarte',
@@ -348,7 +352,7 @@ const BITS = {
   'Vinaigrette': { sauce: '#987233' }, 'César': { sauce: '#e5d7a8' },
 };
 
-const OPT_LABEL = {
+export const OPT_LABEL = {
   'Bœuf': { fr: 'Bœuf', en: 'Beef', es: 'Carne' },
   'Poulet': { fr: 'Poulet', en: 'Chicken', es: 'Pollo' },
   'Sans viande': { fr: 'Sans viande', en: 'No meat', es: 'Sin carne' },
@@ -381,7 +385,14 @@ const OPT_LABEL = {
   'César': { fr: 'César', en: 'Caesar sauce', es: 'Salsa César' },
 };
 
-const COPY = {
+// Dictionnaire partagé entre l'appli téléphone et la borne pour le QR compact.
+export const QR_IDS = {
+  menus: MENUS.map(menu => menu.id),
+  extras: ALACARTE.map(ex => ex.id),
+  options: Object.keys(OPT_LABEL),
+};
+
+export const COPY = {
   fr: {
     cartAria: 'Voir mon panier',
     cancelOrder: 'Annuler',
@@ -759,7 +770,7 @@ const COPY = {
   },
 };
 
-const MENU_DEFAULTS = {
+export const MENU_DEFAULTS = {
   'classic-beef': ['Salade', 'Cornichons', 'Fromage'],
   'double-cheese': ['Salade', 'Cornichons', 'Fromage'],
   'bacon-beef': ['Salade', 'Cornichons', 'Fromage'],
@@ -770,16 +781,16 @@ const MENU_DEFAULTS = {
   'enfant-burger': ['Salade', 'Cornichons', 'Fromage'],
 };
 
-const MONEY = (n, lang = 'fr') =>
+export const MONEY = (n, lang = 'fr') =>
   n.toLocaleString(lang === 'fr' ? 'fr-FR' : lang === 'es' ? 'es-ES' : 'en-IE', {
     style: 'currency',
     currency: 'EUR',
   });
 
-const menuOf = id => MENUS.find(menu => menu.id === id);
-const optText = (value, lang) => OPT_LABEL[value]?.[lang] || value;
+export const menuOf = id => MENUS.find(menu => menu.id === id);
+export const optText = (value, lang) => OPT_LABEL[value]?.[lang] || value;
 
-const choices = (item, field) => {
+export const choices = (item, field) => {
   if (field === 'protein') return ['Poulet', 'Bœuf', 'Sans viande'];
   if (field === 'side') {
     return item.menuId.startsWith('enfant-')
@@ -796,16 +807,16 @@ const choices = (item, field) => {
   return [];
 };
 
-const drinkChoices = item =>
+export const drinkChoices = item =>
   item.menuId.startsWith('enfant-') ? ['Eau', 'Jus de pomme', "Jus d'orange"] : ['Eau', 'Coca-Cola', 'Ice Tea'];
 
-const dessertChoices = item =>
+export const dessertChoices = item =>
   item.menuId.startsWith('enfant-') ? ['Mini glace', 'Compote', 'Yaourt'] : ['Cookie', 'Glace vanille', 'Fruit'];
 
 const fieldSet = requiredMenuFields;
 const missingFields = missingMenuFields;
 
-function FoodPicture({ value, className = '' }) {
+export function FoodPicture({ value, className = '' }) {
   const visual = BITS[value] || { image: value };
   if (visual.sauce) {
     return (
@@ -870,7 +881,7 @@ function FoodPicture({ value, className = '' }) {
   );
 }
 
-function PhotoChoice({ options, selected, onSelect, compact = false, lang = 'fr' }) {
+export function PhotoChoice({ options, selected, onSelect, compact = false, lang = 'fr' }) {
   return (
     <div className={'photo-choice-grid' + (compact ? ' compact-choices' : '')}>
       {options.map(value => (
@@ -954,9 +965,11 @@ export default function App() {
   const [offerOpen, setOfferOpen] = useState(false);
   const [proposalQty, setProposalQty] = useState(null);
   const [showCheaper, setShowCheaper] = useState(false);
+  const [mobileOrderCode, setMobileOrderCode] = useState('');
 
   const t = COPY[lang];
   const ft = FAMILLE[lang];
+  const tt = TEXTES_TELEPHONE[lang];
   const habitual = account ? habitualOrder(accountHistory) : [];
   const favoritePreferences = account ? favoriteOptions(accountHistory) : [];
   const recosFidelite = account ? recommandationsAmir(accountHistory) : null;
@@ -1017,27 +1030,45 @@ export default function App() {
     }
   }, [eligible, family, offerSeen, page]);
 
-  function loginWithAccount(found) {
+  function loginWithAccount(found, qrTexte = '') {
     // Même borne / même navigateur : commandes mémorisées localement pour la démo.
     let storage = null;
     try { storage = window.localStorage; } catch { /* Navigation privée ou stockage bloqué. */ }
-    setAccountHistory(readLoyaltyHistory(found.id, MENUS.map(menu => menu.id), storage));
-    setAccount({ ...found, points: loadPoints(found, storage) });
-    setPayWithPoints(false);
-    setLastPointsPayment(null);
-    setScanError('');
-    setPage('dining');
-  }
-
-  const onScan = useCallback(value => {
-    const found = accountFromQR(value);
-    if (!found) {
+    const res = calculerAdaptationScan({
+      qrTexte,
+      compteForce: found,
+      storage,
+      qrIds: QR_IDS,
+      menus: MENUS,
+      cleanItem: cleanPreferredItem,
+      startId: 1,
+    });
+    if (!res.ok) {
       setScanError(FAMILLE[lang].scanError);
       return false;
     }
-    loginWithAccount(found);
+    setAccountHistory(readLoyaltyHistory(res.compte.id, MENUS.map(menu => menu.id), storage));
+    setAccount({ ...res.compte, points: loadPoints(res.compte, storage) });
+    setPayWithPoints(false);
+    setLastPointsPayment(null);
+    setScanError('');
+    if (res.aUneCommande) {
+      setItems(res.items);
+      setExtras(res.extras);
+      setNextId(1 + res.items.length);
+      setOrderType(res.orderType);
+      setFamily(false);
+      setOfferSeen(false);
+      setOfferOpen(false);
+      setMobileOrderCode(res.code);
+    } else {
+      setMobileOrderCode('');
+    }
+    setPage(res.ciblePage);
     return true;
-  }, [lang]);
+  }
+
+  const onScan = useCallback(value => loginWithAccount(null, value), [lang]);
 
   function cleanPreferredItem(item) {
     if (!item || !menuOf(item.menuId)) return null;
@@ -1093,6 +1124,7 @@ export default function App() {
       setAccount(previous => previous ? { ...previous, points: bilan.solde } : null);
       setLastPointsPayment({ ...pointsPayment, remainingPoints: bilan.solde, earnedPoints: bilan.gagnes });
       if (items.length) setAccountHistory(rememberLoyaltyOrder(account.id, items, menuIds, storage));
+      if (mobileOrderCode) effacerCommandeTelephone(account.id, storage);
     } else {
       setLastPointsPayment(null);
     }
@@ -1254,6 +1286,7 @@ export default function App() {
     setOfferOpen(false);
     setProposalQty(null);
     setShowCheaper(false);
+    setMobileOrderCode('');
   }
 
   function handleBrandClick() {
@@ -1561,8 +1594,21 @@ export default function App() {
             <p>{ft.scanSub}</p>
             <ScannerQr onLecture={onScan} />
             {scanError && <p className="family-scan-error" role="alert">{scanError}</p>}
+            {(() => {
+              let storage = null;
+              try { storage = window.localStorage; } catch { /* stockage bloqué */ }
+              return [DEMO_ACCOUNT, DEMO_ACCOUNT_AMIR].map(acc => {
+                const pending = lireCommandeTelephone(acc.id, storage);
+                return pending ? (
+                  <p key={acc.id} className="tel-kiosk-pending" role="status">
+                    📲 {tt.kioskPendingHint(acc.prenom, pending.code)}
+                  </p>
+                ) : null;
+              });
+            })()}
             <button className="secondary" onClick={() => loginWithAccount(DEMO_ACCOUNT)}>{ft.scanDemo}</button>
             <button className="secondary" onClick={() => loginWithAccount(DEMO_ACCOUNT_AMIR)}>{ft.scanAmirDemo}</button>
+            <a className="tel-kiosk-link" href="telephone.html" target="_blank" rel="noreferrer">{tt.kioskOpenApp}</a>
             <button className="back-link" onClick={() => {setAccount(null);setAccountHistory([]);setPage('dining');}}>{ft.scanBack}</button>
           </main>
         )}
@@ -1744,6 +1790,9 @@ export default function App() {
               <h1>{t.cartTitle}</h1>
               <p>{t.cartSub}</p>
             </div>
+            {mobileOrderCode && (
+              <div className="tel-kiosk-banner" role="status">📲 {tt.kioskImportedBanner(mobileOrderCode)}</div>
+            )}
             {cartCount === 0 && (
               <div className="empty">
                 <span>🛒</span>
