@@ -64,3 +64,12 @@
   .tile-name{font-size:14px}
 }
 @media(prefers-reduced-motion:no-preference){.carte-rail button,.tile{transition:background .15s,border-color .15s,box-shadow .15s}}
+
+/* Fenêtres de la borne (Mode Famille, commande moins chère, annulation) : elles restent dans le cadre de la borne. */
+@media(min-width:561px){
+  .kiosk .modal-backdrop{left:50%;right:auto;width:min(100vw,546px);transform:translateX(-50%);padding:14px}
+  .kiosk .modal{max-width:100%}
+  .kiosk .family-savings-modal{padding:18px;max-height:calc(100dvh - 28px)}
+  .kiosk .family-savings-modal h2{font-size:21px}
+  .kiosk .family-compare-grid{grid-template-columns:1fr;gap:10px;margin:12px 0}
+}
