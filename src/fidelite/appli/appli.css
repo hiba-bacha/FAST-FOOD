@@ -182,3 +182,22 @@ body{background:#f3eeee}
 .ap-input{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}
 .ap-input input{font:inherit;font-size:18px;padding:14px;border-radius:14px;border:2px solid #e3d6d2;background:#fff}
 .ap-input input:focus{outline:none;border-color:#bc1424}
+
+/* Mode Famille (mêmes règles que la borne) */
+.ap-family-offer{align-items:center;text-align:center;padding-bottom:20px}
+.ap-family-offer h2{font-size:23px}
+.ap-family-offer p{font-size:14px;color:#5f5559;line-height:1.4}
+.ap-family-icon{font-size:46px}
+.ap-family-badge{font-size:12px!important;font-weight:800;letter-spacing:.5px;color:#25723d!important}
+.ap-family-big{font-family:Outfit,sans-serif;font-size:38px;font-weight:800;color:#25723d}
+.ap-family-offer .ap-primary,.ap-family-offer .ap-secondary{width:100%}
+.ap-family{background:#eef7ef;border:1px solid #b6dfbc;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.ap-family>strong{color:#25723d}
+.ap-family>p{font-size:13px;color:#3f6b4a;margin:0}
+.ap-family-row{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:7px}
+.ap-family-row .ap-family-photo{width:46px;height:46px;border-radius:10px}
+.ap-family-row>span{flex:1;display:flex;flex-direction:column;min-width:0}
+.ap-family-row small{font-size:11px;color:#6f666a}
+.ap-family-row button{border:0;border-radius:10px;background:#2f7d43;color:#fff;font-weight:800;padding:9px 11px;font-size:12px}
+.ap-family-row button:disabled{background:#d8eadb;color:#25723d}
+.ap-family-discount{display:flex;justify-content:space-between;color:#25723d;font-weight:800;font-size:14px;background:#eef7ef;border-radius:10px;padding:9px 11px}

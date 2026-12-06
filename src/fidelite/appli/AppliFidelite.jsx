@@ -7,7 +7,7 @@ import {
   MENUS, ALACARTE, MENU_DEFAULTS, COPY, MONEY, menuOf, optText,
   choices, drinkChoices, dessertChoices, FoodPicture, PhotoChoice, QR_IDS,
 } from '../../App.jsx';
-import { DEMO_ACCOUNT, DEMO_ACCOUNT_AMIR, requiredMenuFields, missingMenuFields, rounded } from '../../famille/famille.js';
+import { DEMO_ACCOUNT, DEMO_ACCOUNT_AMIR, FAMILLE, eligibleFamily, requiredMenuFields, missingMenuFields, rounded } from '../../famille/famille.js';
 import { readLoyaltyHistory } from '../../famille/fideliteHistorique.js';
 import { loadPoints, pointsGagnes } from '../../famille/fidelitePoints.js';
 import { recommandationsAmir, preferencesAmir } from '../../famille/amirBridge.js';
@@ -66,11 +66,15 @@ export default function AppliFidelite() {
   const [invites, setInvites] = useState(() => lireComptesInvites(stockage()));
   const [prefs, setPrefs] = useState(lirePreferences('', null));
   const [recompensesPanier, setRecompensesPanier] = useState([]);
+  // Mode Famille : mêmes règles que la borne (un menu adulte + un menu enfant), proposé une fois, jamais imposé.
+  const [famille, setFamille] = useState(false);
+  const [offreFamilleVue, setOffreFamilleVue] = useState(false);
   // Inscription depuis le QR du ticket de la borne : app.html?inscription=<points>-<ticket>
   const [inscription, setInscription] = useState(() => lireInscription(new URLSearchParams(window.location.search).get('inscription')));
   const [prenomInscription, setPrenomInscription] = useState('');
 
   const t = TEXTES[lang];
+  const ft = FAMILLE[lang];
   const c = COPY[lang];
   const comptes = [...COMPTES_DEMO, ...invites];
   const compte = comptes.find(a => a.id === compteId) || null;
@@ -102,8 +106,12 @@ export default function AppliFidelite() {
   }, [ajoute]);
 
   const nbArticles = items.reduce((s, i) => s + i.qty, 0) + Object.values(extras).reduce((s, q) => s + q, 0);
-  const total = rounded(items.reduce((s, i) => s + menuOf(i.menuId).price * i.qty, 0)
-    + ALACARTE.reduce((s, e) => s + e.price * (extras[e.id] || 0), 0));
+  const totalMenus = rounded(items.reduce((s, i) => s + menuOf(i.menuId).price * i.qty, 0));
+  const familleEligible = eligibleFamily(items, MENUS);
+  const familleActive = famille && familleEligible;
+  const remiseFamille = familleActive ? rounded(totalMenus * 0.15) : 0;
+  const total = rounded(totalMenus + ALACARTE.reduce((s, e) => s + e.price * (extras[e.id] || 0), 0) - remiseFamille);
+  const offreFamilleOuverte = familleEligible && !famille && !offreFamilleVue && !edition;
   const nom = id => menuOf(id).names[lang];
   const prixLot = menus => menus.reduce((s, m) => s + menuOf(m.menuId).price * (m.qty || 1), 0);
 
@@ -137,7 +145,7 @@ export default function AppliFidelite() {
   function deconnecter() {
     try { stockage()?.removeItem(CLE_COMPTE); } catch { /* stockage bloqué */ }
     setCompteId('');
-    setItems([]); setExtras({}); setEdition(null);
+    setItems([]); setExtras({}); setEdition(null); setFamille(false); setOffreFamilleVue(false);
   }
 
   function ajouterMenus(menus) {
@@ -182,10 +190,11 @@ export default function AppliFidelite() {
 
   function envoyer() {
     const commande = enregistrerCommandeAppli(compte.id, {
-      menus: items.map(({ id, ...reste }) => reste), extras, service, recompenses: recompensesPanier,
+      menus: items.map(({ id, ...reste }) => reste), extras, service, recompenses: recompensesPanier, famille: familleActive,
     }, stockage());
     setEnAttente(commande);
     setItems([]); setExtras({}); setRecompensesPanier([]);
+    setFamille(false); setOffreFamilleVue(false);
     setOnglet('card');
   }
 
@@ -408,11 +417,26 @@ export default function AppliFidelite() {
           <button type="button" onClick={() => setRecompensesPanier(old => [...old, rw.id])}>{t.rewardUse}</button>
         </div>)}
       </details>}
+      {familleActive && <section className="ap-family">
+        <strong>{ft.badge}</strong>
+        <p>{ft.familySuggestions}</p>
+        {[['solo-potatoes', ft.suggestionShare], ['solo-icecream', ft.suggestionKids]].map(([id, but]) => {
+          const e = ALACARTE.find(x => x.id === id);
+          if (!e) return null;
+          const deja = (extras[id] || 0) > 0;
+          return <div key={id} className="ap-family-row">
+            <FoodPicture value={e.image} className="ap-family-photo" />
+            <span><b>{e.names[lang]}</b><small>{but} · {MONEY(e.price, lang)}</small></span>
+            <button type="button" disabled={deja} onClick={() => changerExtra(id, 1)}>{deja ? '✓' : '+ ' + ft.suggestionAdd}</button>
+          </div>;
+        })}
+      </section>}
       <h2 className="ap-h2">{t.service}</h2>
       <div className="ap-service">
         <button type="button" className={service === 'dine-in' ? 'active' : ''} onClick={() => setService('dine-in')}>🍽️ {t.dineIn}</button>
         <button type="button" className={service === 'take-away' ? 'active' : ''} onClick={() => setService('take-away')}>🛍️ {t.takeAway}</button>
       </div>
+      {familleActive && <div className="ap-family-discount"><span>👨‍👩‍👧 {ft.familyDiscount}</span><strong>−{MONEY(remiseFamille, lang)}</strong></div>}
       <div className="ap-total"><span>{t.total}</span><strong>{MONEY(total, lang)}</strong></div>
       <p className="ap-points">⭐ {t.estimatedPoints(pointsGagnes(total))}{recompensesPanier.length > 0 ? ' · 🎁 ' + t.rewardsReserved(pointsReserves(recompensesPanier)) : ''}</p>
       <p className="ap-note">{t.payAtKiosk}</p>
@@ -427,6 +451,7 @@ export default function AppliFidelite() {
     {enAttente && <div className="ap-card-order">
       {enAttente.menus.map((m, i) => <div key={i}><span>{(m.qty || 1) > 1 ? m.qty + ' × ' : ''}{nom(m.menuId)}</span><small>{decrireMenu(m, lang, optText)}</small></div>)}
       {Object.entries(enAttente.extras || {}).map(([id, q]) => <div key={id}><span>{q > 1 ? q + ' × ' : ''}{ALACARTE.find(e => e.id === id)?.names[lang]}</span></div>)}
+      {enAttente.famille && <div><span>{ft.badge}</span><small>{ft.familyDiscount}</small></div>}
       {(enAttente.recompenses || []).map(id => <div key={id}><span>🎁 {nomExtra(recompense(id)?.extraId)}</span><small>{t.rewardFree}</small></div>)}
       <p>{enAttente.service === 'take-away' ? '🛍️ ' + t.takeAway : '🍽️ ' + t.dineIn}</p>
       <button type="button" className="ap-link danger" onClick={annulerCommande}>{t.cancelOrder}</button>
@@ -514,5 +539,16 @@ export default function AppliFidelite() {
       </button>)}
     </nav>
     {fiche}
+    {offreFamilleOuverte && <div className="ap-sheet-back" role="presentation">
+      <div className="ap-sheet ap-family-offer" role="dialog" aria-modal="true" aria-labelledby="ap-family-title">
+        <div className="ap-family-icon" aria-hidden="true">👨‍👩‍👧</div>
+        <p className="ap-family-badge">{ft.badge}</p>
+        <h2 id="ap-family-title">{ft.familyTitle}</h2>
+        <p>{ft.familyOffer}</p>
+        <div className="ap-family-big">−15 %</div>
+        <button type="button" className="ap-primary" onClick={() => { setFamille(true); setOffreFamilleVue(true); setOnglet('cart'); }}>{ft.accept}</button>
+        <button type="button" className="ap-secondary" onClick={() => setOffreFamilleVue(true)}>{ft.decline}</button>
+      </div>
+    </div>}
   </div>;
 }

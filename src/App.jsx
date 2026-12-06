@@ -1090,6 +1090,8 @@ export default function App() {
         if (etatRecompenses(niv, solde, gardees).find(rec => rec.id === id)?.etat === 'ok') gardees.push(id);
       }
       setRecompensesPrises(gardees);
+      // Mode Famille accepté dans l'appli : la remise s'applique si le panier a toujours un menu adulte et un menu enfant.
+      if (commande.famille) { setFamily(true); setOfferSeen(true); }
     }
     setPage(regles.premierEcran);
   }
@@ -1113,7 +1115,7 @@ export default function App() {
     const enAttente = lireCommandeAppli(DEMO_ACCOUNT_AMIR.id, storage);
     loginWithAccount(DEMO_ACCOUNT_AMIR, enAttente ? {
       code: enAttente.code, service: enAttente.service, menus: enAttente.menus, extras: enAttente.extras || {},
-      recompenses: enAttente.recompenses || [],
+      recompenses: enAttente.recompenses || [], famille: enAttente.famille === true,
     } : null);
   }
 
@@ -1681,6 +1683,7 @@ export default function App() {
 
         {page === 'ready' && (
           <CommandePrete lang={lang} t={fx} ui={fidUi} code={codeAnticipee} items={items} extras={extras} recompenses={recompensesPrises}
+            famille={familyModeActive ? { label: ft.familyDiscount, montant: discount } : null}
             service={orderType} total={total} onPay={() => allerPaiement('ready')} onEdit={() => setPage('catalogue')} />
         )}
 

@@ -141,3 +141,6 @@ details.fid-reward,.fid-rewards .fid-reward+.fid-reward{margin-top:0}
 @keyframes fid-pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.fid-levelup{animation:none}}
 @media(max-width:560px){.fid-signup{flex-direction:column;text-align:center}}
+.fid-line-family{background:#eef7ef;border-color:#b6dfbc}
+.fid-family-icon{display:grid;place-items:center;font-size:34px;background:#fff}
+.fid-line-family b{color:#25723d}

@@ -161,3 +161,12 @@ test('création de compte : les points d\'un ticket ne sont crédités qu\'une f
   assert.equal(lireComptesInvites(s).length, 2);
   assert.equal(creerCompte('  ', null, s).erreur, 'prenom');
 });
+
+test('le Mode Famille accepté dans l appli voyage dans le QR et dans la commande enregistrée', () => {
+  const commande = { code: 'A100', service: 'dine-in', menus: [BURGER], extras: {}, famille: true };
+  assert.equal(lireCarte(encoderCarte('FAM-0001', commande, IDS), IDS).commande.famille, true);
+  assert.equal(lireCarte(encoderCarte('FAM-0001', { ...commande, famille: false }, IDS), IDS).commande.famille, false);
+  const s = storage();
+  assert.equal(enregistrerCommandeAppli('FAM-0001', { menus: [BURGER], famille: true }, s).famille, true);
+  assert.equal(enregistrerCommandeAppli('FAM-0001', { menus: [BURGER], famille: 'oui' }, s).famille, false);
+});

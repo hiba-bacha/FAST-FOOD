@@ -3,7 +3,7 @@
 import { decrireMenu } from '../decrire.js';
 import { recompense } from '../recompenses.js';
 
-export default function CommandePrete({ lang, t, ui, code, items, extras, recompenses = [], service, total, onPay, onEdit }) {
+export default function CommandePrete({ lang, t, ui, code, items, extras, recompenses = [], famille = null, service, total, onPay, onEdit }) {
   const { FoodPicture, MONEY, menuOf, extraOf, optText, serviceLabel } = ui;
   return <main className="content fid-ready">
     <p className="eyebrow">⭐ {t.readyEyebrow}{code ? ' · ' + code : ''}</p>
@@ -38,6 +38,11 @@ export default function CommandePrete({ lang, t, ui, code, items, extras, recomp
           <b>{MONEY(0, lang)}</b>
         </article>;
       })}
+      {famille && <article className="fid-line fid-line-family">
+        <span className="fid-line-photo fid-family-icon" aria-hidden="true">👨‍👩‍👧</span>
+        <div className="fid-line-text"><strong>{famille.label}</strong></div>
+        <b>−{MONEY(famille.montant, lang)}</b>
+      </article>}
     </div>
     <div className="fid-ready-foot">
       <span>{serviceLabel(service)}</span>

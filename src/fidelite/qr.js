@@ -74,6 +74,7 @@ export function encoderCarte(compteId, commande = null, ids = { menus: [], extra
       donnees.o = { n: commande.code, s: SERVICES.includes(commande.service) ? commande.service : 'dine-in', m: menus };
       if (Object.keys(extras).length) donnees.o.x = extras;
       if (recompenses.length) donnees.o.r = recompenses;
+      if (commande.famille) donnees.o.f = 1;
     }
   }
   return PREFIXE + JSON.stringify(donnees);
@@ -114,6 +115,7 @@ export function lireCarte(texte, ids = { menus: [], extras: [] }) {
       menus,
       extras,
       recompenses: nettoyerRecompenses(o.r),
+      famille: o.f === 1,
     },
   };
 }
