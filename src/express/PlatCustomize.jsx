@@ -13,7 +13,7 @@ export default function PlatCustomize({item,express,choose,remove,extra,done,qui
     const optional=['side','drink','dessert'].includes(f);
     const values=f==='drink'?drinkChoices(item):f==='dessert'?dessertChoices(item):choices(item,f);
     return <fieldset key={f}><legend>{titles[f]}</legend>
-      {f==='removedIngredients'?<><p>Les ingrédients cochés seront retirés.</p>{checks(ingredientsFor(item),item.removedIngredients||[],remove)}</>:f==='extras'?<><p>Suppléments gratuits dans cette démo.</p>{checks(extrasFor(item),item.extras||[],extra)}</>:<div className="express-options">{(optional?['Aucun',...values]:values).map(v=><button type="button" key={v} className={'express-option'+((item[f]|| (optional?'Aucun':''))===v?' selected':'')} aria-pressed={(item[f]||(optional?'Aucun':''))===v} onClick={()=>choose(item,f,v)}>{v}{optional&&v!=='Aucun'?' · +'+MONEY(TARIFS[f]):f==='size'&&sizeExtra(v)?' · +'+MONEY(sizeExtra(v)):''}</button>)}</div>}
+      {f==='removedIngredients'?<><p>Les ingrédients cochés seront retirés.</p>{checks(ingredientsFor(item),item.removedIngredients||[],remove)}</>:f==='extras'?<><p>Suppléments gratuits dans cette démo.</p>{checks(extrasFor(item),item.extras||[],extra)}</>:<div className="express-options">{(optional?['Aucun',...values]:values).map(v=><button type="button" key={v} className={'express-option'+((item[f]|| (optional?'Aucun':''))===v?' selected':'')} aria-pressed={(item[f]||(optional?'Aucun':''))===v} onClick={()=>choose(item,f,v)}>{v}{f==='size'&&v==='XS'?' · Enfant':''}{optional&&v!=='Aucun'?' · +'+MONEY(TARIFS[f]):f==='size'&&sizeExtra(v)?' · '+(sizeExtra(v)>0?'+':'')+MONEY(sizeExtra(v)):''}</button>)}</div>}
     </fieldset>;
   };
   const complete=required.every(f=>item[f]);

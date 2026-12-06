@@ -113,6 +113,7 @@ export default function BornePresse({ onQuitter, onVoirCarte, onIdentifie }) {
       {erreurScan && <p className="presse-erreur">{erreurScan}</p>}
       <button className="secondary" onClick={simuler}>Je n'arrive pas à scanner</button>
       <button className="secondary" onClick={()=>ouvrir("SNK-0043",lireCommandeAnticipee("SNK-0043"))}>Démo : client habituellement pressé</button>
+      <button className="secondary" onClick={()=>ouvrir("FAM-0001",lireCommandeAnticipee("FAM-0001"))}>Démo : Camille, commandes familiales et individuelles</button>
       <button className="back-link" onClick={onQuitter}>← Commander sans carte</button>
     </main>}
 

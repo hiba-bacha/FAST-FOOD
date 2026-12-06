@@ -1,0 +1,7 @@
+.composition-family {display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;margin:12px 20px;background:#e8f4e9;color:#235d32;border:1px solid #a9d2ad;border-radius:14px;}
+.composition-family small {display:block;margin-top:5px;color:#245a31;}
+.composition-kids {margin:20px 0;display:grid;gap:12px;}
+.composition-kids.priority,.composition-cart-group {padding:16px;border:1px solid #c7d9c8;border-radius:14px;background:#f4faf4;margin:16px 0;}
+.composition-cart-group h2,.composition-kids h2 {margin:0 0 10px;font-size:1.2rem;}
+.composition-check {display:flex;align-items:center;gap:12px;padding:12px;background:white;border-radius:8px;}
+.composition-check input {width:22px;height:22px;accent-color:#28733b;}

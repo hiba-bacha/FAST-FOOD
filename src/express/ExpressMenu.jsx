@@ -21,11 +21,12 @@ function MenuCard({ menu, favori, raison, ajouter }) {
   );
 }
 
-export default function ExpressMenu({ compte, ajouter, quitter, personnaliser }) {
+export default function ExpressMenu({ compte, ajouter, quitter, personnaliser, famille }) {
   const reco = suggestions(compte?.historique || [], 2);
   const favoris = compte ? [reco.habituelle, ...reco.autres]
     .filter(s => s && menuOf(s.menu.menuId)).slice(0, 3) : [];
   const menusExpress = MENUS.map(m => preferences([], m.id));
+  const minis = ['burger','tacos','wrap'].map(id=>({menuId:id,aLaCarte:true,size:'XS',meat:'Poulet',sauce:'Ketchup',side:'Aucun',drink:'Aucun',dessert:'Aucun',removedIngredients:[],extras:[]}));
 
   return (
     <section className="express-zone" style={{ display: 'grid', gap: 24 }}>
@@ -44,6 +45,7 @@ export default function ExpressMenu({ compte, ajouter, quitter, personnaliser })
           </div>
         </section>
       )}
+      {famille && <section><h2>🧒 Portions enfants express</h2><p>Petites portions déjà configurées.</p><div className="menu-grid photo-menu-grid">{minis.map(m=><MenuCard key={signature(m)} menu={m} ajouter={ajouter}/>)}</div></section>}
       <section aria-labelledby="express-generaux" style={{ display: 'grid', gap: 12, borderTop: favoris.length ? '1px solid #e8ded8' : undefined, paddingTop: favoris.length ? 20 : 0 }}>
         <div>
           <h2 id="express-generaux">Nos menus express</h2>
@@ -54,6 +56,7 @@ export default function ExpressMenu({ compte, ajouter, quitter, personnaliser })
         </div>
       </section>
       <section><h2>Composer rapidement un autre plat</h2><div className="express-options">{MENUS.map(m=><button key={m.id} className="secondary" onClick={()=>personnaliser(m.id)}>{PLATS[m.id]?.name || m.name}</button>)}</div></section>
+      {!famille && <section><h2>Petites portions enfant</h2><div className="express-options">{minis.map(m=><button key={m.menuId} className="secondary" onClick={()=>personnaliser(m.menuId,'XS')}>Mini {PLATS[m.menuId].name}</button>)}</div></section>}
       <button className="secondary" onClick={quitter}>Revenir au mode normal</button>
     </section>
   );

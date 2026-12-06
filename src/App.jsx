@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, useRef } from 'react';
 import './styles.css';
+import './famille/composition.css';
+import { enfant, groupesFamille, eligibleFamille, remiseFamille, historiqueFamille, derniereFamille, alternativeFamille } from './famille/composition.js';
 import { nouveauDetecteur, observer, doitProposer, habitue } from './express/detection.js';
 import ExpressPopup from './express/ExpressPopup.jsx';
 import { suggestions, decrire } from './presse/suggestions.js';
@@ -178,6 +180,8 @@ export default function App() {
   const [budget, setBudget] = useState(null);
   const [budgetInput, setBudgetInput] = useState(30);
   const [showSuggestion, setShowSuggestion] = useState(false);
+  const [familyChecklist,setFamilyChecklist]=useState({});
+  const [familySauce,setFamilySauce]=useState('');
 
   const [compte, setCompte] = useState(null);
   const [express, setExpress] = useState(false);
@@ -209,11 +213,15 @@ export default function App() {
   const favori = compte ? suggestions(compte.historique).habituelle : null;
   const active = items.find(item => item.id === editingId);
   const fixing = items.find(item => item.id === fixingId);
-  const adults = items.filter(item => menuOf(item.menuId).kind === 'adult').length;
-  const children = items.filter(item => menuOf(item.menuId).kind === 'child').length;
-  const eligible = adults >= 1 && children >= 1;
+  const groupes = groupesFamille(items);
+  const adults = groupes.adultes.length;
+  const children = groupes.enfants.length;
+  const eligible = eligibleFamille(items);
+  const familleActive = family && eligible;
+  const habitudeFamille = compte && historiqueFamille(compte.historique);
+  const commandeFamille = habitudeFamille && derniereFamille(compte.historique);
   const subtotal = items.reduce((sum, item) => sum + itemPrice(item), 0);
-  const discount = family && eligible ? Math.round(subtotal * 0.15 * 100) / 100 : 0;
+  const discount = remiseFamille(items,family,itemPrice);
   const total = Math.round((subtotal - discount) * 100) / 100;
   const pointsUtilises = compte && avecPoints ? Math.min(compte.points, Math.round(total * POINTS_POUR_UN_EURO)) : 0;
   const aPayer = roundEuros(Math.max(0,total-pointsUtilises/POINTS_POUR_UN_EURO));
@@ -221,7 +229,7 @@ export default function App() {
     if (paiementVerrou.current || !items.length || issues.length) return;
     paiementVerrou.current = true;
     if (compte) {
-      const r = enregistrerCommande(compte,items,total,pointsUtilises,{modePresse:express,dureeCommande:Math.round((Date.now()-debut.current)/1000)});
+      const r = enregistrerCommande(compte,items,total,pointsUtilises,{modeFamille:familleActive,modePresse:express,dureeCommande:Math.round((Date.now()-debut.current)/1000)});
       setCompte(r.compte); effacerCommandeAnticipee(compte.id);
     }
     setPage('done');
@@ -231,7 +239,7 @@ export default function App() {
   const completed = allCount - issues.length;
   const progress = allCount ? Math.round(completed / allCount * 100) : 100;
   const overBudget = budget !== null && total > budget;
-  const alternative = overBudget ? findBudgetAlternative(items, budget, family && eligible) : null;
+  const alternative = familleActive ? alternativeFamille(items,itemPrice,true,overBudget?budget:null) || (overBudget?findBudgetAlternative(items,budget,true):null) : overBudget ? findBudgetAlternative(items, budget, false) : null;
 
   useEffect(() => {
     // L'offre n'interrompt jamais la personnalisation ; elle n'apparaît qu'une fois.
@@ -244,12 +252,12 @@ export default function App() {
   function updateItem(id, change) {
     setItems(old => old.map(item => item.id === id ? { ...item, ...change } : item));
   }
-  function newMenu(menuId) {
-    signal("menu",menuId);
+  function newMenu(menuId, portion='') {
+    signal("menu",menuId+':'+portion);
     const id = nextId;
     setNextId(n => n + 1);
     setItems(old => [...old, {
-      id, menuId, aLaCarte: !!PLATS[menuId], size: '', drink: '', dessert: '', meat: '', protein: '', dish: '', side: '', sauce: '',
+      id, menuId, aLaCarte: !!PLATS[menuId], size: portion, drink: '', dessert: '', meat: '', protein: '', dish: '', side: '', sauce: '',
       finish: '', finishType: '', removedIngredients: [], extras: []
     }]);
     setEditingId(id);
@@ -301,6 +309,7 @@ export default function App() {
   }
   function applySuggestion() {
     if (!alternative) return;
+    if(alternative.rows){setItems(alternative.rows);setShowSuggestion(false);return;}
     let changesLeft = alternative.count;
     setItems(previous => previous.map(item => {
       if (item.menuId !== 'burger' || isPlat(item) || changesLeft === 0) return item;
@@ -321,7 +330,7 @@ export default function App() {
     setCompte(null); setExpress(false); setExpressVu(false); setExpressPropose(false); setRaisonHabitude(false); setAvecPoints(false); detecteur.current=nouveauDetecteur(); paiementVerrou.current=false; debut.current=Date.now();
     setPage('welcome'); setItems([]); setNextId(1); setEditingId(null);
     setReturnTo('catalogue'); setFamily(false); setOfferSeen(false); setOfferOpen(false);
-    setFixingId(null); setFilter('all'); setBudget(null); setBudgetInput(30); setShowSuggestion(false);
+    setFamilyChecklist({});setFamilySauce('');setFixingId(null); setFilter('all'); setBudget(null); setBudgetInput(30); setShowSuggestion(false);
   }
   function fieldsView(item, onlyMissing = false) {
     return fieldSet(item).filter(field => !onlyMissing || !item[field]).map(field => {
@@ -357,14 +366,18 @@ export default function App() {
     </Section>;
   }
 
+  function renderKids(){return (filter==='all'||filter==='child'||['burger','tacos','wrap'].includes(filter)) && <section className={'composition-kids'+(familleActive?' priority':'')}><h2>{familleActive?'Plats pour vos enfants':'Petites portions · Enfant'}</h2><div className="menu-grid photo-menu-grid">{MENUS.filter(m=>['burger','tacos','wrap'].includes(m.id)&&(filter==='all'||filter==='child'||filter===m.category)).map(m=><article key={m.id} className="product-card photo-product"><FoodPicture value={m.image} className="menu-cover"/><div className="product-text"><span className="type-tag">🧒 Enfant · XS</span><h2>Mini {PLATS[m.id].name}</h2><p>Petite portion à personnaliser</p><strong>{MONEY(PLATS[m.id].price-2)}</strong></div><button className="primary mini" onClick={()=>newMenu(m.id,'XS')}>Choisir +</button></article>)}</div></section>;}
+
   return <div className="app"><div className="kiosk">
     <header className="header"><button className="brand" onClick={reset}>🍔 <span>FastFood</span></button>
       {page !== 'welcome' && page !== 'done' && page !== 'presse' && <div className="header-right">
         {express && <span className="family-label">⚡ Pressé</span>}
-        {family && <span className="family-label">👨‍👩‍👧 Mode Famille</span>}
+        {familleActive && <span className="family-label">👨‍👩‍👧 Mode Famille</span>}
         <button className="cart-icon" onClick={() => setPage('cart')} aria-label="Voir mon panier">🛒 <b>{items.length}</b></button>
       </div>}
     </header>
+
+    {familleActive && ['catalogue','custom','cart','check','fix','payment'].includes(page) && <section className="composition-family" aria-label="Mode famille actif"><div><strong>👨‍👩‍👧 Mode Famille actif</strong><small>−15 % · {adults} adulte(s) · {children} enfant(s){compte?' · Fidélité conservée':''}{express?' · Parcours pressé':''}</small></div><b>−{MONEY(discount)}</b></section>}
 
     {page === 'welcome' && <main className="welcome">
       <div className="hero-icon">🍔</div><p className="eyebrow">BIENVENUE CHEZ FASTFOOD</p>
@@ -394,19 +407,21 @@ export default function App() {
         <h1>{express ? "Nos menus express" : "Nos plats"}</h1><p>{express ? "Commandez rapidement." : "Choisissez un plat seul, puis composez votre repas à votre goût."}</p></div>
       <BudgetBanner budget={budget} total={total} family={family && eligible} />
       {compte && <p className="notice success">Bonjour {compte.prenom} · ⭐ {compte.points} points</p>}
-      {express ? <ExpressMenu compte={compte} ajouter={ajouterExpress} quitter={()=>setExpress(false)} personnaliser={newMenu}/> : <>
+      {commandeFamille && !eligible && <section className="notice"><strong>Vous commandez parfois en famille</strong><p>Reprendre votre dernière commande familiale ? Votre compte seul ne déclenche pas la remise.</p><button className="secondary" onClick={()=>{setItems(old=>[...old,...commandeFamille.menus.map((m,i)=>({...structuredClone(m),id:nextId+i}))]);setNextId(n=>n+commandeFamille.menus.length);}}>Reprendre cette commande</button></section>}
+      {express ? <ExpressMenu famille={familleActive} compte={compte} ajouter={ajouterExpress} quitter={()=>setExpress(false)} personnaliser={newMenu}/> : <>
       {favori && <div className="notice"><strong>Votre menu habituel</strong><p>{decrire(favori.menu)}</p><button className="secondary" onClick={()=>{signal("menu","favori");ajouterExpress(favori.menu);}}>Recommander mon favori</button></div>}
       <div className="tabs" role="group" aria-label="Catégories">
         {[['all','Tous'],['burger','Burger'],['salad','Salade'],['tacos','Tacos'],['wrap','Wrap'],['child','Menu Enfant']].map(([value,label]) =>
           <button key={value} className={filter === value ? 'active' : ''} onClick={() => {if(value!==filter) signal("category","cat-"+value);setFilter(value)}}>{label}</button>)}
       </div>
+      {familleActive && renderKids()}
       <section className="menu-grid photo-menu-grid">{MENUS.filter(menu => filter === 'all' || menu.category === filter).map(menu =>
         <article className="product-card photo-product" key={menu.id}>
           <FoodPicture value={menu.image} className="menu-cover"/>
           <div className="product-text"><span className="type-tag">{menu.kind === 'child' ? 'Menu enfant' : 'Plat seul'}</span>
             <h2>{PLATS[menu.id]?.name || menu.name}</h2><p>{PLATS[menu.id] ? "À personnaliser · accompagnement, boisson et dessert en option" : menu.subtitle}</p><strong>{MONEY(PLATS[menu.id]?.price ?? menu.price)}</strong></div>
           <button className="primary mini" onClick={() => newMenu(menu.id)}>Choisir +</button>
-        </article>)}</section></>}
+        </article>)}</section>{!familleActive && renderKids()}</>}
     </main>}
 
     {page === 'custom' && active && <main className="content customization">
@@ -442,7 +457,7 @@ export default function App() {
       <BudgetBanner budget={budget} total={total} family={family && eligible} />
       {!items.length && <div className="empty"><span>🛒</span><h2>Panier vide</h2>
         <button className="secondary" onClick={() => setPage('catalogue')}>Choisir des plats</button></div>}
-      {items.map((item,index) => {const menu=menuOf(item.menuId);
+      {(familleActive?[['adultes',groupes.adultes],['enfants',groupes.enfants]]:[['',items]]).map(([g,rows])=><section key={g} className={familleActive?'composition-cart-group':''}>{g&&<h2>{g==='adultes'?'🍔 Repas adultes':'🧒 Repas enfants'}</h2>}{rows.map(item => {const index=items.findIndex(i=>i.id===item.id);const menu=menuOf(item.menuId);
         return <article className="cart-row" key={item.id}>
           <FoodPicture value={menu.image} className="cart-photo"/>
           <div className="cart-info"><strong>{itemName(item)} n°{index+1}</strong>
@@ -452,14 +467,15 @@ export default function App() {
             <button onClick={() => editMenu(item.id)}>Modifier</button>
             <button onClick={() => setItems(old => old.filter(row=>row.id!==item.id))}>Retirer</button>
           </div>
-        </article>;})}
-      {family && !eligible && <div className="notice warning">La remise Famille exige au moins un menu adulte et un menu enfant.</div>}
+        </article>;})}</section>)}
+      {family && !eligible && <div className="notice warning">La remise Famille exige au moins un repas adulte et un repas enfant.</div>}
       {family && eligible && <div className="notice success">✓ Mode Famille actif · −15 % appliqués.</div>}
       {!!items.length && <div className="summary">
         <div><span>Sous-total</span><b>{MONEY(subtotal)}</b></div>
         {family && eligible && <div className="saved"><span>Réduction Famille (15 %)</span><b>−{MONEY(discount)}</b></div>}
         <div className="total"><strong>Total</strong><strong>{MONEY(total)}</strong></div>
       </div>}
+      {familleActive && !overBudget && alternative?.rows && !express && <section className="notice"><strong>Une commande plus économique ?</strong><p>Conservez tous les repas en retirant uniquement des compléments facultatifs adultes.</p><button className="secondary" onClick={()=>setShowSuggestion(true)}>Comparer une alternative moins chère</button></section>}
       {overBudget && <section className="budget-warning" role="status">
         <h2>⚠ Budget dépassé de {MONEY(roundEuros(total - budget))}</h2>
         <p>{family && eligible ? 'Même avec les −15 % Famille, votre budget est dépassé.' : 'Votre panier dépasse le budget que vous avez choisi.'}</p>
@@ -477,13 +493,13 @@ export default function App() {
       <div className="modal budget-suggestion" role="dialog" aria-modal="true" aria-labelledby="suggestion-title">
         <p className="eyebrow">💡 SUGGESTION BUDGET</p>
         <h2 id="suggestion-title">Une commande moins chère</h2>
-        <p>Remplacer {alternative.count} Menu Burger{alternative.count>1?'s':''} par {alternative.count} Menu Salade{alternative.count>1?'s':''}.</p>
+        {alternative.rows?<><p>Retirer les compléments facultatifs suivants :</p><ul>{alternative.changements.map(c=><li key={c.id+':'+c.field}>{itemName(items.find(i=>i.id===c.id))} : {c.old}</li>)}</ul><p>Vos plats, ingrédients et repas enfants sont conservés.</p></>:<p>Remplacer {alternative.count} Menu Burger{alternative.count>1?'s':''} par {alternative.count} Menu Salade{alternative.count>1?'s':''}.</p>}
         <p>Le même nombre de repas : {items.length}, dont {children} menu{children>1?'s':''} enfant.</p>
         <div className="budget-suggestion-total"><span>Nouveau total {family && eligible ? 'avec −15 %' : ''}</span><strong>{MONEY(alternative.proposedTotal)}</strong></div>
-        {alternative.fits
+        {budget!==null && (alternative.fits
           ? <p className="budget-positive">✓ Budget respecté : il restera {MONEY(roundEuros(budget - alternative.proposedTotal))}.</p>
-          : <p className="budget-still-over">⚠ Cette option coûte moins cher, mais dépasse encore le budget de {MONEY(roundEuros(alternative.proposedTotal - budget))}. Aucun menu ne sera supprimé.</p>}
-        <p>Les menus remplacés devront être personnalisés à nouveau.</p>
+          : <p className="budget-still-over">⚠ Cette option coûte moins cher, mais dépasse encore le budget de {MONEY(roundEuros(alternative.proposedTotal - budget))}. Aucun menu ne sera supprimé.</p>)}
+        {!alternative.rows&&<p>Les menus remplacés devront être personnalisés à nouveau.</p>}
         <button className="primary" onClick={applySuggestion}>{alternative.fits ? 'Accepter la proposition' : 'Choisir quand même cette économie'}</button>
         <button className="secondary" onClick={() => setShowSuggestion(false)}>Garder ma commande</button>
       </div>
@@ -503,7 +519,7 @@ export default function App() {
         const done = fieldSet(item).filter(field=>Boolean(item[field]));
         return <article key={item.id} className={'review-menu-card'+(unfinished.length?' needs-attention':'')}>
           <div className="review-menu-title"><FoodPicture value={menu.image} className="review-menu-image"/>
-            <div><h2>{itemName(item)} <span>({menu.kind==='child'?'Enfant':'Adulte'})</span></h2>
+            <div><h2>{itemName(item)} <span>({enfant(item)?'Enfant':'Adulte'})</span></h2>
               <p>Menu n°{index+1} {items.filter(row=>row.menuId===item.menuId).length>1 ? ' · exemplaire '+items.slice(0,index+1).filter(row=>row.menuId===item.menuId).length : ''}</p>
             </div></div>
           {unfinished.map(field=><button key={field} className="review-alert" onClick={()=>openFix(item.id)}>
@@ -516,6 +532,7 @@ export default function App() {
           {!unfinished.length && <div className="review-menu-good">✓ Ce menu est complet</div>}
         </article>;
       })}</div>
+      {familleActive && !express && <section className="composition-kids priority"><h2>Petits détails pour votre famille</h2><p>Pense-bête facultatif, sans effet sur le prix ni la commande en cuisine.</p>{['Serviettes supplémentaires','Pailles pour les boissons','Sauces supplémentaires'].map(v=><label key={v} className="composition-check"><input type="checkbox" checked={!!familyChecklist[v]} onChange={e=>setFamilyChecklist(old=>({...old,[v]:e.target.checked}))}/>{v}</label>)}{familyChecklist['Sauces supplémentaires']&&<label>Quelle sauce ? <select value={familySauce} onChange={e=>setFamilySauce(e.target.value)}><option value="">Choisir</option>{['Ketchup','Mayonnaise','Barbecue'].map(v=><option key={v}>{v}</option>)}</select></label>}</section>}
       {!issues.length && <div className="check-done"><span>🎉</span><h2>Tout est prêt !</h2>
         <p>Les choix de tous vos menus ont été vérifiés.</p></div>}
       <button className="back-link" onClick={()=>setPage('cart')}>← Retour au panier</button>
@@ -561,7 +578,7 @@ export default function App() {
       <div><span>Total de la commande</span><strong>{MONEY(page==='payment'?aPayer:total)}</strong></div>
       {page==='catalogue' && <button className="primary" disabled={!items.length} onClick={()=>setPage('cart')}>Mon panier →</button>}
       {page==='family' && <button className="primary" onClick={()=>setPage('check')}>Rien oublier ! →</button>}
-      {page==='cart' && <button className="primary" disabled={!items.length} onClick={()=>setPage(family||issues.length?'check':'payment')}>{family||issues.length?'Rien oublier ! →':'Passer au paiement →'}</button>}
+      {page==='cart' && <button className="primary" disabled={!items.length} onClick={()=>setPage((familleActive&&!express)||issues.length?'check':'payment')}>{(familleActive&&!express)||issues.length?'Rien oublier ! →':'Passer au paiement →'}</button>}
       {page==='check' && <button className="primary" disabled={issues.length>0} onClick={()=>setPage('payment')}>{issues.length?'Compléter les menus':'Payer ma commande →'}</button>}
       {page==='payment' && <button className="primary" disabled={!items.length||issues.length>0} onClick={payer}>Confirmer et payer →</button>}
     </footer>}
@@ -569,10 +586,10 @@ export default function App() {
     {expressPropose && !expressVu && !offerOpen && !showSuggestion && !(eligible && !family && !offerSeen && ['catalogue','cart'].includes(page)) && ['catalogue','custom','fix','cart'].includes(page) && <ExpressPopup compte={compte} habituel={raisonHabitude} onAccept={accepterExpress} onRefuse={refuserExpress}/>}
     {offerOpen && !family && <div className="modal-backdrop"><div className="modal" role="dialog" aria-modal="true" aria-labelledby="family-heading">
       <div className="modal-icon">👨‍👩‍👧</div><p className="eyebrow">UNE OFFRE POUR VOUS</p><h2 id="family-heading">Vous commandez en famille ?</h2>
-      <p>Votre panier contient un menu adulte et un menu enfant. Profitez de −15 % sur vos menus.</p>
-      <div className="modal-deals family-single-offer"><div><strong>−15 %</strong><span>sur vos menus éligibles</span></div></div>
+      <p>Votre panier contient un repas adulte et un repas enfant. Profitez de −15 % sur vos repas.</p>
+      <div className="modal-deals family-single-offer"><div><strong>−15 %</strong><span>sur votre panier éligible</span></div></div>
       <p className="modal-note">L'offre est facultative. Vos choix restent enregistrés.</p>
-      <button className="primary" onClick={()=>{setFamily(true);setOfferOpen(false);setPage('family');}}>Activer le mode Famille →</button>
+      <button className="primary" onClick={()=>{setFamily(true);setOfferOpen(false);setFilter('all');}}>Activer le mode Famille →</button>
       <button className="secondary" onClick={()=>setOfferOpen(false)}>Non merci, continuer normalement</button>
     </div></div>}
   </div></div>;

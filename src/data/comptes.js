@@ -37,3 +37,13 @@ COMPTES['SNK-0043'] = { ...COMPTES['SNK-0042'], id: 'SNK-0043', prenom: 'Alex (d
 
 export const COMPTE_DEMO = 'SNK-0042';
 export const nouveauMenu = menu;
+
+// Camille : historique familial mixte, mais aucune habitude express établie.
+const MINI_TACOS = menu('tacos',{aLaCarte:true,size:'XS',meat:'Poulet',sauce:'Ketchup',side:'Aucun',drink:'Eau',dessert:'Aucun',extras:[]});
+COMPTES['FAM-0001']={id:'FAM-0001',prenom:'Camille (démo)',points:320,historique:[
+  {date:'2026-12-01',menus:[DOUBLE_HABITUELLE,MINI_TACOS],modePresse:false,modeFamille:true},
+  {date:'2026-11-29',menus:[SALADE_CESAR],modePresse:false,modeFamille:false},
+  {date:'2026-11-25',menus:[POULET_POTATOES,MINI_TACOS],modePresse:false,modeFamille:true},
+  {date:'2026-11-22',menus:[DOUBLE_HABITUELLE],modePresse:false,modeFamille:false},
+  {date:'2026-11-19',menus:[DOUBLE_HABITUELLE,MINI_TACOS],modePresse:false,modeFamille:true}
+]};
