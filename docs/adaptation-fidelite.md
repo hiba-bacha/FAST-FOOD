@@ -41,6 +41,7 @@ Les points mis de côté pour une récompense ne peuvent pas servir à payer en 
 | Langue préférée | Textes dans sa langue | – | La borne change de langue au scan, sans le demander |
 | Ingrédients jamais | Retirés des burgers ajoutés | Mention « sans … » sur la ligne | Rappel « Vos préférences : … » dans le bandeau |
 | Allergènes | Badge ⚠️ sur les produits concernés | Badge orange sur la carte | Aucun blocage, le client reste libre |
+| Menu adulte + menu enfant dans l'appli | Suggestions famille (potatoes à partager, dessert enfant), remise −15 % sur les menus | Encart vert « Mode Famille » | Proposé une fois, avec la même règle que la borne. Le client accepte ou refuse, et la remise suit la commande jusqu'à la borne |
 | Commande préparée dans l'appli | Sa commande et ses récompenses | Écran « prête à payer » | Le client vérifie puis paie, ou modifie |
 | Points suffisants | Paiement en points | – | Points cochés d'office seulement s'ils paient tout |
 
