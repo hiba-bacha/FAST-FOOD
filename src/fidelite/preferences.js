@@ -17,6 +17,9 @@ export const ALLERGENES_PRODUIT = {
   'big-beef': BURGER, 'wrap-chicken': ['gluten', 'lait'], 'veggie-wrap': ['gluten', 'sesame'], 'enfant-wrap': ['gluten', 'lait'],
   'solo-bacon': BURGER, 'solo-wrap': ['gluten', 'lait'], 'solo-wings': ['celeri'], 'solo-sauce-mayo': ['oeuf', 'moutarde'],
   'solo-sauce-bbq': ['moutarde'], 'solo-chocolate': ['lait', 'soja'], 'solo-yogurt': ['lait'],
+  steakhouse: BURGER, montagnard: BURGER, 'spicy-chicken': ['gluten', 'oeuf', 'lait'], tenders: ['gluten', 'oeuf'],
+  'veggie-halloumi': ['gluten', 'lait'], 'veggie-champignon': ['gluten', 'lait', 'soja'], 'veggie-spicy': ['gluten', 'soja'],
+  'enfant-cheese': ['gluten', 'lait', 'sesame'], 'enfant-poisson': ['gluten', 'poisson'], 'enfant-tenders': ['gluten', 'oeuf'],
 };
 
 export const VIDES = { langue: '', sans: [], allergenes: [] };
