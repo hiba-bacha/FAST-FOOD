@@ -45,6 +45,7 @@ export function lireHistoriqueAmir(accountId, availableMenuIds, storage) {
     items: Array.isArray(order?.menus)
       ? order.menus.map(menu => adapterMenuAmir(menu, availableMenuIds)).filter(Boolean)
       : [],
+    ...(typeof order?.presse === 'boolean' ? { presse: order.presse } : {}),
   })).filter(order => order.items.length);
 }
 

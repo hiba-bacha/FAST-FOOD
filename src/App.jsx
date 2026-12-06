@@ -18,6 +18,12 @@ import { VIDES, lirePreferences, allergenesDe, appliquerSans } from './fidelite/
 import './styles.css';
 import './fidelite/fidelite.css';
 import './carte.css';
+// Mode client pressé (src/presse/) : détection, décision et adaptation séparées.
+import { PRESSE } from './presse/textes.js';
+import { MENUS_EXPRESS, menuExpressVersArticle, commandesHabituelles, groupesCompacts } from './presse/adaptation.js';
+import { useModePresse } from './presse/borne/useModePresse.js';
+import { PropositionPresse, BandeauPresse, RayonExpress, PersonnalisationCompacte } from './presse/borne/EcransPresse.jsx';
+import './presse/presse.css';
 
 // Menus triés par rayons comme dans un vrai fastfood :
 // 1. Menus Bœuf -> 2. Menus Poulet -> 3. Salades & Veggie -> 4. Menus Enfants -> 5. À la carte
@@ -563,6 +569,7 @@ export const ALACARTE = [
     id: 'solo-sauce-bbq',
     category: 'alacarte',
     kind: 'side',
+    supplement: true,
     price: 0.50,
     image: 'Barbecue',
     names: { fr: 'Sauce barbecue', en: 'Barbecue sauce', es: 'Salsa barbacoa' },
@@ -576,6 +583,7 @@ export const ALACARTE = [
     id: 'solo-sauce-mayo',
     category: 'alacarte',
     kind: 'side',
+    supplement: true,
     price: 0.50,
     image: 'Mayonnaise',
     names: { fr: 'Sauce mayonnaise', en: 'Mayonnaise', es: 'Mayonesa' },
@@ -674,6 +682,21 @@ export const ALACARTE = [
       fr: 'Yaourt nature sucré, format enfant',
       en: 'Sweetened plain yogurt, kids size',
       es: 'Yogur natural azucarado, tamaño infantil',
+    },
+  },
+  // Supplément proposé dans la personnalisation compacte du mode pressé (jamais coché d'office).
+  {
+    id: 'supp-cheddar',
+    category: 'alacarte',
+    kind: 'side',
+    supplement: true,
+    price: 0.80,
+    image: 'Fromage',
+    names: { fr: 'Supplément cheddar', en: 'Extra cheddar', es: 'Extra de cheddar' },
+    subtitles: {
+      fr: 'Une tranche de cheddar en plus',
+      en: 'An extra slice of cheddar',
+      es: 'Una loncha de cheddar extra',
     },
   },
 ];
@@ -1362,10 +1385,12 @@ export default function App() {
   const [prefs, setPrefs] = useState(VIDES);
   const [niveauMonte, setNiveauMonte] = useState(null);
   const [ticketInscription, setTicketInscription] = useState('');
+  const presse = useModePresse();
 
   const t = COPY[lang];
   const ft = FAMILLE[lang];
   const fx = TEXTES[lang];
+  const pt = PRESSE[lang];
   const habitual = account ? habitualOrder(accountHistory) : [];
   const favoritePreferences = account ? favoriteOptions(accountHistory) : [];
   const recosFidelite = account ? recommandationsAmir(accountHistory) : null;
@@ -1423,7 +1448,14 @@ export default function App() {
     popularite: populariteFidelite,
     textes: fx,
   }), [lang, accountHistory, account?.id]);
-  const ongletsCarte = [...(pourVous ? [{ id: 'pourvous', titre: '⭐ ' + fx.forYou, produits: [] }] : []), ...rayonsCarte];
+  // Mode pressé accepté : un rayon « ⚡ Express » passe en tête (commandes habituelles + menus express).
+  const ongletsCarte = [
+    ...(presse.actif ? [{ id: 'express', titre: pt.rayon, produits: [] }] : []),
+    ...(pourVous ? [{ id: 'pourvous', titre: '⭐ ' + fx.forYou, produits: [] }] : []),
+    ...rayonsCarte,
+  ];
+  const habituellesPresse = presse.actif && account ? commandesHabituelles(accountHistory) : [];
+  const supplementsPresse = ALACARTE.filter(ex => ex.supplement);
   const rayonActif = ongletsCarte.find(o => o.id === rayon) || ongletsCarte[0];
   const dansLePanier = onglet => onglet.type === 'menu'
     ? items.filter(row => onglet.produits.some(m => m.id === row.menuId)).reduce((n, row) => n + (row.qty || 1), 0)
@@ -1480,6 +1512,8 @@ export default function App() {
     // (menus adultes / enfants, suggestions, remise). Sinon, écran « prête à payer ».
     const familleAppli = commande?.famille && eligibleFamily(commande.menus || [], MENUS);
     setPage(familleAppli ? 'cart' : regles.premierEcran);
+    // Client habituellement pressé : proposé dès l'identification (sauf commande déjà prête à payer).
+    if (detected.profil !== PROFILS.ANTICIPEE) presse.apresIdentification({ compte: found, historique: history });
   }
 
   const onScan = useCallback(value => {
@@ -1556,6 +1590,31 @@ export default function App() {
     addLoyaltyMenus(habitual);
   }
 
+  // --- Mode pressé ---
+  function accepterPresse() {
+    presse.accepter();
+    // Avant le premier plat : on ouvre directement le rayon Express. Sinon on ne bouge pas
+    // (plat en cours, panier) : l'écran courant s'adapte sur place.
+    if (items.length === 0) setRayon('express');
+  }
+
+  function revenirParcoursNormal() {
+    presse.revenir();
+    if (rayon === 'express') setRayon(null);
+  }
+
+  function ajouterMenuExpress(express) {
+    const base = menuExpressVersArticle(express);
+    const item = appliquerSans(cleanPreferredItem(base), account ? prefs : null, MENU_DEFAULTS[express.menuId]);
+    setItems(old => [...old, { ...item, id: nextId }]);
+    setNextId(id => id + 1);
+    setPage('cart');
+  }
+
+  function basculerSupplement(id) {
+    changeExtra(id, (extras[id] || 0) > 0 ? -(extras[id] || 0) : 1);
+  }
+
   function confirmOrder() {
     if (hasMissingRequired || cartCount === 0) {
       // Défense supplémentaire : aucune commande incomplète ne peut être confirmée.
@@ -1573,7 +1632,7 @@ export default function App() {
       setLastPointsPayment({ ...pointsPayment, remainingPoints: bilan.solde, earnedPoints: bilan.gagnes, recompenses: recompensesPrises });
       if (items.length) {
         const avant = accountHistory.length;
-        const apres = rememberLoyaltyOrder(account.id, items, menuIds, storage);
+        const apres = rememberLoyaltyOrder(account.id, items, menuIds, storage, presse.actif);
         setAccountHistory(apres);
         // Transition de niveau : annoncée sur l'écran de fin.
         setNiveauMonte(niveauGagne(avant, apres.length || avant + 1));
@@ -1750,6 +1809,7 @@ export default function App() {
     setRecompensesPrises([]);
     setPrefs(VIDES);
     setNiveauMonte(null);
+    presse.reinitialiser();
   }
 
   function handleBrandClick() {
@@ -1949,7 +2009,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <div className="kiosk">
+      <div className="kiosk" onClickCapture={event => presse.observerClic(event, { page, compte: account, historique: accountHistory })}>
         <header className="header">
           <button className="brand" onClick={handleBrandClick}>
             🍔 <span>FastFood</span>
@@ -1997,6 +2057,10 @@ export default function App() {
               ].filter(Boolean).join(' · ')}
             </span>}
           </div>
+        )}
+
+        {presse.actif && ['dining', 'catalogue', 'custom', 'cart', 'check', 'payment'].includes(page) && (
+          <BandeauPresse t={pt} onRevenir={revenirParcoursNormal} />
         )}
 
         {familyModeActive && ['catalogue', 'custom', 'cart', 'check', 'payment'].includes(page) && (
@@ -2083,7 +2147,7 @@ export default function App() {
                   const n = onglet.id === 'pourvous' ? 0 : dansLePanier(onglet);
                   return (
                     <button key={onglet.id} type="button"
-                      className={(onglet.id === rayonActif.id ? 'active' : '') + (onglet.id === 'pourvous' ? ' pourvous' : '')}
+                      className={(onglet.id === rayonActif.id ? 'active' : '') + (onglet.id === 'pourvous' ? ' pourvous' : '') + (onglet.id === 'express' ? ' express' : '')}
                       aria-pressed={onglet.id === rayonActif.id}
                       onClick={() => { setRayon(onglet.id); window.scrollTo?.({ top: 0 }); }}>
                       <span className="carte-rail-icone" aria-hidden="true">{icone}</span>
@@ -2098,10 +2162,13 @@ export default function App() {
                 <p className="eyebrow">{t.step1Eyebrow}</p>
                 <div className="carte-head">
                   <h1>{rayonActif.titre}</h1>
-                  {rayonActif.id !== 'pourvous' && <span>{rayonActif.produits.length} {t.itemsWord}</span>}
+                  {!['pourvous', 'express'].includes(rayonActif.id) && <span>{rayonActif.produits.length} {t.itemsWord}</span>}
                 </div>
 
-                {rayonActif.id === 'pourvous' ? (
+                {rayonActif.id === 'express' ? (
+                  <RayonExpress t={pt} lang={lang} ui={fidUi} habituelles={habituellesPresse} express={MENUS_EXPRESS}
+                    renderTile={renderTile} onHabituelle={commande => addLoyaltyMenus(commande.items)} onExpress={ajouterMenuExpress} />
+                ) : rayonActif.id === 'pourvous' ? (
                   <>
                     {habitual.length > 0 && (
                       <div className="carte-derniere">
@@ -2151,7 +2218,20 @@ export default function App() {
           </main>
         )}
 
-        {page === 'custom' && active && (
+        {page === 'custom' && active && presse.actif && (
+          <PersonnalisationCompacte t={pt} lang={lang} ui={fidUi} item={active} manquants={activeMissing} extras={extras}
+            groupes={groupesCompacts(active, {
+              champs: fieldSet, choix: choices, boissons: drinkChoices, desserts: dessertChoices,
+              ingredients: menuId => MENU_DEFAULTS[menuId] || [], supplements: supplementsPresse,
+            })}
+            onChoix={(champ, valeur) => chooseItemField(active, champ, valeur)}
+            onFin={(type, valeur) => chooseFinish(active, type, valeur)}
+            onRetirer={valeur => toggleIngredient(active, valeur)}
+            onSupplement={basculerSupplement}
+            onValider={finishEditing} onAnnuler={cancelEditing} />
+        )}
+
+        {page === 'custom' && active && !presse.actif && (
           <main className="content customization">
             <div className="page-title visual-custom-heading">
               <FoodPicture value={menuOf(active.menuId).image} className="heading-photo" />
@@ -2318,7 +2398,7 @@ export default function App() {
 
             {familyModeActive && renderFamilyRecommendations()}
 
-            {cartCount > 0 && suggestedExtra && !familyModeActive && (
+            {cartCount > 0 && suggestedExtra && !familyModeActive && !presse.actif && (
               <div className="upsell-row">
                 <FoodPicture value={suggestedExtra.image} className="cart-photo" />
                 <div className="cart-info">
@@ -2559,8 +2639,8 @@ export default function App() {
               </button>
             )}
             {page === 'cart' && (
-              <button className="primary" disabled={cartCount === 0 || (hasMissingRequired && !(family && eligible))} onClick={() => { setRetourPaiement('cart'); setPage(family && eligible ? 'check' : 'payment'); }}>
-                {family && eligible ? ft.checkTitle + ' →' : t.footerPay}
+              <button className="primary" disabled={cartCount === 0 || (hasMissingRequired && !(family && eligible && !presse.actif))} onClick={() => { setRetourPaiement('cart'); setPage(family && eligible && !presse.actif ? 'check' : 'payment'); }}>
+                {family && eligible && !presse.actif ? ft.checkTitle + ' →' : t.footerPay}
               </button>
             )}
             {page === 'check' && (
@@ -2608,6 +2688,11 @@ export default function App() {
               <button type="button" className="secondary" onClick={() => {setShowCheaper(false);setProposalQty(null);}}>{ft.keep}</button>
             </div>
           </div>
+        )}
+
+        {presse.proposition && !offerOpen && !showCheaper && !confirmCancel && (
+          <PropositionPresse t={pt} variante={presse.proposition} prenom={account?.prenom || ''}
+            onOui={accepterPresse} onNon={presse.refuser} />
         )}
 
         {confirmCancel && (

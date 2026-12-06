@@ -20,11 +20,12 @@ export const COMPTES = {
     points: 1250,
     // Historique : les plus récentes d'abord. Sert à calculer les suggestions.
     historique: [
-      { date: '2026-11-28', menus: [DOUBLE_HABITUELLE] },
-      { date: '2026-11-26', menus: [POULET_POTATOES] },
-      { date: '2026-11-24', menus: [DOUBLE_HABITUELLE] },
-      { date: '2026-11-21', menus: [DOUBLE_HABITUELLE] },
-      { date: '2026-11-19', menus: [SALADE_CESAR] },
+      // presse : commande passée en mode pressé (4 des 5 dernières : Mathis est un client habituellement pressé).
+      { date: '2026-11-28', menus: [DOUBLE_HABITUELLE], presse: true },
+      { date: '2026-11-26', menus: [POULET_POTATOES], presse: true },
+      { date: '2026-11-24', menus: [DOUBLE_HABITUELLE], presse: false },
+      { date: '2026-11-21', menus: [DOUBLE_HABITUELLE], presse: true },
+      { date: '2026-11-19', menus: [SALADE_CESAR], presse: true },
       { date: '2026-11-17', menus: [POULET_POTATOES] },
       { date: '2026-11-14', menus: [DOUBLE_HABITUELLE] },
       { date: '2026-11-12', menus: [POULET_POTATOES] },

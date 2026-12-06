@@ -22,3 +22,7 @@ npm test
 ## Fidélité
 
 Niveaux, récompenses, préférences et matrice d'adaptation : [docs/adaptation-fidelite.md](docs/adaptation-fidelite.md).
+
+## Mode client pressé
+
+Détection, décision et adaptation : [docs/mode-presse.md](docs/mode-presse.md).

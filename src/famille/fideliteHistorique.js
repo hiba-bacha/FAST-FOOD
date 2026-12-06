@@ -56,7 +56,9 @@ const cleanedHistory = (data, availableMenuIds) => Array.isArray(data)
   ? data.slice(0, 40)
     .map(order => ({
       date: typeof order?.date === 'string' ? order.date : '',
-      items: cleanOrder(order?.items, availableMenuIds)
+      items: cleanOrder(order?.items, availableMenuIds),
+      // Mode pressé : renseigné seulement pour les commandes où on le connaît.
+      ...(typeof order?.presse === 'boolean' ? { presse: order.presse } : {}),
     }))
     .filter(order => order.items.length)
   : [];
@@ -86,12 +88,13 @@ export function readLoyaltyHistory(accountId, availableMenuIds, storage) {
 }
 
 // Conserve les préférences et la composition exacte (dont les choix personnalisés).
-export function rememberLoyaltyOrder(accountId, items, availableMenuIds, storage) {
+// presse : la commande a-t-elle été terminée en mode pressé (sert à apprendre les habitudes du client).
+export function rememberLoyaltyOrder(accountId, items, availableMenuIds, storage, presse = false) {
   if (!knownDemoId(accountId)) return [];
   const clean = cleanOrder(items, availableMenuIds);
   if (!clean.length) return readLoyaltyHistory(accountId, availableMenuIds, storage);
   const previous = readLoyaltyHistory(accountId, availableMenuIds, storage);
-  const history = [{ date: new Date().toISOString().slice(0, 10), items: clean }, ...previous].slice(0, 30);
+  const history = [{ date: new Date().toISOString().slice(0, 10), items: clean, presse: presse === true }, ...previous].slice(0, 30);
   if (storage) {
     try { storage.setItem(keyFor(accountId), JSON.stringify(history)); }
     catch { /* Mode navigation privée : mémorisation en session uniquement. */ }

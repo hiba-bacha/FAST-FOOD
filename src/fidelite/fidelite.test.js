@@ -170,3 +170,6 @@ test('le Mode Famille accepté dans l appli voyage dans le QR et dans la command
   assert.equal(enregistrerCommandeAppli('FAM-0001', { menus: [BURGER], famille: true }, s).famille, true);
   assert.equal(enregistrerCommandeAppli('FAM-0001', { menus: [BURGER], famille: 'oui' }, s).famille, false);
 });
+
+// Tests du mode pressé (src/presse/), lancés avec ceux de la fidélité.
+import '../presse/presse.test.js';

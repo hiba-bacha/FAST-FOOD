@@ -1,0 +1,37 @@
+/* Mode pressé : mêmes couleurs que la borne, présentation resserrée. */
+.presse-modal .modal-icon{font-size:52px}
+.presse-bandeau{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 16px 0;padding:8px 12px;background:#fff6e3;border:1px solid #e8c995;border-radius:13px;color:#7a4b12;font-size:13px}
+.presse-bandeau button{background:none;border:0;color:#b91525;font-weight:800;font-size:13px;text-decoration:underline;cursor:pointer;padding:4px 0}
+.carte-rail button.express{background:#fff1cf;border-color:#e3b04b;color:#7a4b12}
+.carte-rail button.express.active{background:#b91525;border-color:#b91525;color:#fff}
+.presse-section{margin-bottom:18px}
+.presse-note{font-size:12px;color:#7a6f74;margin:-4px 0 10px}
+.presse-habituelles{display:flex;flex-direction:column;gap:10px}
+.presse-habituelle{background:linear-gradient(145deg,#fff9ea,#fff);border:1px solid #e8c995;border-radius:16px;padding:11px 12px}
+.presse-habituelle ul{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:6px}
+.presse-habituelle li{display:flex;align-items:center;gap:9px}
+.presse-habituelle li>span{display:flex;flex-direction:column;min-width:0}
+.presse-habituelle strong{font-size:14px}
+.presse-habituelle small{font-size:11px;color:#7a6f74}
+.food-photo.presse-habituelle-photo{width:42px;height:42px;border-radius:10px;flex:none}
+.presse-habituelle-pied{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.presse-habituelle-pied .primary{padding:10px 18px;font-size:15px}
+
+.presse-compact{padding:14px 16px 20px}
+.presse-compact-tete{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.food-photo.presse-compact-photo{width:72px;height:72px;border-radius:16px;flex:none}
+.presse-compact-tete h1{font-size:23px;line-height:1.15;margin:2px 0}
+.presse-compact-tete p:not(.eyebrow){font-size:12px;color:#7a6f74;margin:0}
+.presse-groupe{background:#fff;border:1px solid #f1e6e1;border-radius:14px;padding:9px 11px;margin-bottom:8px}
+.presse-groupe.manque{border-color:#e3b04b;background:#fffaf0}
+.presse-groupe h2{font-size:14px;margin:0 0 7px;display:flex;align-items:center;gap:8px}
+.presse-a-choisir{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.3px;color:#8a5a00;background:#fff3cf;border-radius:7px;padding:2px 7px}
+.presse-chips{display:flex;flex-wrap:wrap;gap:6px}
+.presse-chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 11px 4px 5px;border-radius:12px;border:1px solid #dfd2d0;background:#fff;color:#3d3439;font-size:13px;font-weight:700;cursor:pointer}
+.presse-chip.retirer,.presse-groupe:has(.presse-chip small) .presse-chip{padding-left:11px}
+.presse-chip small{font-weight:600;color:#7a6f74}
+.presse-chip.on{background:#b91525;border-color:#b91525;color:#fff}
+.presse-chip.on small{color:#ffd9dc}
+.presse-chip.retirer.on{background:#4b4448;border-color:#4b4448;text-decoration:line-through}
+.food-photo.presse-chip-photo{width:30px;height:30px;border-radius:8px;flex:none}
+.presse-compact-actions{position:sticky;bottom:0;background:#fffdfa;padding-top:8px}
